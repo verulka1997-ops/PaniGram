@@ -38,15 +38,15 @@ jobs:
           sdkmanager "ndk;27.2.12479018"
           sdkmanager "cmake;3.22.1"
 
-      - name: Build PaniGram APK
+- name: Build PaniGram APK
         run: |
           chmod +x gradlew
-          ./gradlew :TMessagesProj_App:assembleBundleAfatDebug --no-daemon --stacktrace
+          ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PaniGram-APK
-          path: TMessagesProj_App/build/outputs/apk/**/*.apk
+          path: TMessagesProj_AppStandalone/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 7
