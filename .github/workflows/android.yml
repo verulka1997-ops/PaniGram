@@ -1,3 +1,4 @@
+
 name: PaniGram Android APK
 
 on:
@@ -38,7 +39,7 @@ jobs:
           sdkmanager "ndk;27.2.12479018"
           sdkmanager "cmake;3.22.1"
 
-- name: Build PaniGram APK
+      - name: Build PaniGram APK
         run: |
           chmod +x gradlew
           ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone --no-daemon --stacktrace
@@ -47,6 +48,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PaniGram-APK
-path: **/build/outputs/**/*.apk
+          path: '**/build/outputs/**/*.apk'
           if-no-files-found: error
           retention-days: 7
+
