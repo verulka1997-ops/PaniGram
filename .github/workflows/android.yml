@@ -17,13 +17,12 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           submodules: recursive
 
       - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
+        uses: actions/upload-artifact@v6        with:
           distribution: temurin
           java-version: '17'
 
