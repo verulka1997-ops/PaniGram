@@ -47,6 +47,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PaniGram-APK
-          path: TMessagesProj_AppStandalone/build/outputs/apk/**/*.apk
+path: **/build/outputs/**/*.apk
           if-no-files-found: error
           retention-days: 7
