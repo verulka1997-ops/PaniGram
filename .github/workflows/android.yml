@@ -22,7 +22,7 @@ jobs:
           submodules: recursive
 
       - name: Setup Java
-        uses: actions/upload-artifact@v6        with:
+        uses: actions/setup-java@v5        with:
           distribution: temurin
           java-version: '17'
 
@@ -44,7 +44,7 @@ jobs:
           ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone --no-daemon --stacktrace
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: PaniGram-APK
           path: '**/build/outputs/**/*.apk'
