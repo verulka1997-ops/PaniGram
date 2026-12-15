@@ -40,43 +40,94 @@ public class PaniGramActivity extends Activity {
     private GradientDrawable bg(int color, int radius) {
         GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(radius); return d;
     }
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
     private TextView text(String value, int size, int color, boolean bold) {
         TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return t;
+        t.setIncludeFontPadding(false);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
     }
     private void base(String subtitle) {
-        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER); root.setPadding(28,32,28,32); root.setBackgroundColor(Color.rgb(13,15,22));
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER);
+        root.setPadding(dp(24), dp(28), dp(24), dp(28));
+        root.setBackgroundColor(Color.rgb(13, 17, 24));
         setContentView(root);
-        TextView logo = text("PaniGram", 34, Color.WHITE, true); logo.setGravity(Gravity.CENTER);
-        root.addView(logo, new LinearLayout.LayoutParams(-1,-2));
-        TextView sub = text(subtitle, 14, Color.rgb(160,168,184), false); sub.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1,-2); sp.topMargin=8; sp.bottomMargin=30; root.addView(sub,sp);
-        panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); panel.setPadding(20,22,20,20);
-        panel.setBackground(bg(Color.rgb(24,28,39),22));
-        root.addView(panel,new LinearLayout.LayoutParams(-1,-2));
-        message = text("",13,Color.rgb(255,135,135),false); message.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2); mp.topMargin=14; panel.addView(message,mp);
+
+        TextView mark = text("P", 26, Color.WHITE, true);
+        mark.setGravity(Gravity.CENTER);
+        GradientDrawable markBg = bg(Color.rgb(42, 139, 235), dp(22));
+        mark.setBackground(markBg);
+        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(dp(64), dp(64));
+        markLp.bottomMargin = dp(20);
+        root.addView(mark, markLp);
+
+        TextView logo = text("PaniGram", 30, Color.WHITE, true);
+        logo.setGravity(Gravity.CENTER);
+        root.addView(logo, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView sub = text(subtitle, 15, Color.rgb(157, 170, 188), false);
+        sub.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = dp(9);
+        sp.bottomMargin = dp(28);
+        root.addView(sub, sp);
+
+        panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18), dp(18), dp(18), dp(18));
+        panel.setBackground(bg(Color.rgb(25, 31, 41), dp(18)));
+        root.addView(panel, new LinearLayout.LayoutParams(-1, -2));
+
+        message = text("", 13, Color.rgb(255, 135, 135), false);
+        message.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
+        mp.bottomMargin = dp(12);
+        panel.addView(message, mp);
     }
     private EditText field(String hint, int inputType) {
-        EditText e=new EditText(this); e.setSingleLine(true); e.setTextColor(Color.WHITE);
-        e.setHintTextColor(Color.rgb(125,133,150)); e.setHint(hint); e.setTextSize(16); e.setInputType(inputType);
-        e.setPadding(16,13,16,13); e.setBackground(bg(Color.rgb(36,42,56),14));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,54); p.bottomMargin=12; panel.addView(e,p); return e;
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setTextColor(Color.WHITE);
+        e.setHintTextColor(Color.rgb(125, 137, 154));
+        e.setHint(hint);
+        e.setTextSize(16);
+        e.setInputType(inputType);
+        e.setGravity(Gravity.CENTER_VERTICAL);
+        e.setIncludeFontPadding(false);
+        e.setPadding(dp(16), 0, dp(16), 0);
+        e.setBackground(bg(Color.rgb(36, 44, 57), dp(12)));
+        e.setMinHeight(dp(52));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(54));
+        p.bottomMargin = dp(10);
+        panel.addView(e, p);
+        return e;
     }
-    private Button button(String label, Runnable action) {
-        Button b=new Button(this); b.setText(label); b.setTextColor(Color.WHITE); b.setAllCaps(false);
-        b.setTextSize(16); b.setBackground(bg(Color.rgb(57,126,235),14));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,54); p.topMargin=8; panel.addView(b,p);
-        b.setOnClickListener(v -> action.run()); return b;
+    private TextView button(String label, Runnable action) {
+        TextView b = text(label, 15, Color.WHITE, true);
+        b.setGravity(Gravity.CENTER);
+        b.setClickable(true);
+        b.setFocusable(true);
+        b.setBackground(bg(Color.rgb(42, 139, 235), dp(12)));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(50));
+        p.topMargin = dp(8);
+        panel.addView(b, p);
+        b.setOnClickListener(v -> action.run());
+        return b;
     }
     private void showAuth() {
         base(registerMode ? "Создай свой аккаунт" : "Общайся без границ");
         username=field("Логин (3–24 символа)", android.text.InputType.TYPE_CLASS_TEXT);
         password=field("Пароль (минимум 10 символов)", android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         button(registerMode ? "Создать аккаунт" : "Войти", () -> submit());
-        Button switcher=button(registerMode ? "У меня уже есть аккаунт" : "Создать аккаунт", () -> {registerMode=!registerMode; showAuth();});
-        switcher.setBackground(bg(Color.rgb(42,49,65),14));
+        TextView switcher = button(registerMode ? "У меня уже есть аккаунт" : "Создать аккаунт", () -> {
+            registerMode = !registerMode;
+            showAuth();
+        });
+        switcher.setBackground(bg(Color.rgb(42, 49, 65), dp(12)));
     }
     private void submit() {
         String u=username.getText().toString().trim(), p=password.getText().toString();
