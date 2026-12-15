@@ -10,15 +10,16 @@ Existing users receive a one-time test balance of 1,000 PaniStars. New registrat
 
 ## API
 
-- `GET /v1/gifts/catalog` — active catalog entries.
+- `GET /v1/gifts/catalog` — active catalog entries, including imported Telegram gift IDs and available catalog metadata.
+- `GET /v1/gifts/recipes` — active upgrade and crafting recipes with their input/output gift details.
 - `GET /v1/wallet` — authenticated balance and recent ledger entries.
 - `GET /v1/gifts/inventory` — authenticated user's active gifts.
 - `POST /v1/gifts/purchase` — JSON `{"giftId":1}`.
 - `POST /v1/gifts/transfer` — JSON `{"instanceId":1,"recipientPublicId":"PUBLICID"}`.
 - `POST /v1/gifts/upgrade` — JSON `{"instanceId":1}`; requires an active row in `gift_upgrade_recipes`.
-- `POST /v1/gifts/craft` — JSON `{"recipeId":1,"instanceIds":[1,2,3]}`; requires matching active `craft_recipes` and `craft_recipe_inputs`.
+- `POST /v1/gifts/craft` — JSON `{"recipeId":1,"instanceIds":[1,2,3]}`; requires matching active `craft_recipes` and `craft_recipe_inputs`; recipes may require multiple different collectible gift types.
 
-All user-specific routes require the existing bearer session. Wallet changes are recorded in an append-only transaction ledger; a database trigger rejects debits that exceed the current balance. Craft completion is checked in the database transaction. Craft recipes are deterministic in this implementation: the required inputs and result are defined in advance, with no paid random-chance mechanic.
+All user-specific routes require the existing bearer session. Wallet changes are recorded in an append-only transaction ledger; a database trigger rejects debits that exceed the current balance. Craft completion is checked in the database transaction. Craft recipes are deterministic in this implementation: the required inputs and result are defined in advance, with no paid random-chance mechanic. Crafted collectibles receive a PaniGram unique serial.
 
 ## Catalog data
 
