@@ -1,0 +1,240 @@
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+const PBKDF2_ITERATIONS = 310000;
+const encoder = new TextEncoder();
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+    },
+  });
+}
+
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function randomToken(size = 32) {
+  const bytes = crypto.getRandomValues(new Uint8Array(size));
+  return base64url(bytes);
+}
+
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return base64url(new Uint8Array(digest));
+}
+
+async function derivePassword(password, salt) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITERATIONS },
+    key,
+    256,
+  );
+  return base64url(new Uint8Array(bits));
+}
+
+function decodeBase64url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized);
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+function validUsername(value) {
+  return typeof value === "string" &&
+    /^[a-zA-Z0-9_]{3,24}$/.test(value);
+}
+
+function validPassword(value) {
+  return typeof value === "string" && value.length >= 10 && value.length <= 128;
+}
+
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+async function createSession(db, userId) {
+  const token = randomToken();
+  const tokenHash = await sha256(token);
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare(
+    "INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+  ).bind(tokenHash, userId, now + SESSION_TTL_SECONDS, now).run();
+  return token;
+}
+
+async function currentUser(request, db) {
+  const header = request.headers.get("authorization") || "";
+  const match = header.match(/^Bearer\s+([A-Za-z0-9_-]{30,})$/);
+  if (!match) return null;
+
+  const tokenHash = await sha256(match[1]);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await db.prepare(
+    `SELECT u.id, u.public_id, u.username, u.display_name, u.avatar_url
+     FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ? AND s.expires_at > ?`,
+  ).bind(tokenHash, now).first();
+
+  return row || null;
+}
+
+async function handleRegister(request, env) {
+  const body = await readJson(request);
+  if (!body || !validUsername(body.username) || !validPassword(body.password)) {
+    return json({
+      error: "invalid_input",
+      message: "Логин: 3–24 символа (латиница, цифры, _). Пароль: 10–128 символов.",
+    }, 400);
+  }
+
+  const username = body.username.toLowerCase();
+  const displayName = typeof body.displayName === "string" && body.displayName.trim()
+    ? body.displayName.trim().slice(0, 40)
+    : username;
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const passwordHash = await derivePassword(body.password, salt);
+  const saltText = base64url(salt);
+  const now = Math.floor(Date.now() / 1000);
+
+  // Generate a public identifier independently from the internal database key.
+  let publicId;
+  let inserted;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    publicId = randomToken(9).replace(/[-_]/g, "").slice(0, 12).toUpperCase();
+    try {
+      inserted = await env.DB.prepare(
+        `INSERT INTO users (public_id, username, password_hash, password_salt, display_name, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      ).bind(publicId, username, passwordHash, saltText, displayName, now).run();
+      break;
+    } catch (error) {
+      const existing = await env.DB.prepare(
+        "SELECT id FROM users WHERE username = ?",
+      ).bind(username).first();
+      if (existing) {
+        return json({ error: "username_taken", message: "Это имя пользователя уже занято." }, 409);
+      }
+      if (attempt === 4) throw error;
+    }
+  }
+
+  if (!inserted?.meta?.last_row_id) {
+    return json({ error: "registration_failed", message: "Не удалось создать аккаунт." }, 500);
+  }
+
+  const token = await createSession(env.DB, inserted.meta.last_row_id);
+  return json({
+    token,
+    user: {
+      id: publicId,
+      username,
+      displayName,
+      avatarUrl: null,
+    },
+  }, 201);
+}
+
+async function handleLogin(request, env) {
+  const body = await readJson(request);
+  if (!body || typeof body.username !== "string" ||
+      typeof body.password !== "string" || body.password.length > 128) {
+    return json({ error: "invalid_input", message: "Проверь логин и пароль." }, 400);
+  }
+
+  const username = body.username.toLowerCase();
+  const user = await env.DB.prepare(
+    "SELECT id, public_id, username, password_hash, password_salt, display_name, avatar_url FROM users WHERE username = ?",
+  ).bind(username).first();
+
+  if (!user) {
+    // Perform a comparable password derivation for unknown usernames.
+    await derivePassword(body.password, crypto.getRandomValues(new Uint8Array(16)));
+    return json({ error: "invalid_credentials", message: "Неверный логин или пароль." }, 401);
+  }
+
+  const candidate = await derivePassword(body.password, decodeBase64url(user.password_salt));
+  if (candidate !== user.password_hash) {
+    return json({ error: "invalid_credentials", message: "Неверный логин или пароль." }, 401);
+  }
+
+  const token = await createSession(env.DB, user.id);
+  return json({
+    token,
+    user: {
+      id: user.public_id,
+      username: user.username,
+      displayName: user.display_name,
+      avatarUrl: user.avatar_url,
+    },
+  });
+}
+
+async function handleMe(request, env) {
+  const user = await currentUser(request, env.DB);
+  if (!user) return json({ error: "unauthorized", message: "Нужно войти в аккаунт." }, 401);
+  return json({
+    user: {
+      id: user.public_id,
+      username: user.username,
+      displayName: user.display_name,
+      avatarUrl: user.avatar_url,
+    },
+  });
+}
+
+async function handleLogout(request, env) {
+  const header = request.headers.get("authorization") || "";
+  const match = header.match(/^Bearer\s+([A-Za-z0-9_-]{30,})$/);
+  if (match) {
+    const tokenHash = await sha256(match[1]);
+    await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+  }
+  return json({ ok: true });
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204 });
+    }
+
+    const url = new URL(request.url);
+    try {
+      if (request.method === "GET" && url.pathname === "/health") {
+        return json({ ok: true, service: "PaniGram API" });
+      }
+      if (request.method === "POST" && url.pathname === "/v1/auth/register") {
+        return await handleRegister(request, env);
+      }
+      if (request.method === "POST" && url.pathname === "/v1/auth/login") {
+        return await handleLogin(request, env);
+      }
+      if (request.method === "GET" && url.pathname === "/v1/me") {
+        return await handleMe(request, env);
+      }
+      if (request.method === "POST" && url.pathname === "/v1/auth/logout") {
+        return await handleLogout(request, env);
+      }
+      return json({ error: "not_found" }, 404);
+    } catch (error) {
+      console.error("PaniGram API error:", error);
+      return json({ error: "internal_error", message: "Внутренняя ошибка сервера." }, 500);
+    }
+  },
+};
