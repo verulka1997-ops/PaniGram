@@ -160,6 +160,25 @@
             android:enabled="false"
             android:exported="false" />
 
-    </application>
+
+        <activity
+            android:name="org.telegram.ui.PaniGramActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity-alias
+            android:name="org.telegram.messenger.DefaultIcon"
+            android:targetActivity="org.telegram.ui.PaniGramActivity"
+            android:enabled="true"
+            android:exported="true"
+            tools:node="replace">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+\n    </application>
 
 </manifest>
