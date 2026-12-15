@@ -1,3 +1,5 @@
+import { handleGiftRequest } from "./gifts.js";
+
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const PBKDF2_ITERATIONS = 310000;
 const encoder = new TextEncoder();
@@ -138,6 +140,13 @@ async function handleRegister(request, env) {
     return json({ error: "registration_failed", message: "Не удалось создать аккаунт." }, 500);
   }
 
+  await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO wallets (user_id, balance, created_at, updated_at) VALUES (?, 0, ?, ?)")
+      .bind(inserted.meta.last_row_id, now, now),
+    env.DB.prepare("INSERT INTO wallet_transactions (user_id, amount, type, description, created_at) VALUES (?, 1000, 'test_grant', 'Стартовый тестовый баланс PaniStars', ?)")
+      .bind(inserted.meta.last_row_id, now),
+  ]);
+
   const token = await createSession(env.DB, inserted.meta.last_row_id);
   return json({
     token,
@@ -231,6 +240,8 @@ export default {
       if (request.method === "POST" && url.pathname === "/v1/auth/logout") {
         return await handleLogout(request, env);
       }
+      const giftResponse = await handleGiftRequest(request, env);
+      if (giftResponse) return giftResponse;
       return json({ error: "not_found" }, 404);
     } catch (error) {
       console.error("PaniGram API error:", error);

@@ -7,6 +7,7 @@ on:
     branches:
       - master
       - feature/panigram-independent-messenger
+      - feature/panigram-gifts-economy
 
 permissions:
   contents: write
