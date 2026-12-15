@@ -123,7 +123,9 @@ public class PaniGramActivity extends Activity {
     private void showAuth() {
         base(registerMode ? "Создай свой аккаунт" : "Общайся без границ");
         username=field("Логин (3–24 символа)", android.text.InputType.TYPE_CLASS_TEXT);
+        username.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
         password=field("Пароль (минимум 10 символов)", android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         button(registerMode ? "Создать аккаунт" : "Войти", () -> submit());
         TextView switcher = button(registerMode ? "У меня уже есть аккаунт" : "Создать аккаунт", () -> {
             registerMode = !registerMode;
