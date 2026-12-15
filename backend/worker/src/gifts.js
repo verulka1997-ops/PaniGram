@@ -80,6 +80,38 @@ function safeJson(value) {
   try { return JSON.parse(value || "{}"); } catch { return {}; }
 }
 
+
+async function recipes(db) {
+  const upgrades = await db.prepare(
+    `SELECT r.id, r.input_gift_id AS inputGiftId, r.output_gift_id AS outputGiftId,
+            r.cost_pani_stars AS costPaniStars,
+            src.slug AS inputSlug, src.name AS inputName, src.image_url AS inputImageUrl,
+            dst.slug AS outputSlug, dst.name AS outputName, dst.image_url AS outputImageUrl
+     FROM gift_upgrade_recipes r
+     JOIN gift_catalog src ON src.id = r.input_gift_id
+     JOIN gift_catalog dst ON dst.id = r.output_gift_id
+     WHERE r.is_active = 1 AND src.is_active = 1 AND dst.is_active = 1
+     ORDER BY r.id`,
+  ).all();
+  const craftRows = await db.prepare(
+    `SELECT r.id, r.slug, r.name, r.output_gift_id AS outputGiftId,
+            r.cost_pani_stars AS costPaniStars,
+            g.slug AS outputSlug, g.name AS outputName, g.image_url AS outputImageUrl
+     FROM craft_recipes r JOIN gift_catalog g ON g.id = r.output_gift_id
+     WHERE r.is_active = 1 AND g.is_active = 1 ORDER BY r.id`,
+  ).all();
+  const craft = [];
+  for (const recipe of craftRows.results || []) {
+    const inputs = await db.prepare(
+      `SELECT i.gift_id AS giftId, i.quantity, g.slug, g.name, g.image_url AS imageUrl
+       FROM craft_recipe_inputs i JOIN gift_catalog g ON g.id = i.gift_id
+       WHERE i.recipe_id = ? ORDER BY i.gift_id`,
+    ).bind(recipe.id).all();
+    craft.push({ ...recipe, inputs: inputs.results || [] });
+  }
+  return json({ upgrades: upgrades.results || [], craft });
+}
+
 async function inventory(userId, db) {
   const rows = await db.prepare(
     `SELECT gi.id AS instanceId, gi.public_id AS publicId, gi.unique_number AS uniqueNumber,
@@ -283,6 +315,7 @@ export async function handleGiftRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (request.method === "GET" && path === "/v1/gifts/catalog") return await catalog(env.DB);
+  if (request.method === "GET" && path === "/v1/gifts/recipes") return await recipes(env.DB);
   if (!path.startsWith("/v1/wallet") && !path.startsWith("/v1/gifts/")) return null;
 
   const auth = await requireUser(request, env);
