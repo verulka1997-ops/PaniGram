@@ -145,7 +145,7 @@ async function transfer(request, env, user) {
   const results = await env.DB.batch([
     env.DB.prepare(
       `UPDATE gift_instances SET owner_user_id = ?, last_operation_id = ?, updated_at = ?
-       WHERE id = ? AND owner_user_id = ? AND status = 'active'`,
+       WHERE id = ? AND owner_user_id = ? AND status = 'active' AND is_collectible = 1`,
     ).bind(target.id, op, now, instanceId, user.id),
     env.DB.prepare(
       `INSERT INTO gift_transfers (instance_id, from_user_id, to_user_id, operation_id, created_at)
@@ -163,9 +163,10 @@ async function upgrade(request, env, user) {
   const instanceId = parseId(body?.instanceId);
   if (!instanceId) return json({ error: "invalid_instance_id" }, 400);
   const item = await env.DB.prepare(
-    "SELECT id, gift_id FROM gift_instances WHERE id = ? AND owner_user_id = ? AND status = 'active'",
+    "SELECT id, gift_id, is_collectible FROM gift_instances WHERE id = ? AND owner_user_id = ? AND status = 'active'",
   ).bind(instanceId, user.id).first();
   if (!item) return json({ error: "gift_not_owned_or_unavailable" }, 404);
+  if (item.is_collectible) return json({ error: "gift_already_collectible" }, 409);
   const recipe = await env.DB.prepare(
     `SELECT r.output_gift_id, r.cost_pani_stars, out.is_collectible
      FROM gift_upgrade_recipes r JOIN gift_catalog out ON out.id = r.output_gift_id
@@ -204,7 +205,7 @@ async function craft(request, env, user) {
   const body = await bodyJson(request);
   const recipeId = parseId(body?.recipeId);
   const ids = Array.isArray(body?.instanceIds) ? body.instanceIds.map(parseId) : [];
-  if (!recipeId || !ids.length || ids.some((id) => !id) || new Set(ids).size !== ids.length || ids.length > 20) {
+  if (!recipeId || !ids.length || ids.some((id) => !id) || new Set(ids).size !== ids.length || ids.length > 4) {
     return json({ error: "invalid_input" }, 400);
   }
   const recipe = await env.DB.prepare(
@@ -216,13 +217,16 @@ async function craft(request, env, user) {
     "SELECT gift_id, quantity FROM craft_recipe_inputs WHERE recipe_id = ?",
   ).bind(recipeId).all();
   const selected = await env.DB.prepare(
-    `SELECT id, gift_id FROM gift_instances
+    `SELECT id, gift_id, is_collectible FROM gift_instances
      WHERE owner_user_id = ? AND status = 'active' AND id IN (${ids.map(() => "?").join(",")})`,
   ).bind(user.id, ...ids).all();
   const expected = new Map((required.results || []).map((r) => [r.gift_id, r.quantity]));
   const actual = new Map();
   for (const item of selected.results || []) actual.set(item.gift_id, (actual.get(item.gift_id) || 0) + 1);
-  if (selected.results?.length !== ids.length || expected.size !== actual.size ||
+  if (selected.results?.length !== ids.length ||
+      selected.results.some((item) => !item.is_collectible) ||
+      new Set((selected.results || []).map((item) => item.gift_id)).size !== 1 ||
+      expected.size !== actual.size ||
       [...expected].some(([giftId, count]) => actual.get(giftId) !== count)) {
     return json({ error: "craft_inputs_do_not_match" }, 409);
   }
