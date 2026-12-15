@@ -18,10 +18,10 @@ Existing users receive a one-time test balance of 1,000 PaniStars. New registrat
 - `POST /v1/gifts/upgrade` — JSON `{"instanceId":1}`; requires an active row in `gift_upgrade_recipes`.
 - `POST /v1/gifts/craft` — JSON `{"recipeId":1,"instanceIds":[1,2,3]}`; requires matching active `craft_recipes` and `craft_recipe_inputs`.
 
-All user-specific routes require the existing bearer session. Wallet changes are recorded in an append-only transaction ledger; a database trigger rejects debits that exceed the current balance. Craft completion is checked in the database transaction.
+All user-specific routes require the existing bearer session. Wallet changes are recorded in an append-only transaction ledger; a database trigger rejects debits that exceed the current balance. Craft completion is checked in the database transaction. Craft recipes are deterministic in this implementation: the required inputs and result are defined in advance, with no paid random-chance mechanic.
 
 ## Catalog data
 
-The migration deliberately does not invent Telegram gift names, art, or rarity data. Populate `gift_catalog` only from a verified catalog/data source and use media only where PaniGram has permission to display it. `telegram_gift_id` stores the upstream reference, not a Telegram account link. Upgrade and craft recipes are separately configured in their respective tables.
+The migration deliberately does not invent Telegram gift names, art, or rarity data. Populate `gift_catalog` only from a verified catalog/data source and use media only where PaniGram has permission to display it. `telegram_gift_id` stores the upstream reference, not a Telegram account link. The official Bot API `getAvailableGifts` exposes the catalog available to bots, including sticker and upgrade metadata; it is not the same as the full MTProto user catalog. A dedicated catalog bot token could be stored as a Cloudflare secret for synchronization without linking PaniGram user accounts. The full MTProto catalog requires a Telegram user session, which this project will not request. Upgrade and craft recipes are separately configured in their respective tables.
 
 This milestone provides backend primitives; it does not yet include catalog synchronization, admin controls, Android screens, or verified Telegram media assets.
