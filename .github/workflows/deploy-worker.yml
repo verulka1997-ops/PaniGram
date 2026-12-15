@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/panigram-independent-messenger
+      - feature/panigram-gifts-economy
     paths:
       - "backend/worker/**"
       - ".github/workflows/deploy-worker.yml"
@@ -24,6 +25,18 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "22"
+
+      - name: Ensure D1 authentication schema exists
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/schema.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply PaniStars and gifts schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0002_gifts_economy.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
 
       - name: Deploy Worker
         run: npx --yes wrangler@4 deploy --config backend/worker/wrangler.toml
