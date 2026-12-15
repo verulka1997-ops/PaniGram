@@ -1,6 +1,7 @@
 package org.telegram.ui;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -200,11 +201,101 @@ public class PaniGramActivity extends Activity {
                     16,Color.WHITE);
                 addPanelText("Номер: "+gift.optString("uniqueNumber",gift.optString("publicId","—")),
                     12,Color.rgb(160,168,184));
+                if(!gift.optBoolean("isCollectible")) {
+                    int instanceId=gift.optInt("instanceId");
+                    button("Улучшить до NFT", () -> upgradeGift(instanceId));
+                }
             }
+            button("Крафт подарков", () -> showCraftRecipes());
             button("Магазин подарков", () -> showGiftCatalog());
             button("Баланс PaniStars", () -> showWallet());
             button("Назад в профиль", () -> verifySession());
         },error -> message.setText(error));
+    }
+
+
+    private void upgradeGift(int instanceId) {
+        if(instanceId<=0) return;
+        JSONObject body=new JSONObject();
+        try { body.put("instanceId",instanceId); } catch(Exception ignored) {}
+        request("POST","/v1/gifts/upgrade",body,token,data -> showInventory(),error -> {
+            addPanelText(error,13,Color.rgb(255,135,135));
+        });
+    }
+
+    private void showCraftRecipes() {
+        base("Крафт коллекционных подарков");
+        message.setText("Загружаем рецепты...");
+        request("GET","/v1/gifts/recipes",null,null,data -> {
+            panel.removeAllViews();
+            JSONArray recipes=data.optJSONArray("craft");
+            if(recipes==null || recipes.length()==0) {
+                addPanelText("Пока нет доступных рецептов крафта.",15,Color.rgb(190,199,216));
+            } else {
+                for(int i=0;i<recipes.length();i++) {
+                    JSONObject recipe=recipes.optJSONObject(i);
+                    if(recipe==null) continue;
+                    addPanelText(recipe.optString("name","Рецепт крафта"),16,Color.WHITE);
+                    JSONArray inputs=recipe.optJSONArray("inputs");
+                    StringBuilder ingredients=new StringBuilder("Нужно: ");
+                    int total=0;
+                    if(inputs!=null) for(int k=0;k<inputs.length();k++) {
+                        JSONObject input=inputs.optJSONObject(k);
+                        if(input==null) continue;
+                        if(total>0) ingredients.append(", ");
+                        ingredients.append(input.optString("name","Подарок"))
+                            .append(" × ").append(input.optInt("quantity",1));
+                        total+=input.optInt("quantity",1);
+                    }
+                    addPanelText(ingredients.toString(),12,Color.rgb(160,168,184));
+                    final int recipeId=recipe.optInt("id");
+                    final int requiredCount=total;
+                    button("Выбрать подарки для крафта", () -> chooseCraftInputs(recipeId,requiredCount));
+                }
+            }
+            button("Назад в коллекцию", () -> showInventory());
+        },error -> message.setText(error));
+    }
+
+    private void chooseCraftInputs(int recipeId,int requiredCount) {
+        request("GET","/v1/gifts/inventory",null,token,data -> {
+            JSONArray gifts=data.optJSONArray("gifts");
+            java.util.ArrayList<JSONObject> eligible=new java.util.ArrayList<>();
+            java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+            if(gifts!=null) for(int i=0;i<gifts.length();i++) {
+                JSONObject gift=gifts.optJSONObject(i);
+                if(gift!=null && gift.optBoolean("isCollectible")) {
+                    eligible.add(gift);
+                    labels.add(gift.optString("name","Подарок")+" · "+gift.optString("uniqueNumber",gift.optString("publicId","")));
+                }
+            }
+            if(eligible.size()<requiredCount) {
+                addPanelText("Для этого рецепта недостаточно коллекционных подарков.",13,Color.rgb(255,135,135));
+                return;
+            }
+            String[] options=labels.toArray(new String[0]);
+            boolean[] checked=new boolean[options.length];
+            new AlertDialog.Builder(this)
+                .setTitle("Выбери "+requiredCount+" подарка")
+                .setMultiChoiceItems(options,checked,(dialog,which,isChecked)->checked[which]=isChecked)
+                .setNegativeButton("Отмена",null)
+                .setPositiveButton("Создать", (dialog,which)->{
+                    JSONArray selected=new JSONArray();
+                    int count=0;
+                    for(int i=0;i<checked.length;i++) if(checked[i]) {
+                        selected.put(eligible.get(i).optInt("instanceId"));
+                        count++;
+                    }
+                    if(count!=requiredCount) {
+                        Toast.makeText(this,"Нужно выбрать ровно "+requiredCount+" подарка.",Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    JSONObject body=new JSONObject();
+                    try { body.put("recipeId",recipeId); body.put("instanceIds",selected); } catch(Exception ignored) {}
+                    request("POST","/v1/gifts/craft",body,token,result->showInventory(),error->
+                        Toast.makeText(this,error,Toast.LENGTH_LONG).show());
+                }).show();
+        },error->Toast.makeText(this,error,Toast.LENGTH_LONG).show());
     }
 
     private void addPanelText(String value,int size,int color) {
