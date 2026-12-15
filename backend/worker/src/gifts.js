@@ -118,8 +118,8 @@ async function purchase(request, env, user) {
       env.DB.prepare(
         `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
          SELECT ?, ?, 'gift_purchase', 'Покупка подарка', ?, ?
-         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE creation_operation_id = ?)`,
-      ).bind(user.id, -gift.price_pani_stars, op, now, op),
+         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE creation_operation_id = ?) AND ? > 0`,
+      ).bind(user.id, -gift.price_pani_stars, op, now, op, gift.price_pani_stars),
     ]);
     if (!results[0]?.meta?.changes) return json({ error: "gift_not_found" }, 404);
     return json({ ok: true, instanceId: instance, wallet: await getWallet(user.id, env.DB) });
@@ -187,8 +187,8 @@ async function upgrade(request, env, user) {
       env.DB.prepare(
         `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
          SELECT ?, ?, 'gift_upgrade', 'Улучшение подарка', ?, ?
-         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE id = ? AND last_operation_id = ?)`,
-      ).bind(user.id, -recipe.cost_pani_stars, op, now, instanceId, op),
+         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE id = ? AND last_operation_id = ?) AND ? > 0`,
+      ).bind(user.id, -recipe.cost_pani_stars, op, now, instanceId, op, recipe.cost_pani_stars),
     ]);
     if (!results[0]?.meta?.changes) return json({ error: "upgrade_unavailable" }, 409);
     return json({ ok: true, uniqueNumber: serial, wallet: await getWallet(user.id, env.DB) });
@@ -242,16 +242,17 @@ async function craft(request, env, user) {
       env.DB.prepare(
         `INSERT INTO gift_instances
          (public_id, gift_id, owner_user_id, is_collectible, creation_operation_id, created_at, updated_at)
-         SELECT ?, output_gift_id, ?, 1, ?, ?, ? FROM craft_recipes
-         WHERE id = ? AND is_active = 1
+         SELECT ?, craft_recipes.output_gift_id, ?, gift_catalog.is_collectible, ?, ?, ?
+         FROM craft_recipes JOIN gift_catalog ON gift_catalog.id = craft_recipes.output_gift_id
+         WHERE craft_recipes.id = ? AND craft_recipes.is_active = 1
            AND (SELECT COUNT(*) FROM gift_instances WHERE consumed_by_operation = ? AND status = 'consumed') = ?`,
       ).bind(outputPublicId, user.id, op, now, now, recipeId, op, ids.length),
       env.DB.prepare("UPDATE craft_operations SET status = 'completed' WHERE id = ?").bind(op),
       env.DB.prepare(
         `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
          SELECT ?, ?, 'gift_craft', 'Создание подарка', ?, ?
-         WHERE EXISTS (SELECT 1 FROM craft_operations WHERE id = ? AND status = 'completed')`,
-      ).bind(user.id, -recipe.cost_pani_stars, op, now, op),
+         WHERE EXISTS (SELECT 1 FROM craft_operations WHERE id = ? AND status = 'completed') AND ? > 0`,
+      ).bind(user.id, -recipe.cost_pani_stars, op, now, op, recipe.cost_pani_stars),
     ];
     const results = await env.DB.batch(statements);
     if (!results[ids.length + 1]?.meta?.changes) return json({ error: "craft_failed" }, 409);
