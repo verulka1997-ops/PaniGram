@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - master
+      - feature/panigram-independent-messenger
 
 permissions:
   contents: read
