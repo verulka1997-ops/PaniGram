@@ -114,8 +114,9 @@ async function recipes(db) {
 
 async function inventory(userId, db) {
   const rows = await db.prepare(
-    `SELECT gi.id AS instanceId, gi.public_id AS publicId, gi.unique_number AS uniqueNumber,
-            gi.is_collectible AS isCollectible, gi.metadata_json AS metadataJson,
+    `SELECT gi.id AS instanceId, gi.public_id AS publicId, gi.gift_id AS giftId,
+            gi.unique_number AS uniqueNumber, gi.is_collectible AS isCollectible,
+            gi.metadata_json AS metadataJson,
             gi.created_at AS createdAt, gc.telegram_gift_id AS telegramGiftId,
             gc.slug, gc.name, gc.description, gc.image_url AS imageUrl,
             gc.animation_url AS animationUrl, gc.rarity,
