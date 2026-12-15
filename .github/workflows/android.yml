@@ -9,7 +9,7 @@ on:
       - feature/panigram-independent-messenger
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -52,4 +52,14 @@ jobs:
           path: '**/build/outputs/**/*.apk'
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="$(find . -type f -path '*/build/outputs/*' -name '*.apk' | head -n 1)"
+          test -n "$APK"
+          TAG="panigram-test-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "$APK#PaniGram.apk" --title "PaniGram test build ${GITHUB_RUN_NUMBER}" --notes "Test APK built from ${GITHUB_SHA}" --latest
+
 
