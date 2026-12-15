@@ -12,6 +12,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
 import android.widget.*;
 import org.json.JSONObject;
+import org.json.JSONArray;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -128,10 +129,90 @@ public class PaniGramActivity extends Activity {
         TextView name=text("@"+user.optString("username",""),16,Color.rgb(174,190,218),false); name.setGravity(Gravity.CENTER); panel.addView(name);
         TextView ready=text("Регистрация и вход работают. Чаты появятся в следующих обновлениях.",14,Color.rgb(160,168,184),false);
         ready.setGravity(Gravity.CENTER); LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=24;panel.addView(ready,rp);
+        button("Баланс PaniStars", () -> showWallet());
+        button("Магазин подарков", () -> showGiftCatalog());
+        button("Моя коллекция", () -> showInventory());
         button("Выйти из аккаунта", () -> {
             request("POST","/v1/auth/logout",new JSONObject(),token,data -> logoutLocal(),error -> logoutLocal());
         }).setBackground(bg(Color.rgb(65,72,89),14));
     }
+
+    private void showWallet() {
+        base("Твой кошелёк PaniGram");
+        message.setText("Загружаем баланс...");
+        request("GET","/v1/wallet",null,token,data -> {
+            panel.removeAllViews();
+            TextView title=text("ТВОЙ БАЛАНС",12,Color.rgb(143,153,174),true); title.setGravity(Gravity.CENTER);
+            panel.addView(title);
+            TextView balance=text(data.optString("balance","0")+" PaniStars",28,Color.WHITE,true); balance.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2); bp.topMargin=14; bp.bottomMargin=18; panel.addView(balance,bp);
+            TextView history=text("Последние операции",16,Color.WHITE,true); panel.addView(history);
+            JSONArray rows=data.optJSONArray("transactions");
+            if(rows==null || rows.length()==0) addPanelText("Пока операций нет.",14,Color.rgb(160,168,184));
+            else for(int i=0;i<rows.length();i++){
+                JSONObject row=rows.optJSONObject(i);
+                if(row!=null) addPanelText(row.optString("description",row.optString("type"))+" · "+(row.optInt("amount")>0?"+":"")+row.optInt("amount")+" PaniStars",14,Color.rgb(190,199,216));
+            }
+            button("Назад в профиль", () -> verifySession());
+        },error -> message.setText(error));
+    }
+
+    private void showGiftCatalog() {
+        base("Подарки PaniGram");
+        message.setText("Загружаем каталог...");
+        request("GET","/v1/gifts/catalog",null,null,data -> {
+            panel.removeAllViews();
+            JSONArray items=data.optJSONArray("items");
+            if(items==null || items.length()==0) addPanelText("Каталог пока наполняется. Скоро здесь появятся подарки.",15,Color.rgb(190,199,216));
+            else for(int i=0;i<items.length();i++){
+                JSONObject gift=items.optJSONObject(i);
+                if(gift==null) continue;
+                String name=gift.optString("name","Подарок");
+                int price=gift.optInt("pricePaniStars",0);
+                addPanelText(name+(gift.optBoolean("isCollectible")?" · Коллекционный":""),16,Color.WHITE);
+                String rarity=gift.optString("rarity","");
+                if(!rarity.isEmpty()) addPanelText("Редкость: "+rarity,12,Color.rgb(160,168,184));
+                button("Купить · "+price+" PaniStars", () -> purchaseGift(gift.optInt("id")));
+            }
+            button("Обновить баланс", () -> showWallet());
+            button("Назад в профиль", () -> verifySession());
+        },error -> message.setText(error));
+    }
+
+    private void purchaseGift(int giftId) {
+        if(giftId<=0) return;
+        JSONObject body=new JSONObject();
+        try { body.put("giftId",giftId); } catch(Exception ignored) {}
+        request("POST","/v1/gifts/purchase",body,token,data -> showInventory(),error -> message.setText(error));
+    }
+
+    private void showInventory() {
+        base("Моя коллекция");
+        message.setText("Загружаем подарки...");
+        request("GET","/v1/gifts/inventory",null,token,data -> {
+            panel.removeAllViews();
+            JSONArray gifts=data.optJSONArray("gifts");
+            if(gifts==null || gifts.length()==0) addPanelText("У тебя пока нет подарков.",15,Color.rgb(190,199,216));
+            else for(int i=0;i<gifts.length();i++){
+                JSONObject gift=gifts.optJSONObject(i);
+                if(gift==null) continue;
+                addPanelText(gift.optString("name","Подарок")+(gift.optBoolean("isCollectible")?" · NFT":""),
+                    16,Color.WHITE);
+                addPanelText("Номер: "+gift.optString("uniqueNumber",gift.optString("publicId","—")),
+                    12,Color.rgb(160,168,184));
+            }
+            button("Магазин подарков", () -> showGiftCatalog());
+            button("Баланс PaniStars", () -> showWallet());
+            button("Назад в профиль", () -> verifySession());
+        },error -> message.setText(error));
+    }
+
+    private void addPanelText(String value,int size,int color) {
+        TextView t=text(value,size,color,false);
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+        p.topMargin=8; p.bottomMargin=4; panel.addView(t,p);
+    }
+
     private void logoutLocal() {
         getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove("token").apply(); token=null; registerMode=false; showAuth();
     }
