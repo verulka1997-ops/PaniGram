@@ -1,0 +1,27 @@
+# PaniGram Gifts & PaniStars (backend milestone)
+
+This migration adds the first server-side foundation for the internal PaniGram gift economy. It is intentionally independent from Telegram user accounts. Telegram gift identifiers and catalog metadata can be imported as reference data; ownership, balances, purchases, upgrades, crafting, and transfers are all PaniGram records.
+
+## Apply the migration
+
+Run `migrations/0002_gifts_economy.sql` against the existing `panigram-db` D1 database. Do not recreate the database or rerun the original schema as a substitute.
+
+Existing users receive a one-time test balance of 1,000 PaniStars. New registrations also receive 1,000 PaniStars. This is test-only balance and is not redeemable for money.
+
+## API
+
+- `GET /v1/gifts/catalog` — active catalog entries.
+- `GET /v1/wallet` — authenticated balance and recent ledger entries.
+- `GET /v1/gifts/inventory` — authenticated user's active gifts.
+- `POST /v1/gifts/purchase` — JSON `{"giftId":1}`.
+- `POST /v1/gifts/transfer` — JSON `{"instanceId":1,"recipientPublicId":"PUBLICID"}`.
+- `POST /v1/gifts/upgrade` — JSON `{"instanceId":1}`; requires an active row in `gift_upgrade_recipes`.
+- `POST /v1/gifts/craft` — JSON `{"recipeId":1,"instanceIds":[1,2,3]}`; requires matching active `craft_recipes` and `craft_recipe_inputs`.
+
+All user-specific routes require the existing bearer session. Wallet changes are recorded in an append-only transaction ledger; a database trigger rejects debits that exceed the current balance. Craft completion is checked in the database transaction.
+
+## Catalog data
+
+The migration deliberately does not invent Telegram gift names, art, or rarity data. Populate `gift_catalog` only from a verified catalog/data source and use media only where PaniGram has permission to display it. `telegram_gift_id` stores the upstream reference, not a Telegram account link. Upgrade and craft recipes are separately configured in their respective tables.
+
+This milestone provides backend primitives; it does not yet include catalog synchronization, admin controls, Android screens, or verified Telegram media assets.
