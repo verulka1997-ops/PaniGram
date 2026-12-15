@@ -1,0 +1,139 @@
+package org.telegram.ui;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.content.SharedPreferences;
+import android.view.Gravity;
+import android.view.View;
+import android.view.inputmethod.InputMethodManager;
+import android.content.Context;
+import android.widget.*;
+import org.json.JSONObject;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class PaniGramActivity extends Activity {
+    private static final String API = "https://panigram-api.verulka1997.workers.dev";
+    private static final String PREFS = "panigram_session";
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private LinearLayout root, panel;
+    private EditText username, password;
+    private TextView message;
+    private boolean registerMode = false;
+    private String token;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(Color.rgb(13,15,22));
+        getWindow().setNavigationBarColor(Color.rgb(13,15,22));
+        token = getSharedPreferences(PREFS, MODE_PRIVATE).getString("token", null);
+        if (token != null) verifySession(); else showAuth();
+    }
+
+    private GradientDrawable bg(int color, int radius) {
+        GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(radius); return d;
+    }
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return t;
+    }
+    private void base(String subtitle) {
+        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER); root.setPadding(28,32,28,32); root.setBackgroundColor(Color.rgb(13,15,22));
+        setContentView(root);
+        TextView logo = text("PaniGram", 34, Color.WHITE, true); logo.setGravity(Gravity.CENTER);
+        root.addView(logo, new LinearLayout.LayoutParams(-1,-2));
+        TextView sub = text(subtitle, 14, Color.rgb(160,168,184), false); sub.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1,-2); sp.topMargin=8; sp.bottomMargin=30; root.addView(sub,sp);
+        panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); panel.setPadding(20,22,20,20);
+        panel.setBackground(bg(Color.rgb(24,28,39),22));
+        root.addView(panel,new LinearLayout.LayoutParams(-1,-2));
+        message = text("",13,Color.rgb(255,135,135),false); message.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2); mp.topMargin=14; panel.addView(message,mp);
+    }
+    private EditText field(String hint, int inputType) {
+        EditText e=new EditText(this); e.setSingleLine(true); e.setTextColor(Color.WHITE);
+        e.setHintTextColor(Color.rgb(125,133,150)); e.setHint(hint); e.setTextSize(16); e.setInputType(inputType);
+        e.setPadding(16,13,16,13); e.setBackground(bg(Color.rgb(36,42,56),14));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,54); p.bottomMargin=12; panel.addView(e,p); return e;
+    }
+    private Button button(String label, Runnable action) {
+        Button b=new Button(this); b.setText(label); b.setTextColor(Color.WHITE); b.setAllCaps(false);
+        b.setTextSize(16); b.setBackground(bg(Color.rgb(57,126,235),14));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,54); p.topMargin=8; panel.addView(b,p);
+        b.setOnClickListener(v -> action.run()); return b;
+    }
+    private void showAuth() {
+        base(registerMode ? "Создай свой аккаунт" : "Общайся без границ");
+        username=field("Логин (3–24 символа)", android.text.InputType.TYPE_CLASS_TEXT);
+        password=field("Пароль (минимум 10 символов)", android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        button(registerMode ? "Создать аккаунт" : "Войти", () -> submit());
+        Button switcher=button(registerMode ? "У меня уже есть аккаунт" : "Создать аккаунт", () -> {registerMode=!registerMode; showAuth();});
+        switcher.setBackground(bg(Color.rgb(42,49,65),14));
+    }
+    private void submit() {
+        String u=username.getText().toString().trim(), p=password.getText().toString();
+        if (!u.matches("[A-Za-z0-9_]{3,24}")) { message.setText("Логин: латиница, цифры и _, от 3 до 24 символов."); return; }
+        if (p.length()<10 || p.length()>128) { message.setText("Пароль должен содержать от 10 до 128 символов."); return; }
+        ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(password.getWindowToken(),0);
+        message.setText("Подключаемся...");
+        String path=registerMode?"/v1/auth/register":"/v1/auth/login";
+        JSONObject body=new JSONObject(); try { body.put("username",u); body.put("password",p); } catch(Exception ignored){}
+        request("POST",path,body,null,result -> {
+            try {
+                token=result.getString("token");
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("token",token).apply();
+                showProfile(result.getJSONObject("user"));
+            } catch(Exception e) { message.setText("Не удалось прочитать ответ сервера."); }
+        }, error -> message.setText(error));
+    }
+    private interface Success { void done(JSONObject data); }
+    private interface Failure { void fail(String error); }
+    private void request(String method,String path,JSONObject body,String auth,Success success,Failure failure) {
+        io.execute(() -> {
+            HttpURLConnection c=null;
+            try {
+                c=(HttpURLConnection)new URL(API+path).openConnection(); c.setRequestMethod(method);
+                c.setConnectTimeout(15000); c.setReadTimeout(15000); c.setRequestProperty("Accept","application/json");
+                if(auth!=null)c.setRequestProperty("Authorization","Bearer "+auth);
+                if(body!=null){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");
+                    try(OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes(StandardCharsets.UTF_8));}}
+                int code=c.getResponseCode(); InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();
+                ByteArrayOutputStream out=new ByteArrayOutputStream(); byte[] buf=new byte[2048]; int n;
+                while((n=in.read(buf))!=-1)out.write(buf,0,n);
+                JSONObject data=new JSONObject(out.toString("UTF-8"));
+                runOnUiThread(() -> { if(code>=200&&code<300)success.done(data); else failure.fail(data.optString("message","Ошибка запроса")); });
+            } catch(Exception e){runOnUiThread(() -> failure.fail("Нет соединения с сервером. Проверь интернет и попробуй снова."));}
+            finally {if(c!=null)c.disconnect();}
+        });
+    }
+    private void verifySession() {
+        request("GET","/v1/me",null,token,data -> {
+            try { showProfile(data.getJSONObject("user")); } catch(Exception e){logoutLocal();}
+        }, error -> logoutLocal());
+    }
+    private void showProfile(JSONObject user) {
+        base("Аккаунт успешно подключён");
+        TextView id=text("ТВОЙ PANIGRAM ID",12,Color.rgb(143,153,174),true); id.setGravity(Gravity.CENTER);
+        panel.addView(id);
+        TextView number=text(user.optString("id","—"),27,Color.WHITE,true); number.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2); np.topMargin=12; np.bottomMargin=8; panel.addView(number,np);
+        TextView name=text("@"+user.optString("username",""),16,Color.rgb(174,190,218),false); name.setGravity(Gravity.CENTER); panel.addView(name);
+        TextView ready=text("Регистрация и вход работают. Чаты появятся в следующих обновлениях.",14,Color.rgb(160,168,184),false);
+        ready.setGravity(Gravity.CENTER); LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=24;panel.addView(ready,rp);
+        button("Выйти из аккаунта", () -> {
+            request("POST","/v1/auth/logout",new JSONObject(),token,data -> logoutLocal(),error -> logoutLocal());
+        }).setBackground(bg(Color.rgb(65,72,89),14));
+    }
+    private void logoutLocal() {
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove("token").apply(); token=null; registerMode=false; showAuth();
+    }
+    @Override protected void onDestroy(){super.onDestroy();io.shutdown();}
+}
