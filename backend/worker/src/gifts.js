@@ -56,7 +56,13 @@ async function walletResponse(userId, db) {
 
 async function catalog(db) {
   const rows = await db.prepare(
-    `SELECT id, telegram_gift_id AS telegramGiftId, slug, name, description,
+    `SELECT id, telegram_gift_id AS telegramGiftId,
+            telegram_star_count AS telegramStarCount,
+            telegram_upgrade_star_count AS telegramUpgradeStarCount,
+            telegram_total_count AS telegramTotalCount,
+            telegram_remaining_count AS telegramRemainingCount,
+            telegram_unique_variant_count AS telegramUniqueVariantCount,
+            sticker_file_id AS stickerFileId, slug, name, description,
             image_url AS imageUrl, animation_url AS animationUrl,
             price_pani_stars AS pricePaniStars, is_collectible AS isCollectible,
             rarity, attributes_json AS attributesJson, source
@@ -78,9 +84,10 @@ async function inventory(userId, db) {
   const rows = await db.prepare(
     `SELECT gi.id AS instanceId, gi.public_id AS publicId, gi.unique_number AS uniqueNumber,
             gi.is_collectible AS isCollectible, gi.metadata_json AS metadataJson,
-            gi.created_at AS createdAt, gc.slug, gc.name, gc.description,
-            gc.image_url AS imageUrl, gc.animation_url AS animationUrl,
-            gc.rarity, gc.attributes_json AS catalogAttributesJson
+            gi.created_at AS createdAt, gc.telegram_gift_id AS telegramGiftId,
+            gc.slug, gc.name, gc.description, gc.image_url AS imageUrl,
+            gc.animation_url AS animationUrl, gc.rarity,
+            gc.attributes_json AS catalogAttributesJson
      FROM gift_instances gi JOIN gift_catalog gc ON gc.id = gi.gift_id
      WHERE gi.owner_user_id = ? AND gi.status = 'active'
      ORDER BY gi.created_at DESC`,
@@ -225,7 +232,6 @@ async function craft(request, env, user) {
   for (const item of selected.results || []) actual.set(item.gift_id, (actual.get(item.gift_id) || 0) + 1);
   if (selected.results?.length !== ids.length ||
       selected.results.some((item) => !item.is_collectible) ||
-      new Set((selected.results || []).map((item) => item.gift_id)).size !== 1 ||
       expected.size !== actual.size ||
       [...expected].some(([giftId, count]) => actual.get(giftId) !== count)) {
     return json({ error: "craft_inputs_do_not_match" }, 409);
@@ -233,6 +239,7 @@ async function craft(request, env, user) {
 
   const op = randomId();
   const outputPublicId = randomId();
+  const outputUniqueNumber = "PG-" + randomId(6).toUpperCase();
   const now = Math.floor(Date.now() / 1000);
   try {
     const statements = [
@@ -245,12 +252,12 @@ async function craft(request, env, user) {
       ).bind(op, now, item.id, user.id, item.gift_id)),
       env.DB.prepare(
         `INSERT INTO gift_instances
-         (public_id, gift_id, owner_user_id, is_collectible, creation_operation_id, created_at, updated_at)
-         SELECT ?, craft_recipes.output_gift_id, ?, gift_catalog.is_collectible, ?, ?, ?
+         (public_id, gift_id, owner_user_id, unique_number, is_collectible, creation_operation_id, created_at, updated_at)
+         SELECT ?, craft_recipes.output_gift_id, ?, ?, gift_catalog.is_collectible, ?, ?, ?
          FROM craft_recipes JOIN gift_catalog ON gift_catalog.id = craft_recipes.output_gift_id
          WHERE craft_recipes.id = ? AND craft_recipes.is_active = 1
            AND (SELECT COUNT(*) FROM gift_instances WHERE consumed_by_operation = ? AND status = 'consumed') = ?`,
-      ).bind(outputPublicId, user.id, op, now, now, recipeId, op, ids.length),
+      ).bind(outputPublicId, user.id, outputUniqueNumber, op, now, now, recipeId, op, ids.length),
       env.DB.prepare("UPDATE craft_operations SET status = 'completed' WHERE id = ?").bind(op),
       env.DB.prepare(
         `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
@@ -260,7 +267,7 @@ async function craft(request, env, user) {
     ];
     const results = await env.DB.batch(statements);
     if (!results[ids.length + 1]?.meta?.changes) return json({ error: "craft_failed" }, 409);
-    return json({ ok: true, gift: { publicId: outputPublicId }, wallet: await getWallet(user.id, env.DB) });
+    return json({ ok: true, gift: { publicId: outputPublicId, uniqueNumber: outputUniqueNumber }, wallet: await getWallet(user.id, env.DB) });
   } catch (error) {
     if (String(error?.message || error).includes("insufficient_pani_stars")) {
       return json({ error: "insufficient_pani_stars", message: "Недостаточно PaniStars." }, 409);
