@@ -60,6 +60,6 @@ jobs:
           APK="$(find . -type f -path '*/build/outputs/*' -name '*.apk' | head -n 1)"
           test -n "$APK"
           TAG="panigram-test-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "$APK#PaniGram.apk" --title "PaniGram test build ${GITHUB_RUN_NUMBER}" --notes "Test APK built from ${GITHUB_SHA}" --latest
+          gh release create "$TAG" "$APK#PaniGram.apk" --target "$GITHUB_SHA" --title "PaniGram test build ${GITHUB_RUN_NUMBER}" --notes "Test APK built from ${GITHUB_SHA}" --latest
 
 
