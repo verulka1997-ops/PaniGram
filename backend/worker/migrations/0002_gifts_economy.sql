@@ -45,6 +45,12 @@ END;
 CREATE TABLE IF NOT EXISTS gift_catalog (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   telegram_gift_id TEXT UNIQUE,
+  telegram_star_count INTEGER,
+  telegram_upgrade_star_count INTEGER,
+  telegram_total_count INTEGER,
+  telegram_remaining_count INTEGER,
+  telegram_unique_variant_count INTEGER,
+  sticker_file_id TEXT,
   slug TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   description TEXT,
