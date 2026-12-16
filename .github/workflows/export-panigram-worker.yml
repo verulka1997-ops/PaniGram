@@ -44,7 +44,7 @@ jobs:
           from email import policy
           from email.parser import BytesParser
           from pathlib import Path, PurePosixPath
-          from zipfile import ZipFile
+          from zipfile import ZipFile, is_zipfile
           from io import BytesIO
           import re
 
@@ -82,7 +82,7 @@ jobs:
               if payload is None:
                   continue
               name = part.get_filename() or part.get_param("name", header="content-disposition")
-              if payload.startswith(b"PK\\x03\\x04"):
+              if is_zipfile(BytesIO(payload)):
                   write_zip(payload)
                   continue
               name = Path(name or f"worker-source-{index}.js").name
