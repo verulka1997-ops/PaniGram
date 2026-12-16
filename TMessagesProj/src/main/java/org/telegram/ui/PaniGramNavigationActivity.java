@@ -44,11 +44,16 @@ public final class PaniGramNavigationActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (navigationLayout != null && navigationLayout.getFragmentStack().size() > 1) {
-            navigationLayout.onBackPressed();
-        } else {
-            super.onBackPressed();
+        if (navigationLayout != null) {
+            org.telegram.ui.ActionBar.BaseFragment last = navigationLayout.getLastFragment();
+            if (last instanceof PaniGramDialogsFragment
+                    && ((PaniGramDialogsFragment) last).closeDrawerIfOpen()) return;
+            if (navigationLayout.getFragmentStack().size() > 1) {
+                navigationLayout.onBackPressed();
+                return;
+            }
         }
+        super.onBackPressed();
     }
 
     @Override
