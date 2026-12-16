@@ -14,7 +14,7 @@
 | Area | Current PaniGram implementation | Remaining gap |
 | --- | --- | --- |
 | Authentication | Username/password registration and login; saved-session validation; expired-session cleanup | Production hardening, password reset and account recovery |
-| Chat list | Native fragment, Telegram `ActionBar` / `RecyclerListView` primitives, search, drawer, refresh, direct/group creation | Exact upstream row layout, folder tabs, pinned/unread states, gestures and animations |
+| Chat list | Native fragment, Telegram `ActionBar` / `RecyclerListView` primitives, search, drawer, refresh, direct/group creation, client-side All/Personal/Groups tabs | Exact upstream row layout, pinned/unread states, swipe gestures and full transition parity |
 | Conversation | Native fragment, message list, text composer, polling, cursor updates, copy action, attachment picker | Full upstream bubble parity, reply/edit/forward/reactions, delivery/read state, voice/media flows |
 | Profile | PaniGram profile, public ID copy, bio editing, Telegram avatar/theme primitives | Avatar upload, profile details and group-member views |
 | Settings | Native PaniGram settings fragment and logout/security entry points | Full settings parity and backend-backed preference storage |
