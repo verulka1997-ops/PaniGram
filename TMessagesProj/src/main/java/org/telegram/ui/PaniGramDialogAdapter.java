@@ -125,7 +125,7 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
         DialogRow(Context context) {
             super(context);
             setMinimumHeight(dp(72));
-            setBackground(Theme.createSelectorDrawable(color(Theme.key_listSelector, 0x16000000)));
+            setBackgroundResource(android.R.drawable.list_selector_background);
 
             avatar = new ImageView(context);
             avatar.setScaleType(ImageView.ScaleType.CENTER);
