@@ -109,6 +109,10 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
         return items.size();
     }
 
+    int getTotalCount() {
+        return allItems.size();
+    }
+
     @Override
     public long getItemId(int position) {
         PaniGramModels.Chat chat = getItem(position);
