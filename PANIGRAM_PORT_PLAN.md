@@ -91,6 +91,7 @@ Recent source changes:
 - The profile now uses Telegram's `AvatarDrawable` and `TextCell` primitives for its identity header and settings rows, with a scrollable content area for smaller screens.
 - Home actions (new chat, group, profile, PaniStars, refresh and logout) are available through the upstream `ActionBar` overflow submenu and the new navigation drawer.
 - Added a PaniGram navigation drawer with animated open/close, dimmed outside-tap dismissal, Android Back dismissal, and left-edge/right-to-left swipe gestures. Drawer destinations call the existing PaniGram-backed screens/actions; they do not create Telegram account objects.
+- Added local chat search over conversation titles and last-message previews, with a clear no-results state; filtering runs on the already-loaded PaniGram chat list.
 - Message bubbles use Telegram theme color keys and a RecyclerListView-backed PaniGram-only adapter; they are still a native port, not Telegram's coupled `ChatMessageCell`.
 - The Android compile workflow no longer serializes every run behind a stale concurrency group; each push can validate independently.
 
