@@ -95,7 +95,6 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
                                 "Выход выполнен на устройстве; сервер не подтвердил отзыв сессии",
                         Toast.LENGTH_LONG).show();
                 finishFragment();
-                finishFragment();
             }
             @Override public void onError(int code, String message) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
