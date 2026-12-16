@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.ScrollView;
 import android.widget.Toast;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -57,11 +58,15 @@ public final class PaniGramProfileActivity extends Activity {
         status.setPadding(dp(18), dp(14), dp(18), dp(8));
         root.addView(status);
 
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(18), dp(12), dp(18), dp(24));
-        root.addView(content, new LinearLayout.LayoutParams(
+        scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
         loadProfile();
     }
