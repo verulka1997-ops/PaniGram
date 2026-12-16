@@ -39,6 +39,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
 
+      - name: Apply PaniGram messaging schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0003_messaging.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
       - name: Deploy Worker
         run: npx --yes wrangler@4 deploy --config backend/worker/wrangler.toml
         env:
