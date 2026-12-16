@@ -21,7 +21,7 @@ import org.telegram.messenger.PaniGramRepository;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
 
-/** Read-only PaniGram account profile, backed by the independent profile endpoint. */
+/** PaniGram account profile with editable biography, backed by the independent profile endpoint. */
 public final class PaniGramProfileActivity extends Activity {
     private LinearLayout content;
     private TextView status;
