@@ -37,6 +37,7 @@ public final class PaniGramHomeActivity extends Activity {
     private static final int REQUEST_AUTH = 4101;
 
     private LinearLayout chatList;
+    private ScrollView chatScroll;
     private TextView statusView;
     private Button refreshButton;
     private boolean loading;
@@ -151,14 +152,14 @@ public final class PaniGramHomeActivity extends Activity {
         refreshParams.setMargins(dp(14), dp(2), dp(14), dp(8));
         root.addView(refreshButton, refreshParams);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
+        chatScroll = new ScrollView(this);
+        chatScroll.setFillViewport(true);
         chatList = new LinearLayout(this);
         chatList.setOrientation(LinearLayout.VERTICAL);
         chatList.setPadding(dp(8), dp(4), dp(8), dp(16));
-        scroll.addView(chatList, new ScrollView.LayoutParams(
+        chatScroll.addView(chatList, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(scroll, new LinearLayout.LayoutParams(
+        root.addView(chatScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
         showEmpty("Загружаем чаты…");
@@ -192,6 +193,7 @@ public final class PaniGramHomeActivity extends Activity {
     }
 
     private void renderChats(List<PaniGramModels.Chat> chats) {
+        final int previousScrollY = chatScroll == null ? 0 : chatScroll.getScrollY();
         chatList.removeAllViews();
         statusView.setText(chats.size() + (chats.size() == 1 ? " чат" : " чатов"));
         if (chats.isEmpty()) {
@@ -201,6 +203,9 @@ public final class PaniGramHomeActivity extends Activity {
         for (PaniGramModels.Chat chat : chats) {
             chatList.addView(createChatRow(chat));
         }
+        // Periodic refresh rebuilds rows from the server. Keep the user's
+        // current reading position instead of jumping to the top every 15s.
+        chatScroll.post(() -> chatScroll.scrollTo(0, previousScrollY));
     }
 
     private View createChatRow(PaniGramModels.Chat chat) {
