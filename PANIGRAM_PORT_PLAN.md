@@ -46,6 +46,7 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 - Both screens use the upstream Telegram `ActionBar` and theme color primitives while keeping PaniGram IDs/models separate from `TLRPC`, `MessagesController`, and MTProto.
 - Registered the home, chat, profile, wallet and auth activities as non-exported.
 - Returning from a conversation refreshes the chat list.
+- Local logout clears the device's stored PaniGram token even when the network is unavailable; server-side revocation is attempted first and may be deferred until token expiry if offline.
 - Attachments are currently display metadata only; upload/download UI and storage are not implemented. Push notifications are not implemented.
 - The launcher now enters the PaniGram-native host instead of Telegram's account bootstrap. These activities still require successful compilation and device runtime testing.
 
