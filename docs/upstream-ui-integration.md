@@ -48,3 +48,12 @@ Do not call the integration complete until the PaniGram account can navigate the
 - The current chat fragment sends text and polls while open. Attachment upload is not enabled in the fragment because the recovered production Worker bundle does not implement the client attachment endpoint. The old Activity has a client upload call, but that does not make the server route available.
 - Push notifications, group member administration, avatar binary upload, and background delivery still require server-side implementation and/or provider configuration. These must not be represented as complete.
 - The current screens use Telegram's native fragment navigation, ActionBar and RecyclerListView components, but several screen layouts are still PaniGram-specific rather than pixel-identical upstream Telegram screens. A complete visual parity pass and device QA remain required.
+
+
+## Additional native-flow work (2026-12-17)
+
+- The dialogs menu now routes to PaniGram settings and provides creation dialogs for direct conversations and groups through the independent repository API.
+- Settings now includes profile/wallet navigation, app information, and a sign-out flow that clears the local PaniGram session.
+- The native chat composer now has an Android document picker and invokes the existing authenticated attachment-upload client. The recovered production Worker does not yet expose the corresponding `POST /v1/chats/:id/attachments` route, so the UI reports the server's 404 rather than claiming the file was delivered.
+- The native wallet screen now supports catalog purchases, collectible transfers, and gift upgrades. It also retains a partial-data warning when one of the parallel wallet/catalog/inventory requests fails.
+- Compile check for the current Java changes is tracked by GitHub Actions run 49910942706. It is still queued; no successful compile is asserted at this point.
