@@ -171,6 +171,34 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         screenRoot = new FrameLayout(context);
         screenRoot.addView(root, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // Telegram-style floating compose action, kept entirely within PaniGram.
+        TextView compose = new TextView(context);
+        compose.setText("+");
+        compose.setTextSize(32);
+        compose.setGravity(Gravity.CENTER);
+        compose.setIncludeFontPadding(false);
+        compose.setTextColor(Color.WHITE);
+        compose.setTypeface(android.graphics.Typeface.create(
+                "sans-serif-light", android.graphics.Typeface.NORMAL));
+        GradientDrawable composeBackground = new GradientDrawable();
+        composeBackground.setShape(GradientDrawable.OVAL);
+        composeBackground.setColor(color(Theme.key_chats_actionBackground, 0xff3390ec));
+        compose.setBackground(composeBackground);
+        compose.setElevation(dp(8));
+        compose.setFocusable(true);
+        compose.setClickable(true);
+        compose.setContentDescription("Создать личный чат");
+        FrameLayout.LayoutParams composeParams = new FrameLayout.LayoutParams(
+                dp(56), dp(56), Gravity.RIGHT | Gravity.BOTTOM);
+        composeParams.setMargins(0, 0, dp(18), dp(18));
+        screenRoot.addView(compose, composeParams);
+        compose.setOnClickListener(v -> showCreateDirectChat());
+        compose.setOnLongClickListener(v -> {
+            showCreateGroupChat();
+            return true;
+        });
+
         showEmpty("Загружаем чаты…");
         return screenRoot;
     }
