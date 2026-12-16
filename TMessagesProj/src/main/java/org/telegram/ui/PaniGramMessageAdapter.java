@@ -3,6 +3,8 @@ package org.telegram.ui;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -144,6 +146,19 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                         : text + "\nФайл: " + message.attachmentName;
             }
             body.setText(text.isEmpty() ? "Вложение" : text);
+            boolean hasDownloadLink = message.attachmentUrl != null
+                    && message.attachmentUrl.startsWith("https://");
+            body.setOnClickListener(hasDownloadLink ? v -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(message.attachmentUrl));
+                    context.startActivity(intent);
+                } catch (Exception e) {
+                    Toast.makeText(context, "Не удалось открыть вложение", Toast.LENGTH_LONG).show();
+                }
+            } : null);
+            body.setClickable(hasDownloadLink);
+            body.setContentDescription(hasDownloadLink
+                    ? "Открыть вложение " + message.attachmentName : text);
             String time = message.createdAt > 0
                     ? DateFormat.getTimeFormat(context).format(new Date(message.createdAt * 1000L))
                     : "";
