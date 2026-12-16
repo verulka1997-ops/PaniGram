@@ -209,6 +209,7 @@ public final class PaniGramChatActivity extends Activity {
         PaniGramRepository.getInstance().loadMessages(getApplicationContext(), chatId, cursor,
                 new PaniGramRepository.Result<List<PaniGramModels.Message>>() {
             @Override public void onSuccess(List<PaniGramModels.Message> messages) {
+                if (isFinishing() || isDestroyed()) return;
                 boolean keepAtBottom = !incremental || !messagesList.canScrollVertically(1);
                 loading = false;
                 setLoadingBusy(false);
@@ -232,6 +233,8 @@ public final class PaniGramChatActivity extends Activity {
             }
 
             @Override public void onError(int statusCode, String message) {
+
+                if (isFinishing() || isDestroyed()) return;
                 loading = false;
                 setLoadingBusy(false);
                 if (statusCode == 401) {
@@ -279,6 +282,7 @@ public final class PaniGramChatActivity extends Activity {
         PaniGramRepository.getInstance().uploadAttachment(getApplicationContext(), chatId, uri,
                 new PaniGramRepository.Result<org.json.JSONObject>() {
             @Override public void onSuccess(org.json.JSONObject response) {
+                if (isFinishing() || isDestroyed()) return;
                 sending = false;
                 setSendingBusy(false);
                 sendButton.setText("➤");
@@ -287,6 +291,7 @@ public final class PaniGramChatActivity extends Activity {
                 loadMessages(false);
             }
             @Override public void onError(int statusCode, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 sending = false;
                 setSendingBusy(false);
                 sendButton.setText("➤");
@@ -306,6 +311,7 @@ public final class PaniGramChatActivity extends Activity {
         PaniGramRepository.getInstance().sendMessage(getApplicationContext(), chatId, body,
                 new PaniGramRepository.Result<org.json.JSONObject>() {
             @Override public void onSuccess(org.json.JSONObject response) {
+                if (isFinishing() || isDestroyed()) return;
                 sending = false;
                 setSendingBusy(false);
                 composer.setText("");
@@ -313,6 +319,7 @@ public final class PaniGramChatActivity extends Activity {
                 loadMessages(true);
             }
             @Override public void onError(int statusCode, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 sending = false;
                 setSendingBusy(false);
                 sendButton.setText("➤");
