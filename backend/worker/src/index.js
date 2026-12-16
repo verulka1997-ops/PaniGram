@@ -95,6 +95,21 @@ async function currentUser(request, db) {
   return row || null;
 }
 
+async function handleDatabaseHealth(env) {
+  try {
+    if (!env.DB) return json({ ok: false, database: false, reason: "binding_missing" }, 503);
+    const required = ["users", "sessions", "wallets", "wallet_transactions"];
+    const result = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?)",
+    ).bind(...required).all();
+    const found = new Set((result.results || []).map((row) => row.name));
+    const tables = Object.fromEntries(required.map((name) => [name, found.has(name)]));
+    const allPresent = required.every((name) => tables[name]);
+    return json({ ok: allPresent, database: true, tables }, allPresent ? 200 : 503);
+  } catch {
+    return json({ ok: false, database: false, reason: "query_failed" }, 503);
+  }
+}
 async function handleRegister(request, env) {
   const body = await readJson(request);
   if (!body || !validUsername(body.username) || !validPassword(body.password)) {
@@ -227,6 +242,8 @@ export default {
     try {
       if (request.method === "GET" && url.pathname === "/health") {
         return json({ ok: true, service: "PaniGram API" });
+      }      if (request.method === "GET" && url.pathname === "/health/db") {
+        return await handleDatabaseHealth(env);
       }
       if (request.method === "POST" && url.pathname === "/v1/auth/register") {
         return await handleRegister(request, env);
