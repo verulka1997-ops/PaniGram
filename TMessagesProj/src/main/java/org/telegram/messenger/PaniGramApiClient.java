@@ -35,9 +35,14 @@ public final class PaniGramApiClient {
         void onError(int statusCode, String message);
     }
 
-    private static final PaniGramApiClient INSTANCE = new PaniGramApiClient();
+    // Lazy holder keeps pure sanitizers/model tests usable in the local JVM:
+    // Android's main Looper is not available in a plain unit-test process.
+    private static final class Holder {
+        private static final PaniGramApiClient INSTANCE = new PaniGramApiClient();
+    }
+
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler;
 
     static String sanitizeAttachmentMimeType(String mimeType) {
         if (mimeType == null || !mimeType.matches(
@@ -58,10 +63,12 @@ public final class PaniGramApiClient {
                 ? "attachment" : safe;
     }
 
-    private PaniGramApiClient() {}
+    private PaniGramApiClient() {
+        mainHandler = new Handler(Looper.getMainLooper());
+    }
 
     public static PaniGramApiClient getInstance() {
-        return INSTANCE;
+        return Holder.INSTANCE;
     }
 
     public void register(String username, String password, String displayName, Callback callback) {
