@@ -94,7 +94,11 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
                         Boolean.TRUE.equals(remoteRevoked) ? "Сеанс завершён" :
                                 "Выход выполнен на устройстве; сервер не подтвердил отзыв сессии",
                         Toast.LENGTH_LONG).show();
-                finishFragment();
+                if (getParentActivity() instanceof PaniGramNavigationActivity) {
+                    ((PaniGramNavigationActivity) getParentActivity()).requireAuthentication();
+                } else {
+                    finishFragment();
+                }
             }
             @Override public void onError(int code, String message) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
