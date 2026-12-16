@@ -20,6 +20,14 @@ public class PaniGramModelsTest {
     }
 
     @Test
+    public void stripsActualHeaderControlCharactersAndQuotesFromAttachmentNames() {
+        assertEquals("bad_name_.pdf",
+                PaniGramApiClient.sanitizeAttachmentFileName("bad\r\nname\".pdf"));
+        assertEquals("line_break.txt",
+                PaniGramApiClient.sanitizeAttachmentFileName("line\nbreak.txt"));
+    }
+
+    @Test
     public void usesFallbackForEmptyOrPathLikeAttachmentNames() {
         assertEquals("attachment", PaniGramApiClient.sanitizeAttachmentFileName(null));
         assertEquals("attachment", PaniGramApiClient.sanitizeAttachmentFileName("   "));
