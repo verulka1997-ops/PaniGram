@@ -372,22 +372,26 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                 new PaniGramRepository.Result<List<PaniGramModels.Chat>>() {
             @Override public void onSuccess(List<PaniGramModels.Chat> chats) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
-                int anchorPosition = RecyclerView.NO_POSITION;
+                String anchorPublicId = null;
                 int anchorTop = 0;
                 if (listView != null && listView.getVisibility() == View.VISIBLE
                         && listView.getLayoutManager() instanceof LinearLayoutManager) {
                     LinearLayoutManager layout = (LinearLayoutManager) listView.getLayoutManager();
-                    anchorPosition = layout.findFirstVisibleItemPosition();
+                    int anchorPosition = layout.findFirstVisibleItemPosition();
+                    PaniGramModels.Chat anchorChat = adapter == null
+                            ? null : adapter.getItem(anchorPosition);
                     View anchor = anchorPosition == RecyclerView.NO_POSITION
                             ? null : layout.findViewByPosition(anchorPosition);
+                    if (anchorChat != null) anchorPublicId = anchorChat.publicId;
                     if (anchor != null) anchorTop = anchor.getTop();
                 }
                 loading = false;
                 statusView.setText(chatCountLabel(chats == null ? 0 : chats.size()));
                 adapter.setItems(chats);
                 updateEmpty();
-                if (anchorPosition != RecyclerView.NO_POSITION && adapter.getItemCount() > 0) {
-                    final int restorePosition = Math.min(anchorPosition, adapter.getItemCount() - 1);
+                int restoredAnchor = adapter.findPositionByPublicId(anchorPublicId);
+                if (restoredAnchor != RecyclerView.NO_POSITION) {
+                    final int restorePosition = restoredAnchor;
                     final int restoreTop = anchorTop;
                     listView.post(() -> {
                         if (listView != null
