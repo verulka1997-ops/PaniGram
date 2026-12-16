@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Color;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -14,7 +15,7 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCell;
 
-/** Independent PaniGram account and application settings. */
+/** Independent PaniGram settings, presented as the current main Settings tab. */
 public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
     private TextView status;
 
@@ -27,50 +28,82 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
 
         actionBar = new ActionBar(context);
         actionBar.setBackgroundColor(color(Theme.key_actionBarDefault, bg));
-        actionBar.setBackButtonImage(org.telegram.messenger.R.drawable.ic_ab_back);
-        actionBar.setTitle("Настройки PaniGram");
+        actionBar.setTitle("Настройки");
         actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
-        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
-            @Override public void onItemClick(int id) {
-                if (id == -1) finishFragment();
-            }
-        });
         root.addView(actionBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
 
         status = new TextView(context);
-        status.setText("Настройки независимого аккаунта PaniGram");
         status.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
-        status.setPadding(dp(18), dp(12), dp(18), dp(12));
-        root.addView(status);
+        status.setTextSize(13);
+        status.setPadding(dp(18), dp(8), dp(18), dp(8));
+        status.setVisibility(android.view.View.GONE);
+        root.addView(status, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        ScrollView scroll = new ScrollView(context);
+        scroll.setFillViewport(true);
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(0, dp(8), 0, dp(24));
+        scroll.addView(content, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        addSection(content, "АККАУНТ");
         TextCell profile = new TextCell(context);
         profile.setTextAndValue("Мой профиль", "Имя, описание и PaniGram ID", false);
-        profile.setOnClickListener(v -> presentFragment(new PaniGramProfileFragment()));
-        root.addView(profile, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        profile.setOnClickListener(v -> {
+            if (getParentActivity() instanceof PaniGramNavigationActivity) {
+                ((PaniGramNavigationActivity) getParentActivity()).openMainTab(3);
+            }
+        });
+        content.addView(profile, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
 
+        addSection(content, "СЕРВИСЫ PANIGRAM");
         TextCell wallet = new TextCell(context);
         wallet.setTextAndValue("PaniStars и подарки", "Баланс, каталог и инвентарь", false);
-        wallet.setOnClickListener(v -> presentFragment(new PaniGramWalletFragment()));
-        root.addView(wallet, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        wallet.setOnClickListener(v -> {
+            presentFragment(new PaniGramWalletFragment());
+            if (getParentActivity() instanceof PaniGramNavigationActivity) {
+                ((PaniGramNavigationActivity) getParentActivity()).setBottomNavigationVisible(false);
+            }
+        });
+        content.addView(wallet, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
 
+        addSection(content, "БЕЗОПАСНОСТЬ");
         TextCell security = new TextCell(context);
-        security.setTextAndValue("Безопасность", "Завершить сеанс на этом устройстве", false);
+        security.setTextAndValue("Завершить сеанс", "Выйти из аккаунта на этом устройстве", false);
         security.setOnClickListener(v -> confirmLogout());
-        root.addView(security, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        content.addView(security, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
 
+        addSection(content, "ИНФОРМАЦИЯ");
         TextCell about = new TextCell(context);
         about.setTextAndValue("О приложении", "PaniGram · независимый мессенджер", false);
         about.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
                 .setTitle("О PaniGram")
-                .setMessage("PaniGram использует собственные аккаунты и сервер. Учётная запись Telegram для входа не требуется.")
+                .setMessage("PaniGram использует собственные аккаунты, сообщения и сервер. Учётная запись Telegram для входа не требуется.")
                 .setPositiveButton("Понятно", null).show());
-        root.addView(about, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        content.addView(about, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
         return root;
+    }
+
+    private void addSection(LinearLayout parent, String title) {
+        TextView label = new TextView(getParentActivity());
+        label.setText(title);
+        label.setTextSize(12);
+        label.setTypeface(android.graphics.Typeface.create(
+                "sans-serif-medium", android.graphics.Typeface.NORMAL));
+        label.setLetterSpacing(0.06f);
+        label.setTextColor(color(Theme.key_windowBackgroundWhiteBlueText, 0xff3390ec));
+        label.setPadding(dp(18), dp(18), dp(18), dp(7));
+        parent.addView(label, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private void confirmLogout() {
@@ -86,6 +119,7 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
     private void logout() {
         if (getParentActivity() == null) return;
         status.setText("Завершаем сеанс…");
+        status.setVisibility(android.view.View.VISIBLE);
         PaniGramRepository.getInstance().logout(getParentActivity(),
                 new PaniGramRepository.Result<Boolean>() {
             @Override public void onSuccess(Boolean remoteRevoked) {
@@ -103,6 +137,7 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
             @Override public void onError(int code, String message) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 status.setText(message == null ? "Не удалось завершить сеанс" : message);
+                status.setVisibility(android.view.View.VISIBLE);
             }
         });
     }
