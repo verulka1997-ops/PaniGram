@@ -130,7 +130,7 @@ public final class PaniGramApiClient {
             deliverError(callback, 0, e.getMessage());
             return;
         }
-        request("PATCH", "/v1/profile/me", token, body, callback);
+        request("POST", "/v1/profile/me", token, body, callback);
     }
 
     public void getChats(String token, Callback callback) {
