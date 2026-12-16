@@ -324,6 +324,7 @@ public final class PaniGramHomeActivity extends Activity {
                 new PaniGramRepository.Result<List<PaniGramModels.Chat>>() {
             @Override
             public void onSuccess(List<PaniGramModels.Chat> chats) {
+                if (isFinishing() || isDestroyed()) return;
                 loading = false;
                 setBusy(false);
                 renderChats(chats);
@@ -331,6 +332,8 @@ public final class PaniGramHomeActivity extends Activity {
 
             @Override
             public void onError(int statusCode, String message) {
+
+                if (isFinishing() || isDestroyed()) return;
                 loading = false;
                 setBusy(false);
                 if (statusCode == 401) {
@@ -381,11 +384,13 @@ public final class PaniGramHomeActivity extends Activity {
                             getApplicationContext(), username,
                             new PaniGramRepository.Result<String>() {
                         @Override public void onSuccess(String id) {
+                            if (isFinishing() || isDestroyed()) return;
                             setBusy(false);
                             openConversation(id, username);
                             loadChats();
                         }
                         @Override public void onError(int code, String message) {
+                            if (isFinishing() || isDestroyed()) return;
                             setBusy(false);
                             Toast.makeText(PaniGramHomeActivity.this, message, Toast.LENGTH_LONG).show();
                         }
@@ -437,11 +442,13 @@ public final class PaniGramHomeActivity extends Activity {
                             getApplicationContext(), groupTitle, members,
                             new PaniGramRepository.Result<String>() {
                         @Override public void onSuccess(String id) {
+                            if (isFinishing() || isDestroyed()) return;
                             setBusy(false);
                             openConversation(id, groupTitle);
                             loadChats();
                         }
                         @Override public void onError(int code, String message) {
+                            if (isFinishing() || isDestroyed()) return;
                             setBusy(false);
                             Toast.makeText(PaniGramHomeActivity.this, message, Toast.LENGTH_LONG).show();
                         }
@@ -474,6 +481,7 @@ public final class PaniGramHomeActivity extends Activity {
                     PaniGramRepository.getInstance().logout(getApplicationContext(),
                             new PaniGramRepository.Result<Boolean>() {
                         @Override public void onSuccess(Boolean serverRevoked) {
+                            if (isFinishing() || isDestroyed()) return;
                             setBusy(false);
                             if (Boolean.FALSE.equals(serverRevoked)) {
                                 Toast.makeText(PaniGramHomeActivity.this,
@@ -483,6 +491,7 @@ public final class PaniGramHomeActivity extends Activity {
                             openAuth();
                         }
                         @Override public void onError(int code, String message) {
+                            if (isFinishing() || isDestroyed()) return;
                             setBusy(false);
                             Toast.makeText(PaniGramHomeActivity.this,
                                     "Не удалось завершить сеанс на сервере: " + message,
