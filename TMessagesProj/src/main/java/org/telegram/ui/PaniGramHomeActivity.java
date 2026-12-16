@@ -26,6 +26,7 @@ import org.json.JSONArray;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramModels;
 import org.telegram.messenger.PaniGramRepository;
+import org.telegram.messenger.PaniGramSession;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
@@ -192,6 +193,10 @@ public final class PaniGramHomeActivity extends Activity {
         header.setGravity(Gravity.BOTTOM | Gravity.LEFT);
         header.setPadding(dp(22), dp(12), dp(16), dp(22));
         header.setBackgroundColor(0xff292538);
+        header.setOnClickListener(v -> {
+            toggleDrawer(false);
+            startActivity(new Intent(this, PaniGramProfileActivity.class));
+        });
         drawerPanel.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(132)));
 
