@@ -44,6 +44,7 @@ public final class PaniGramHomeActivity extends Activity {
     private PaniGramDialogAdapter chatAdapter;
     private TextView emptyView;
     private TextView statusView;
+    private EditText searchInput;
     private FrameLayout screenRoot;
     private View drawerScrim;
     private LinearLayout drawerPanel;
@@ -142,6 +143,32 @@ public final class PaniGramHomeActivity extends Activity {
         statusView.setPadding(dp(18), dp(8), dp(18), dp(8));
         root.addView(statusView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        searchInput = new EditText(this);
+        searchInput.setSingleLine(true);
+        searchInput.setTextSize(15);
+        searchInput.setHint("Поиск");
+        searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        searchInput.setPadding(dp(16), 0, dp(16), 0);
+        searchInput.setBackground(new GradientDrawable() {{
+            setColor(color(Theme.key_windowBackgroundWhite, 0xFF25252D));
+            setCornerRadius(dp(12));
+            setStroke(dp(1), color(Theme.key_divider, 0x33222222));
+        }});
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        searchParams.setMargins(dp(12), dp(4), dp(12), dp(8));
+        root.addView(searchInput, searchParams);
+        searchInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (chatAdapter != null) {
+                    chatAdapter.filter(s == null ? "" : s.toString());
+                    updateEmptyForSearch();
+                }
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
 
         FrameLayout listContainer = new FrameLayout(this);
         chatRecycler = new RecyclerListView(this);
@@ -319,8 +346,17 @@ public final class PaniGramHomeActivity extends Activity {
     private void renderChats(List<PaniGramModels.Chat> chats) {
         statusView.setText(chats.size() + (chats.size() == 1 ? " чат" : " чатов"));
         chatAdapter.setItems(chats);
-        if (chats.isEmpty()) {
-            showEmpty("Пока нет чатов. Нажми «Новый чат», чтобы начать общение.");
+        if (searchInput != null) chatAdapter.filter(searchInput.getText().toString());
+        updateEmptyForSearch();
+    }
+
+    private void updateEmptyForSearch() {
+        if (chatAdapter == null || emptyView == null || chatRecycler == null) return;
+        if (chatAdapter.getItemCount() == 0) {
+            String query = searchInput == null ? "" : searchInput.getText().toString().trim();
+            showEmpty(query.isEmpty()
+                    ? "Пока нет чатов. Нажми «Новый чат», чтобы начать общение."
+                    : "Ничего не найдено");
         } else {
             emptyView.setVisibility(View.GONE);
             chatRecycler.setVisibility(View.VISIBLE);
