@@ -5,7 +5,10 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,6 +46,17 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
     private FrameLayout screenRoot;
     private View drawerScrim;
     private LinearLayout drawerPanel;
+    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private static final long REFRESH_INTERVAL_MS = 15000L;
+    private final Runnable refreshRunnable = new Runnable() {
+        @Override public void run() {
+            if (!isFinished && getParentActivity() != null && !loading
+                    && PaniGramRepository.getInstance().hasSession(getParentActivity())) {
+                loadChats();
+            }
+            if (!isFinished) refreshHandler.postDelayed(this, REFRESH_INTERVAL_MS);
+        }
+    };
 
     @Override
     protected View createView(android.content.Context context) {
@@ -88,7 +102,16 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         searchView.setSingleLine(true);
         searchView.setTextSize(15);
         searchView.setHint("Поиск");
+        searchView.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
+        searchView.setHintTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        searchView.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         searchView.setPadding(dp(16), 0, dp(16), 0);
+        GradientDrawable searchBackground = new GradientDrawable();
+        searchBackground.setColor(color(Theme.key_windowBackgroundWhite, 0xff25252d));
+        searchBackground.setCornerRadius(dp(12));
+        searchBackground.setStroke(dp(1), color(Theme.key_divider, 0x33222222));
+        searchView.setBackground(searchBackground);
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
         searchParams.setMargins(dp(12), dp(4), dp(12), dp(8));
@@ -235,11 +258,25 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         if (PaniGramRepository.getInstance().hasSession(getParentActivity())) {
             authRequested = false;
             loadChats();
+            refreshHandler.removeCallbacks(refreshRunnable);
+            refreshHandler.postDelayed(refreshRunnable, REFRESH_INTERVAL_MS);
         } else if (!authRequested) {
             authRequested = true;
             Intent intent = new Intent(getParentActivity(), PaniGramAuthActivity.class);
             startActivityForResult(intent, 4101);
         }
+    }
+
+    @Override
+    public void onPause() {
+        refreshHandler.removeCallbacks(refreshRunnable);
+        super.onPause();
+    }
+
+    @Override
+    public void onFragmentDestroy() {
+        refreshHandler.removeCallbacks(refreshRunnable);
+        super.onFragmentDestroy();
     }
 
     @Override
