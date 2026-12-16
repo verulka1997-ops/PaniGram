@@ -31,7 +31,10 @@ jobs:
       - name: Check out source and submodules
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+
+      - name: Fetch only Gradle-required submodules
+        run: git submodule update --init --depth=1 TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath
 
       - name: Set up Java
         uses: actions/setup-java@v4
