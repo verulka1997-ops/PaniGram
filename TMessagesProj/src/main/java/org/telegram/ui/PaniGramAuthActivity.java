@@ -56,6 +56,35 @@ public final class PaniGramAuthActivity extends Activity {
         window.getDecorView().setSystemUiVisibility(0);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         buildScreen();
+        if (PaniGramRepository.getInstance().hasSession(getApplicationContext())) {
+            validateSavedSession();
+        }
+    }
+
+    private void validateSavedSession() {
+        setBusy(true);
+        PaniGramRepository.getInstance().validateSession(getApplicationContext(),
+                new PaniGramRepository.Result<PaniGramModels.Profile>() {
+            @Override
+            public void onSuccess(PaniGramModels.Profile profile) {
+                if (isFinishing() || isDestroyed()) return;
+                setBusy(false);
+                setResult(RESULT_OK, new android.content.Intent()
+                        .putExtra(EXTRA_PUBLIC_ID, profile.publicId));
+                finish();
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                if (isFinishing() || isDestroyed()) return;
+                setBusy(false);
+                if (statusCode == 401) {
+                    showError("Сессия завершилась. Войдите снова.");
+                } else {
+                    showError("Не удалось проверить сохранённую сессию: " + message);
+                }
+            }
+        });
     }
 
     private void buildScreen() {
