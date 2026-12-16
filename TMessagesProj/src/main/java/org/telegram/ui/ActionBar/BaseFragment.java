@@ -92,7 +92,7 @@ public abstract class BaseFragment {
     public boolean isFinished;
     protected boolean finishing;
     public Dialog visibleDialog;
-    protected int currentAccount = UserConfig.selectedAccount;
+    protected int currentAccount;
 
     public View fragmentView;
     protected INavigationLayout parentLayout;
