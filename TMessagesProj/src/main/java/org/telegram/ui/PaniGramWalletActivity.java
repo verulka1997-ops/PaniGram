@@ -227,6 +227,7 @@ public final class PaniGramWalletActivity extends Activity {
                 loadAll();
             }
             @Override public void onError(int code, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 loading = false;
                 refreshButton.setEnabled(true);
                 Toast.makeText(PaniGramWalletActivity.this, message, Toast.LENGTH_LONG).show();
@@ -272,6 +273,7 @@ public final class PaniGramWalletActivity extends Activity {
                 loadAll();
             }
             @Override public void onError(int code, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 loading = false;
                 refreshButton.setEnabled(true);
                 Toast.makeText(PaniGramWalletActivity.this, message, Toast.LENGTH_LONG).show();
