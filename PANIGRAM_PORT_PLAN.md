@@ -33,7 +33,7 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 - Registration accepts a profile display name; successful auth returns the PaniGram public ID via Activity result.
 - Existing bearer sessions are validated against `GET /v1/me` and reused when valid. A 401 clears the expired local session through the repository; network errors leave the session intact.
 - The Activity is registered as non-exported in the manifest.
-- It does **not** route into `LaunchActivity`, create a Telegram account, or fabricate Telegram user state. Launcher routing remains intentionally unchanged until a PaniGram-native home/chat host is ready.
+- It does **not** route into `LaunchActivity`, create a Telegram account, or fabricate Telegram user state. The launcher aliases now target `PaniGramHomeActivity`, which opens this auth screen when no valid PaniGram session exists.
 - The new Activity has not yet been compiled or run on a device.
 
 
@@ -44,10 +44,10 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 - Added `PaniGramProfileActivity`: displays the authenticated PaniGram profile, allows copying the public PaniGram ID, and edits the profile bio through the PaniGram API.
 - Added PaniStars wallet/catalog/inventory API calls and `PaniGramWalletActivity`: shows balance, recent ledger entries, catalog items and owned gifts; supports deterministic purchases, collectible transfers by PaniGram ID, and server-validated upgrades.
 - Both screens use the upstream Telegram `ActionBar` and theme color primitives while keeping PaniGram IDs/models separate from `TLRPC`, `MessagesController`, and MTProto.
-- Registered both activities as non-exported.
+- Registered the home, chat, profile, wallet and auth activities as non-exported.
 - Returning from a conversation refreshes the chat list.
 - Attachments are currently display metadata only; upload/download UI and storage are not implemented. Push notifications are not implemented.
-- These activities have not yet been compiled or run on a device. They are not yet wired as the app launcher; the launcher remains on the original Telegram activity until the PaniGram navigation flow is complete and verified.
+- The launcher now enters the PaniGram-native host instead of Telegram's account bootstrap. These activities still require successful compilation and device runtime testing.
 
 
 ## Current integration limits and validation
@@ -55,7 +55,7 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 - App label resources now identify the application as PaniGram.
 - Profile biography updates use POST rather than PATCH because Android's standard `HttpURLConnection` does not reliably support PATCH; the Worker accepts both methods for compatibility.
 - Added a CI workflow to compile the Android library and run PaniGram model tests. A successful CI run is still required before treating these Java changes as build-verified.
-- The PaniGram home/chat/profile/wallet activities are registered but the launcher still points to upstream `LaunchActivity`. Do not switch launch routing until a PaniGram-native host and navigation flow have been verified; Telegram account bootstrap must not be used as a shortcut.
+- The PaniGram home/chat/profile/wallet activities are registered and the launcher aliases target `PaniGramHomeActivity`. The Telegram account bootstrap is no longer the app's launcher entry point; remaining work is to compile, test and continue porting upstream Telegram UI components without creating fake Telegram account state.
 - Text chat works at the API/repository/UI layer in source, but has not yet been device-tested. File upload/storage, push notifications, read receipts, and an admin interface remain unfinished.
 - Gift purchase/transfer/upgrade actions call the independent PaniGram backend. The visible catalog depends on records imported into the backend and is intentionally empty until real catalog data is added.
 
