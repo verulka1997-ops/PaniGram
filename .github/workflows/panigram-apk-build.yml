@@ -1,18 +1,6 @@
 name: PaniGram debug APK
 
 on:
-  push:
-    branches:
-      - feature/panigram-upstream-2026-base
-    paths:
-      - 'TMessagesProj/**'
-      - 'TMessagesProj_App/**'
-      - 'TMessagesProj_Modules/media/**'
-      - 'TMessagesProj_Modules/jlatexmath/**'
-      - 'build.gradle'
-      - 'settings.gradle'
-      - 'gradle.properties'
-      - '.github/workflows/panigram-apk-build.yml'
   workflow_dispatch:
 
 concurrency:
