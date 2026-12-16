@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -44,6 +46,14 @@ public final class PaniGramChatActivity extends Activity {
     private long lastServerId;
     private boolean loading;
     private boolean sending;
+    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private final Runnable refreshRunnable = new Runnable() {
+        @Override public void run() {
+            if (isFinishing() || isDestroyed()) return;
+            loadMessages(true);
+            refreshHandler.postDelayed(this, 5000L);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,6 +68,19 @@ public final class PaniGramChatActivity extends Activity {
         if (chatTitle == null || chatTitle.trim().isEmpty()) chatTitle = "Чат PaniGram";
         buildScreen();
         loadMessages(false);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshHandler.removeCallbacks(refreshRunnable);
+        refreshHandler.postDelayed(refreshRunnable, 5000L);
+    }
+
+    @Override
+    protected void onPause() {
+        refreshHandler.removeCallbacks(refreshRunnable);
+        super.onPause();
     }
 
     private void buildScreen() {
