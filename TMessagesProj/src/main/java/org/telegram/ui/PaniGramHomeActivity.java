@@ -450,9 +450,18 @@ public final class PaniGramHomeActivity extends Activity {
     }
 
     private void openConversation(String id, String title) {
+        // Never launch a conversation with an empty or malformed server ID.
+        // The chat screen validates this too, but catching it here gives the
+        // user a useful message instead of opening a broken screen.
+        if (id == null || !id.matches("[A-Za-z0-9_-]{1,80}")) {
+            Toast.makeText(this, "Сервер вернул некорректный ID чата",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
         Intent intent = new Intent(this, PaniGramChatActivity.class);
         intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_ID, id);
-        intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_TITLE, title);
+        intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_TITLE,
+                title == null || title.trim().isEmpty() ? "Чат PaniGram" : title.trim());
         startActivity(intent);
     }
 
