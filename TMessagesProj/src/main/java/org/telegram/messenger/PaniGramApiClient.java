@@ -51,8 +51,8 @@ public final class PaniGramApiClient {
         if (fileName == null || fileName.trim().isEmpty()) return "attachment";
         // Preserve user-visible Unicode names (including Cyrillic), while
         // excluding path separators, quotes and control/header characters.
-        String safe = fileName.replaceAll("[^\\\\p{L}\\\\p{N}._ -]", "_")
-                .replace("\\r", "_").replace("\\n", "_");
+        String safe = fileName.replaceAll("[^\\p{L}\\p{N}._ -]", "_")
+                .replace("\r", "_").replace("\n", "_");
         safe = safe.trim();
         return safe.isEmpty() || ".".equals(safe) || "..".equals(safe)
                 ? "attachment" : safe;
