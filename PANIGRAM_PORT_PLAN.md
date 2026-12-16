@@ -47,6 +47,8 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 - Registered the home, chat, profile, wallet and auth activities as non-exported.
 - Returning from a conversation refreshes the chat list.
 - The conversation view preserves the reader's scroll position during incremental polling and now removes its empty-state placeholder when the first polled message arrives.
+- The chat composer remains usable during background polling; it is disabled only while an outgoing message is being submitted.
+- The chat list now preserves its vertical reading position when periodic refresh rebuilds the rows.
 - Background message polling no longer disables the composer; only the refresh control is disabled during a load, while the composer is disabled only during an outgoing send.
 - Local logout clears the device's stored PaniGram token even when the network is unavailable; server-side revocation is attempted first and may be deferred until token expiry if offline.
 - Attachments are currently display metadata only; upload/download UI and storage are not implemented. Push notifications are not implemented.
