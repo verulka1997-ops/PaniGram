@@ -2,28 +2,43 @@ package org.telegram.ui;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
 
 import java.util.ArrayList;
 
 /**
- * Independent PaniGram host. Authentication is always validated by the
- * PaniGram service before any authenticated screen is created.
+ * Independent PaniGram host with the current Android-style four-tab navigation.
+ * All account and messaging data remain owned by PaniGram services.
  */
 public final class PaniGramNavigationActivity extends Activity {
     private static final int REQUEST_AUTH = 8101;
     private static final String STATE_AUTH_STARTED = "panigram_auth_started";
     private static final String STATE_AUTHENTICATED = "panigram_authenticated";
+    private static final String STATE_SELECTED_TAB = "panigram_selected_tab";
 
     private INavigationLayout navigationLayout;
     private FrameLayout rootView;
+    private FrameLayout navigationHost;
+    private LinearLayout bottomBar;
+    private final TextView[] tabIcons = new TextView[4];
+    private final TextView[] tabLabels = new TextView[4];
     private boolean authStarted;
     private boolean authenticated;
+    private int selectedTab;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,10 +49,8 @@ public final class PaniGramNavigationActivity extends Activity {
         if (savedInstanceState != null) {
             authStarted = savedInstanceState.getBoolean(STATE_AUTH_STARTED, false);
             authenticated = savedInstanceState.getBoolean(STATE_AUTHENTICATED, false);
+            selectedTab = savedInstanceState.getInt(STATE_SELECTED_TAB, 0);
         }
-        // When the authenticated host is recreated (for example after rotation or
-        // process restoration), rebuild it only after the server validates the session.
-        // If the auth Activity itself is being restored, let Android restore that child.
         if (authenticated) {
             startAuthentication();
         } else if (savedInstanceState == null || !authStarted) {
@@ -60,12 +73,121 @@ public final class PaniGramNavigationActivity extends Activity {
             finish();
             return;
         }
+
+        LinearLayout shell = new LinearLayout(this);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setBackgroundColor(color(Theme.key_windowBackgroundWhite, 0xff101014));
+
+        navigationHost = new FrameLayout(this);
+        shell.addView(navigationHost, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        buildBottomNavigation();
+        shell.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(62)));
+
+        rootView.removeAllViews();
+        rootView.addView(shell, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         navigationLayout = INavigationLayout.newLayout(this, false);
         navigationLayout.setFragmentStack(new ArrayList<BaseFragment>());
-        rootView.removeAllViews();
-        rootView.addView((ViewGroup) navigationLayout, new FrameLayout.LayoutParams(
+        navigationHost.addView((ViewGroup) navigationLayout, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        navigationLayout.presentFragment(new PaniGramDialogsFragment());
+        selectTab(selectedTab, false);
+    }
+
+    private void buildBottomNavigation() {
+        bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setGravity(Gravity.CENTER);
+        bottomBar.setBackgroundColor(color(Theme.key_actionBarDefault, 0xff17171d));
+        bottomBar.setElevation(dp(8));
+
+        String[] labels = {"Чаты", "Контакты", "Настройки", "Профиль"};
+        String[] icons = {"▤", "♙", "⚙", "●"};
+        for (int i = 0; i < labels.length; i++) {
+            final int tab = i;
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            item.setFocusable(true);
+            item.setClickable(true);
+            item.setBackgroundResource(android.R.drawable.list_selector_background);
+            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            bottomBar.addView(item, itemParams);
+
+            TextView icon = new TextView(this);
+            icon.setText(icons[i]);
+            icon.setTextSize(i == 2 ? 21 : 22);
+            icon.setGravity(Gravity.CENTER);
+            icon.setIncludeFontPadding(false);
+            item.addView(icon, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(27)));
+            tabIcons[i] = icon;
+
+            TextView label = new TextView(this);
+            label.setText(labels[i]);
+            label.setTextSize(10);
+            label.setGravity(Gravity.CENTER);
+            label.setSingleLine(true);
+            label.setIncludeFontPadding(false);
+            LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(17));
+            labelParams.topMargin = dp(2);
+            item.addView(label, labelParams);
+            tabLabels[i] = label;
+
+            item.setOnClickListener(v -> selectTab(tab, true));
+        }
+        updateTabStyles();
+    }
+
+    private void selectTab(int tab, boolean resetStack) {
+        if (!authenticated || navigationLayout == null) return;
+        selectedTab = Math.max(0, Math.min(3, tab));
+        if (resetStack) {
+            navigationLayout.setFragmentStack(new ArrayList<BaseFragment>());
+        }
+        BaseFragment fragment;
+        switch (selectedTab) {
+            case 1:
+                fragment = new PaniGramContactsFragment();
+                break;
+            case 2:
+                fragment = new PaniGramSettingsFragment();
+                break;
+            case 3:
+                fragment = new PaniGramProfileFragment();
+                break;
+            default:
+                fragment = new PaniGramDialogsFragment();
+                break;
+        }
+        navigationLayout.presentFragment(fragment);
+        setBottomNavigationVisible(true);
+        updateTabStyles();
+    }
+
+    private void updateTabStyles() {
+        if (tabIcons == null || tabLabels == null) return;
+        int active = color(Theme.key_chats_actionMessage, 0xff3390ec);
+        int inactive = color(Theme.key_windowBackgroundWhiteGrayText2, 0xff8e8e93);
+        for (int i = 0; i < tabIcons.length; i++) {
+            if (tabIcons[i] != null) tabIcons[i].setTextColor(i == selectedTab ? active : inactive);
+            if (tabLabels[i] != null) {
+                tabLabels[i].setTextColor(i == selectedTab ? active : inactive);
+                tabLabels[i].setTypeface(Typeface.create("sans-serif-medium",
+                        i == selectedTab ? Typeface.BOLD : Typeface.NORMAL));
+            }
+        }
+    }
+
+    /** Hide the main tabs while a conversation or a secondary screen is open. */
+    public void setBottomNavigationVisible(boolean visible) {
+        if (bottomBar != null) {
+            bottomBar.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
     }
 
     /** Called after a successful local/server logout from a PaniGram screen. */
@@ -83,6 +205,7 @@ public final class PaniGramNavigationActivity extends Activity {
     protected void onSaveInstanceState(Bundle outState) {
         outState.putBoolean(STATE_AUTH_STARTED, authStarted);
         outState.putBoolean(STATE_AUTHENTICATED, authenticated);
+        outState.putInt(STATE_SELECTED_TAB, selectedTab);
         super.onSaveInstanceState(outState);
     }
 
@@ -101,11 +224,13 @@ public final class PaniGramNavigationActivity extends Activity {
     @Override
     protected void onBackPressed() {
         if (authenticated && navigationLayout != null) {
-            BaseFragment last = navigationLayout.getLastFragment();
-            if (last instanceof PaniGramDialogsFragment
-                    && ((PaniGramDialogsFragment) last).closeDrawerIfOpen()) return;
             if (navigationLayout.getFragmentStack().size() > 1) {
                 navigationLayout.onBackPressed();
+                BaseFragment current = navigationLayout.getLastFragment();
+                setBottomNavigationVisible(current instanceof PaniGramDialogsFragment
+                        || current instanceof PaniGramContactsFragment
+                        || current instanceof PaniGramSettingsFragment
+                        || current instanceof PaniGramProfileFragment);
                 return;
             }
         }
@@ -127,5 +252,13 @@ public final class PaniGramNavigationActivity extends Activity {
             BaseFragment fragment = navigationLayout.getLastFragment();
             if (fragment != null) fragment.onActivityResultFragment(requestCode, resultCode, data);
         }
+    }
+
+    private int dp(float value) {
+        return AndroidUtilities.dp(value);
+    }
+
+    private int color(int key, int fallback) {
+        try { return Theme.getColor(key); } catch (Throwable ignored) { return fallback; }
     }
 }
