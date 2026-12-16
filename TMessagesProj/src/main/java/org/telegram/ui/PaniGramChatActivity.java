@@ -159,9 +159,9 @@ public final class PaniGramChatActivity extends Activity {
     }
 
     private void loadMessages(boolean incremental) {
-        if (loading) return;
+        if (loading || sending) return;
         loading = true;
-        setBusy(true);
+        setLoadingBusy(true);
         long cursor = incremental ? lastServerId : 0L;
         PaniGramRepository.getInstance().loadMessages(getApplicationContext(), chatId, cursor,
                 new PaniGramRepository.Result<List<PaniGramModels.Message>>() {
@@ -171,7 +171,7 @@ public final class PaniGramChatActivity extends Activity {
                         || messagesScroll.getScrollY() + messagesScroll.getHeight()
                         >= messagesColumn.getHeight() - dp(48);
                 loading = false;
-                setBusy(false);
+                setLoadingBusy(false);
                 if (!incremental) {
                     messagesColumn.removeAllViews();
                     lastServerId = 0L;
@@ -207,7 +207,7 @@ public final class PaniGramChatActivity extends Activity {
             @Override
             public void onError(int statusCode, String message) {
                 loading = false;
-                setBusy(false);
+                setLoadingBusy(false);
                 if (statusCode == 401) {
                     Toast.makeText(PaniGramChatActivity.this,
                             "Сессия PaniGram завершилась. Войдите снова.", Toast.LENGTH_LONG).show();
@@ -275,14 +275,14 @@ public final class PaniGramChatActivity extends Activity {
         String body = composer.getText().toString().trim();
         if (body.isEmpty()) return;
         sending = true;
-        setBusy(true);
+        setSendingBusy(true);
         sendButton.setText("…");
         PaniGramRepository.getInstance().sendMessage(getApplicationContext(), chatId, body,
                 new PaniGramRepository.Result<org.json.JSONObject>() {
             @Override
             public void onSuccess(org.json.JSONObject response) {
                 sending = false;
-                setBusy(false);
+                setSendingBusy(false);
                 composer.setText("");
                 sendButton.setText("Отправить");
                 loadMessages(true);
@@ -291,7 +291,7 @@ public final class PaniGramChatActivity extends Activity {
             @Override
             public void onError(int statusCode, String message) {
                 sending = false;
-                setBusy(false);
+                setSendingBusy(false);
                 sendButton.setText("Отправить");
                 Toast.makeText(PaniGramChatActivity.this, message, Toast.LENGTH_LONG).show();
             }
@@ -312,11 +312,14 @@ public final class PaniGramChatActivity extends Activity {
         messagesScroll.post(() -> messagesScroll.fullScroll(View.FOCUS_DOWN));
     }
 
-    private void setBusy(boolean busy) {
+    private void setLoadingBusy(boolean busy) {
         refreshButton.setEnabled(!busy);
+        refreshButton.setAlpha(busy ? 0.6f : 1f);
+    }
+
+    private void setSendingBusy(boolean busy) {
         sendButton.setEnabled(!busy);
         composer.setEnabled(!busy);
-        refreshButton.setAlpha(busy ? 0.6f : 1f);
         sendButton.setAlpha(busy ? 0.6f : 1f);
     }
 
