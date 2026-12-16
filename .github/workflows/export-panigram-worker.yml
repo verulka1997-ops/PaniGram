@@ -39,7 +39,9 @@ jobs:
           python3 - <<'PY'
           from email import policy
           from email.parser import BytesParser
-          from pathlib import Path
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          from io import BytesIO
           import re
 
           root = Path("worker-export")
@@ -57,23 +59,38 @@ jobs:
           )
           parts = list(message.iter_parts()) if message.is_multipart() else [message]
           written = []
+
+          def write_zip(payload):
+              with ZipFile(BytesIO(payload)) as archive:
+                  for item in archive.infolist():
+                      if item.is_dir():
+                          continue
+                      relative = PurePosixPath(item.filename)
+                      if relative.is_absolute() or ".." in relative.parts:
+                          raise SystemExit(f"Unsafe path in Worker archive: {item.filename}")
+                      target = root.joinpath(*relative.parts)
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(archive.read(item))
+                      written.append(str(target.relative_to(root)))
+
           for index, part in enumerate(parts):
               payload = part.get_payload(decode=True)
               if payload is None:
                   continue
-              disposition = part.get_content_disposition()
               name = part.get_filename() or part.get_param("name", header="content-disposition")
-              if not name:
-                  name = f"worker-source-{index}.js"
-              name = Path(name).name
+              if payload.startswith(b"PK\\x03\\x04"):
+                  write_zip(payload)
+                  continue
+              name = Path(name or f"worker-source-{index}.js").name
               name = re.sub(r"[^A-Za-z0-9._-]", "_", name)
               if not name or name in {".", ".."}:
                   name = f"worker-source-{index}.js"
               (root / name).write_bytes(payload)
               written.append(name)
+
           if not written:
               raise SystemExit("No source files found in Cloudflare multipart response")
-          print("Extracted files:", ", ".join(written))
+          print("Extracted files:", ", ".join(sorted(set(written))))
           PY
       - name: Package source
         run: |
