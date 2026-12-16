@@ -24,6 +24,19 @@ public class PaniGramModelsTest {
     }
 
     @Test
+    public void prefersPublicIdWhenProfileResponseAlsoContainsDatabaseId() throws Exception {
+        JSONObject response = new JSONObject(
+                "{\\"user\\":{\\"id\\":17,\\"public_id\\":\\"PG8X72AB\\",\\"username\\":\\"alice\\",\\"display_name\\":\\"Alice\\"},\\"profile\\":{\\"bio\\":\\"Hello\\"}}");
+
+        PaniGramModels.Profile profile = PaniGramModels.Profile.fromResponse(response);
+
+        assertEquals("PG8X72AB", profile.publicId);
+        assertEquals("alice", profile.username);
+        assertEquals("Alice", profile.displayName);
+        assertEquals("Hello", profile.bio);
+    }
+
+    @Test
     public void parsesChatMembersWithoutTelegramNumericIds() throws Exception {
         JSONObject response = new JSONObject(
                 "{\"chats\":[{\"id\":\"chat_1\",\"type\":\"group\",\"title\":\"Team\",\"updatedAt\":10,\"lastMessage\":\"Hi\",\"lastMessageAt\":9,\"members\":[{\"id\":\"PG123\",\"username\":\"alice\",\"displayName\":\"Alice\",\"role\":\"owner\"}]}]}");
