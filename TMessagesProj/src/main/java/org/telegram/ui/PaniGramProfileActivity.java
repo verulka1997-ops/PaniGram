@@ -11,7 +11,7 @@ import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.EditText;
-import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,13 +20,15 @@ import org.telegram.messenger.PaniGramModels;
 import org.telegram.messenger.PaniGramRepository;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.TextCell;
+import org.telegram.ui.Components.AvatarDrawable;
 
 /** PaniGram account profile with editable biography, backed by the independent profile endpoint. */
 public final class PaniGramProfileActivity extends Activity {
     private LinearLayout content;
     private TextView status;
     private EditText bioInput;
-    private Button saveButton;
+    private TextCell saveButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,33 +87,62 @@ public final class PaniGramProfileActivity extends Activity {
     private void render(PaniGramModels.Profile profile) {
         content.removeAllViews();
         String displayName = emptyFallback(profile.displayName, profile.username);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(Gravity.CENTER_HORIZONTAL);
+        header.setPadding(0, dp(18), 0, dp(18));
+
+        ImageView avatar = new ImageView(this);
+        AvatarDrawable avatarDrawable = new AvatarDrawable();
+        long avatarId = profile.publicId == null ? 1L : (long) profile.publicId.hashCode();
+        if (avatarId == 0L) avatarId = 1L;
+        avatarDrawable.setInfo(avatarId, displayName, "");
+        avatar.setImageDrawable(avatarDrawable);
+        LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(dp(96), dp(96));
+        header.addView(avatar, avatarParams);
+
         TextView name = new TextView(this);
         name.setText(displayName);
-        name.setTextSize(25);
-        name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        name.setTextSize(22);
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         name.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
-        content.addView(name);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nameParams.topMargin = dp(12);
+        header.addView(name, nameParams);
 
         TextView username = new TextView(this);
         username.setText("@" + emptyFallback(profile.username, "unknown"));
-        username.setTextSize(15);
+        username.setTextSize(14);
         username.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
         LinearLayout.LayoutParams usernameParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        usernameParams.topMargin = dp(5);
-        content.addView(username, usernameParams);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        usernameParams.topMargin = dp(3);
+        header.addView(username, usernameParams);
+        content.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         addDivider();
-        addField("PaniGram ID", emptyFallback(profile.publicId, "не указан"), true);
+        TextCell idCell = new TextCell(this);
+        idCell.setTextAndValue("PaniGram ID", emptyFallback(profile.publicId, "не указан"), false);
+        idCell.setOnClickListener(v -> {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("PaniGram ID",
+                        emptyFallback(profile.publicId, "")));
+                Toast.makeText(this, "PaniGram ID скопирован", Toast.LENGTH_SHORT).show();
+            }
+        });
+        content.addView(idCell, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
 
         TextView bioLabel = new TextView(this);
         bioLabel.setText("О себе");
-        bioLabel.setTextSize(12);
+        bioLabel.setTextSize(13);
         bioLabel.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
-        LinearLayout.LayoutParams bioLabelParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bioLabelParams.topMargin = dp(13);
-        content.addView(bioLabel, bioLabelParams);
+        bioLabel.setPadding(dp(18), dp(16), dp(18), dp(5));
+        content.addView(bioLabel);
 
         bioInput = new EditText(this);
         bioInput.setText(profile.bio == null ? "" : profile.bio);
@@ -122,21 +153,24 @@ public final class PaniGramProfileActivity extends Activity {
         bioInput.setMinLines(2);
         bioInput.setMaxLines(4);
         bioInput.setGravity(Gravity.TOP | Gravity.START);
+        bioInput.setPadding(dp(18), dp(8), dp(18), dp(8));
         bioInput.setFilters(new android.text.InputFilter[]{
                 new android.text.InputFilter.LengthFilter(160)});
         content.addView(bioInput, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        saveButton = new Button(this);
-        saveButton.setText("Сохранить описание");
-        saveButton.setAllCaps(false);
+        saveButton = new TextCell(this);
+        saveButton.setText("Сохранить описание", true);
+        saveButton.setTextColor(color(Theme.key_windowBackgroundWhiteBlueText, 0xFF8A78D6));
         saveButton.setOnClickListener(v -> saveBio());
-        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
-        saveParams.topMargin = dp(8);
-        content.addView(saveButton, saveParams);
+        content.addView(saveButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
 
-        addField("Аватар", emptyFallback(profile.avatarUrl, "Не установлен"), false);
+        TextCell avatarCell = new TextCell(this);
+        avatarCell.setTextAndValue("Аватар", profile.avatarUrl == null || profile.avatarUrl.isEmpty()
+                ? "Не установлен" : "Установлен", false);
+        content.addView(avatarCell, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
     }
 
     private void saveBio() {
@@ -161,33 +195,6 @@ public final class PaniGramProfileActivity extends Activity {
                 Toast.makeText(PaniGramProfileActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
-    }
-
-    private void addField(String label, String value, boolean copyable) {
-        TextView title = new TextView(this);
-        title.setText(label);
-        title.setTextSize(12);
-        title.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleParams.topMargin = dp(13);
-        content.addView(title, titleParams);
-
-        TextView text = new TextView(this);
-        text.setText(value);
-        text.setTextSize(16);
-        text.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
-        text.setPadding(0, dp(4), 0, dp(4));
-        content.addView(text);
-        if (copyable) {
-            text.setOnClickListener(v -> {
-                ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (clipboard != null) {
-                    clipboard.setPrimaryClip(ClipData.newPlainText("PaniGram ID", value));
-                    Toast.makeText(this, "PaniGram ID скопирован", Toast.LENGTH_SHORT).show();
-                }
-            });
-        }
     }
 
     private void addDivider() {
