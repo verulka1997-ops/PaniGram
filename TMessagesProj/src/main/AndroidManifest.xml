@@ -122,7 +122,7 @@
         <activity-alias
             android:enabled="true"
             android:name="org.telegram.messenger.DefaultIcon"
-            android:targetActivity="org.telegram.ui.PaniGramHomeActivity"
+            android:targetActivity="org.telegram.ui.PaniGramNavigationActivity"
             android:exported="true">
 
             <intent-filter>
@@ -213,7 +213,8 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
 
-        <activity
+              <activity android:name="org.telegram.ui.PaniGramNavigationActivity" android:configChanges="keyboard|keyboardHidden|orientation|screenSize" android:windowSoftInputMode="adjustResize" android:exported="false" />
+  <activity
             android:name="org.telegram.ui.PaniGramHomeActivity"
             android:theme="@style/Theme.TMessages.Start"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode"
