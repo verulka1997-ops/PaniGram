@@ -344,7 +344,7 @@ public final class PaniGramHomeActivity extends Activity {
     }
 
     private void renderChats(List<PaniGramModels.Chat> chats) {
-        statusView.setText(chats.size() + (chats.size() == 1 ? " чат" : " чатов"));
+        statusView.setText(chatCountLabel(chats.size()));
         chatAdapter.setItems(chats);
         if (searchInput != null) chatAdapter.filter(searchInput.getText().toString());
         updateEmptyForSearch();
@@ -370,9 +370,10 @@ public final class PaniGramHomeActivity extends Activity {
                 .setView(input)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Создать", (dialog, which) -> {
-                    String username = input.getText().toString().trim();
-                    if (username.isEmpty()) {
-                        Toast.makeText(this, "Укажи логин пользователя", Toast.LENGTH_SHORT).show();
+                    String username = input.getText().toString().trim().replaceFirst("^@", "");
+                    if (!username.matches("[A-Za-z0-9_]{3,32}")) {
+                        Toast.makeText(this, "Логин должен содержать 3–32 латинских символа, цифры или _",
+                                Toast.LENGTH_LONG).show();
                         return;
                     }
                     setBusy(true);
@@ -502,7 +503,18 @@ public final class PaniGramHomeActivity extends Activity {
     }
 
     private void setBusy(boolean busy) {
-        if (statusView != null && busy) statusView.setText("Загрузка…");
+        if (statusView == null) return;
+        if (busy) {
+            statusView.setText("Загрузка…");
+        } else {
+            statusView.setText(chatCountLabel(chatAdapter == null ? 0 : chatAdapter.getTotalCount()));
+        }
+    }
+
+    private String chatCountLabel(int count) {
+        if (count == 1) return "1 чат";
+        if (count >= 2 && count <= 4) return count + " чата";
+        return count + " чатов";
     }
 
     private void showEmpty(String message) {
