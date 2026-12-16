@@ -50,8 +50,6 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
     private boolean authRequested;
     private boolean screenResumed;
     private FrameLayout screenRoot;
-    private View drawerScrim;
-    private LinearLayout drawerPanel;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
     private static final long REFRESH_INTERVAL_MS = 15000L;
     private final Runnable refreshRunnable = new Runnable() {
@@ -77,23 +75,17 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         actionBar.setBackgroundColor(color(Theme.key_actionBarDefault, background));
         actionBar.setTitle("PaniGram");
         actionBar.setSubtitle("Независимый мессенджер");
-        actionBar.createMenu().addItem(9001, "☰");
         org.telegram.ui.ActionBar.ActionBarMenuItem menu = actionBar.createMenu().addItem(9000, "⋮");
         menu.addSubItem(1, 0, "Обновить чаты");
-        menu.addSubItem(2, 0, "Мой профиль");
-        menu.addSubItem(3, 0, "PaniStars и подарки");
-        menu.addSubItem(4, 0, "Настройки");
-        menu.addSubItem(5, 0, "Новый личный чат");
-        menu.addSubItem(6, 0, "Создать группу");
+        menu.addSubItem(2, 0, "PaniStars и подарки");
+        menu.addSubItem(3, 0, "Новый личный чат");
+        menu.addSubItem(4, 0, "Создать группу");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
-                if (id == 9001) { toggleDrawer(true); return; }
                 if (id == 1) loadChats();
-                else if (id == 2) presentFragment(new PaniGramProfileFragment());
-                else if (id == 3) presentFragment(new PaniGramWalletFragment());
-                else if (id == 4) presentFragment(new PaniGramSettingsFragment());
-                else if (id == 5) showCreateDirectChat();
-                else if (id == 6) showCreateGroupChat();
+                else if (id == 2) presentFragment(new PaniGramWalletFragment());
+                else if (id == 3) showCreateDirectChat();
+                else if (id == 4) showCreateGroupChat();
             }
         });
         root.addView(actionBar, new LinearLayout.LayoutParams(
@@ -172,7 +164,6 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         screenRoot = new FrameLayout(context);
         screenRoot.addView(root, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        buildDrawer(context);
         showEmpty("Загружаем чаты…");
         return screenRoot;
     }
@@ -216,106 +207,6 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                     "sans-serif-medium", selected ? android.graphics.Typeface.BOLD
                             : android.graphics.Typeface.NORMAL));
         }
-    }
-
-    private void buildDrawer(Context context) {
-        drawerScrim = new View(context);
-        drawerScrim.setBackgroundColor(0x99000000);
-        drawerScrim.setVisibility(View.GONE);
-        screenRoot.addView(drawerScrim, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        drawerScrim.setOnClickListener(v -> toggleDrawer(false));
-
-        drawerPanel = new LinearLayout(context);
-        drawerPanel.setOrientation(LinearLayout.VERTICAL);
-        drawerPanel.setPadding(0, dp(28), 0, dp(16));
-        drawerPanel.setBackgroundColor(color(Theme.key_actionBarDefault, 0xff191923));
-        drawerPanel.setVisibility(View.GONE);
-        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
-                dp(304), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.LEFT | Gravity.TOP);
-        screenRoot.addView(drawerPanel, panelParams);
-
-        String username = PaniGramSession.username(context);
-        String publicId = PaniGramSession.publicId(context);
-        TextView header = new TextView(context);
-        header.setText("PaniGram\n" + (username == null ? "" : "@" + username)
-                + (publicId == null ? "" : "\nID: " + publicId));
-        header.setTextColor(Color.WHITE);
-        header.setTextSize(20);
-        header.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
-        header.setGravity(Gravity.BOTTOM | Gravity.LEFT);
-        header.setPadding(dp(22), dp(12), dp(16), dp(22));
-        header.setBackgroundColor(0xff292538);
-        header.setOnClickListener(v -> {
-            toggleDrawer(false);
-            presentFragment(new PaniGramProfileFragment());
-        });
-        drawerPanel.addView(header, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(132)));
-
-        addDrawerRow("Мои чаты", () -> toggleDrawer(false));
-        addDrawerRow("Новый чат", () -> { toggleDrawer(false); showCreateDirectChat(); });
-        addDrawerRow("Новая группа", () -> { toggleDrawer(false); showCreateGroupChat(); });
-        addDrawerRow("Мой профиль", () -> {
-            toggleDrawer(false);
-            presentFragment(new PaniGramProfileFragment());
-        });
-        addDrawerRow("PaniStars и подарки", () -> {
-            toggleDrawer(false);
-            presentFragment(new PaniGramWalletFragment());
-        });
-        addDrawerRow("Настройки", () -> {
-            toggleDrawer(false);
-            presentFragment(new PaniGramSettingsFragment());
-        });
-        View spacer = new View(context);
-        drawerPanel.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
-    }
-
-    private void addDrawerRow(String title, Runnable action) {
-        TextView row = new TextView(getParentActivity());
-        row.setText(title);
-        row.setTextSize(16);
-        row.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(22), 0, dp(16), 0);
-        row.setBackgroundResource(android.R.drawable.list_selector_background);
-        drawerPanel.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
-        row.setOnClickListener(v -> action.run());
-    }
-
-    private void toggleDrawer(boolean open) {
-        if (drawerPanel == null || drawerScrim == null) return;
-        drawerPanel.animate().cancel();
-        drawerScrim.animate().cancel();
-        if (open) {
-            drawerPanel.setVisibility(View.VISIBLE);
-            drawerScrim.setVisibility(View.VISIBLE);
-            drawerPanel.setTranslationX(-dp(304));
-            drawerPanel.animate().translationX(0).setDuration(190).start();
-            drawerScrim.setAlpha(0f);
-            drawerScrim.animate().alpha(1f).setDuration(190).start();
-        } else if (drawerPanel.getVisibility() == View.VISIBLE) {
-            drawerPanel.animate().translationX(-dp(304)).setDuration(160)
-                    .withEndAction(() -> {
-                        drawerPanel.setVisibility(View.GONE);
-                        drawerPanel.setTranslationX(0);
-                    }).start();
-            drawerScrim.animate().alpha(0f).setDuration(160)
-                    .withEndAction(() -> {
-                        drawerScrim.setVisibility(View.GONE);
-                        drawerScrim.setAlpha(1f);
-                    }).start();
-        }
-    }
-
-    public boolean closeDrawerIfOpen() {
-        if (drawerPanel != null && drawerPanel.getVisibility() == View.VISIBLE) {
-            toggleDrawer(false);
-            return true;
-        }
-        return false;
     }
 
     @Override
@@ -432,7 +323,11 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                     PaniGramRepository.getInstance().createDirectChat(getParentActivity(), value, new PaniGramRepository.Result<String>() {
                         @Override public void onSuccess(String id) {
                             if (isFinished || getParentActivity() == null || fragmentView == null) return;
-                            loadChats(); presentFragment(new PaniGramChatFragment(id, "@" + value));
+                            loadChats();
+                            presentFragment(new PaniGramChatFragment(id, "@" + value));
+                            if (getParentActivity() instanceof PaniGramNavigationActivity) {
+                                ((PaniGramNavigationActivity) getParentActivity()).setBottomNavigationVisible(false);
+                            }
                         }
                         @Override public void onError(int code, String message) {
                             if (!isFinished && getParentActivity() != null && fragmentView != null) {
@@ -488,7 +383,11 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                     PaniGramRepository.getInstance().createGroupChat(getParentActivity(), groupTitle, usernames, new PaniGramRepository.Result<String>() {
                         @Override public void onSuccess(String id) {
                             if (isFinished || getParentActivity() == null || fragmentView == null) return;
-                            loadChats(); presentFragment(new PaniGramChatFragment(id, groupTitle));
+                            loadChats();
+                            presentFragment(new PaniGramChatFragment(id, groupTitle));
+                            if (getParentActivity() instanceof PaniGramNavigationActivity) {
+                                ((PaniGramNavigationActivity) getParentActivity()).setBottomNavigationVisible(false);
+                            }
                         }
                         @Override public void onError(int code, String message) {
                             if (!isFinished && getParentActivity() != null && fragmentView != null) {
@@ -507,6 +406,9 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
     private void openChat(PaniGramModels.Chat chat, String title) {
         if (chat == null || chat.publicId == null || !chat.publicId.matches("[A-Za-z0-9_-]{1,80}")) return;
         presentFragment(new PaniGramChatFragment(chat.publicId, title));
+        if (getParentActivity() instanceof PaniGramNavigationActivity) {
+            ((PaniGramNavigationActivity) getParentActivity()).setBottomNavigationVisible(false);
+        }
     }
 
     private void updateEmpty() {
