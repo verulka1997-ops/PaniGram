@@ -63,6 +63,13 @@ public final class PaniGramWalletActivity extends Activity {
         balanceView.setPadding(dp(18), dp(4), dp(18), dp(10));
         root.addView(balanceView);
 
+        TextView currencyNote = new TextView(this);
+        currencyNote.setText("PaniStars — внутренняя виртуальная валюта PaniGram, не деньги и не средство вывода средств.");
+        currencyNote.setTextSize(12);
+        currencyNote.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        currencyNote.setPadding(dp(18), 0, dp(18), dp(8));
+        root.addView(currencyNote);
+
         refreshButton = new Button(this);
         refreshButton.setText("Обновить");
         refreshButton.setAllCaps(false);
