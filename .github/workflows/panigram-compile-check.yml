@@ -16,9 +16,10 @@ on:
       - '.github/workflows/panigram-compile-check.yml'
 
 concurrency:
-  # Keep each commit's compile result; a newer push must not cancel a queued run.
-  group: panigram-checks-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # Keep only the newest compile request for this branch so stale queued runs
+  # cannot block validation of the latest source.
+  group: panigram-checks-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

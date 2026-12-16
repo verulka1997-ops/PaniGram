@@ -47,3 +47,8 @@ These screens use the upstream ActionBar/theme primitives in places, but are not
 - Compile and run on real Android devices; CI compile/test checks are not device runtime verification.
 
 No APK should be presented as complete until the port is implemented, compiled, and runtime-tested.
+
+
+## Launcher fragment integration update
+
+The active default launcher now targets `PaniGramNavigationActivity`, whose native navigation stack opens `PaniGramDialogsFragment`. That fragment contains the PaniGram chat list, search, overflow actions, a left navigation drawer, and links to the native profile, wallet and settings fragments. It refreshes the chat list periodically only while resumed. `PaniGramChatFragment` uses the independent PaniGram message API, a native message list, text composer, file picker control, and active-screen incremental polling. These are native PaniGram-backed ports using upstream ActionBar, RecyclerListView, theme, avatar and cell primitives; exact full Telegram parity is still incomplete.

@@ -57,3 +57,12 @@ Do not call the integration complete until the PaniGram account can navigate the
 - The native chat composer now has an Android document picker and invokes the existing authenticated attachment-upload client. The recovered production Worker does not yet expose the corresponding `POST /v1/chats/:id/attachments` route, so the UI reports the server's 404 rather than claiming the file was delivered.
 - The native wallet screen now supports catalog purchases, collectible transfers, and gift upgrades. It also retains a partial-data warning when one of the parallel wallet/catalog/inventory requests fails.
 - Compile check for the current Java changes is tracked by GitHub Actions run 49910942706. It is still queued; no successful compile is asserted at this point.
+
+
+## Launcher integration follow-up (2026-12-17)
+
+- The default and alternate launcher icon aliases now target `PaniGramNavigationActivity`, keeping all icon variants on the same independent-account entry flow.
+- The fragment-backed dialogs screen now includes a Telegram-style left navigation drawer with profile, chats, new chat, new group, PaniStars and settings destinations.
+- Dialogs refresh from the PaniGram API while the screen is active; chat messages continue incremental polling while the conversation is active. Both polling loops stop when their fragments are paused or destroyed.
+- The attachment picker is wired into the conversation composer, but the deployed Worker still has no upload route and no R2 binding. File transfer remains blocked on provisioning private object storage and deploying the authenticated server route.
+- The compile workflow now keeps only the newest branch run, cancelling stale queued runs so the latest commit can receive a result. The latest Java changes still require a successful CI compile and Android device testing.
