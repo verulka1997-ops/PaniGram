@@ -281,6 +281,9 @@ public final class PaniGramAuthActivity extends Activity {
             PaniGramRepository.getInstance().login(
                     getApplicationContext(), username, password, callback);
         }
+        // The request now owns the credential it needs. Clear the editable field
+        // immediately, including when the server later rejects the attempt.
+        passwordInput.setText("");
     }
 
     @Override
