@@ -225,26 +225,89 @@ public class PaniGramActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(0,dp(8),0,dp(4));
-        TextView chats = text("Чаты",14,Color.WHITE,true);
-        chats.setGravity(Gravity.CENTER);
-        TextView contacts = text("Контакты",14,Color.rgb(155,166,184),false);
-        contacts.setGravity(Gravity.CENTER);
-        TextView profileTab = text("Профиль",14,Color.rgb(155,166,184),false);
-        profileTab.setGravity(Gravity.CENTER);
-        nav.addView(chats,new LinearLayout.LayoutParams(0,dp(48),1));
-        nav.addView(contacts,new LinearLayout.LayoutParams(0,dp(48),1));
-        nav.addView(profileTab,new LinearLayout.LayoutParams(0,dp(48),1));
+        TextView chats = navItem("Чаты", true);
+        TextView contacts = navItem("Контакты", false);
+        TextView settings = navItem("Настройки", false);
+        TextView profileTab = navItem("Профиль", false);
+        nav.addView(chats,new LinearLayout.LayoutParams(0,dp(54),1));
+        nav.addView(contacts,new LinearLayout.LayoutParams(0,dp(54),1));
+        nav.addView(settings,new LinearLayout.LayoutParams(0,dp(54),1));
+        nav.addView(profileTab,new LinearLayout.LayoutParams(0,dp(54),1));
         chats.setOnClickListener(v -> showChats());
-        contacts.setOnClickListener(v -> promptDirectChat());
-        profileTab.setOnClickListener(v -> {
-            JSONObject user = new JSONObject();
-            try {
-                user.put("id",userPublicId());
-                user.put("username",getSharedPreferences(PREFS,MODE_PRIVATE).getString("username",""));
-            } catch(Exception ignored) {}
-            showProfile(user);
-        });
+        contacts.setOnClickListener(v -> showContacts());
+        settings.setOnClickListener(v -> showSettings());
+        profileTab.setOnClickListener(v -> loadProfile());
         root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+    }
+
+    private TextView navItem(String label, boolean selected) {
+        TextView item=text(label,12,selected?Color.rgb(42,139,235):Color.rgb(155,166,184),selected);
+        item.setGravity(Gravity.CENTER);
+        return item;
+    }
+
+    private void loadProfile() {
+        request("GET","/v1/me",null,token,data -> {
+            JSONObject user=data.optJSONObject("user");
+            showProfile(user==null?new JSONObject():user);
+        },error -> {
+            if(error.toLowerCase().contains("войти")) logoutLocal();
+            else Toast.makeText(this,error,Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void showContacts() {
+        baseMain("Контакты");
+        addPanelText("Контакты PaniGram",20,Color.WHITE);
+        addPanelText("Найди пользователя по логину и начни переписку.",14,Color.rgb(160,168,184));
+        button("Найти пользователя",()->promptDirectChat());
+    }
+
+    private void showSettings() {
+        baseMain("Настройки");
+        addPanelText("АККАУНТ",12,Color.rgb(145,155,174));
+        settingRow("Конфиденциальность","Время захода, устройства, ключи доступа","privacy");
+        settingRow("Уведомления","Звуки, звонки, счётчик сообщений","notifications");
+        settingRow("Данные и память","Настройки загрузки медиафайлов","data");
+        settingRow("Папки с чатами","Сортировка чатов по папкам","folders");
+        settingRow("Устройства","Управление активными сеансами","devices");
+        settingRow("Энергосбережение","Экономия энергии при низком заряде","power");
+        settingRow("Язык","Русский","language");
+        addPanelText(" ",8,Color.WHITE);
+        addPanelText("СЕРВИСЫ",12,Color.rgb(145,155,174));
+        settingRow("Деньги","Баланс PaniStars","wallet");
+        settingRow("PaniGram Premium","Подписка и преимущества","premium");
+        settingRow("Звёзды PaniGram","Баланс и операции","stars");
+        settingRow("PaniGram для бизнеса","Инструменты для бизнеса","business");
+        settingRow("Отправить подарок","Подарки пользователям","gifts");
+        addPanelText("ПОМОЩЬ",12,Color.rgb(145,155,174));
+        settingRow("Вопросы PaniGram","Помощь и поддержка","help");
+        settingRow("О приложении","Версия и информация","about");
+    }
+
+    private void settingRow(String title,String subtitle,String action) {
+        LinearLayout row=new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(14),dp(13),dp(14),dp(13));
+        row.setBackground(bg(Color.rgb(25,27,31),dp(15)));
+        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);
+        rp.bottomMargin=dp(7);
+        panel.addView(row,rp);
+        TextView name=text(title,16,Color.WHITE,true);
+        row.addView(name);
+        TextView detail=text(subtitle,13,Color.rgb(135,137,143),false);
+        LinearLayout.LayoutParams dpv=new LinearLayout.LayoutParams(-1,-2);
+        dpv.topMargin=dp(6);
+        row.addView(detail,dpv);
+        row.setOnClickListener(v -> {
+            if("wallet".equals(action)||"stars".equals(action)) showWallet();
+            else if("gifts".equals(action)) showGiftCatalog();
+            else if("about".equals(action)) {
+                baseMain("О приложении");
+                addPanelText("PaniGram",22,Color.WHITE);
+                addPanelText("Независимый мессенджер.",14,Color.rgb(160,168,184));
+            } else Toast.makeText(this,"Этот раздел подключим следующим этапом.",Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void showChats() {
@@ -342,7 +405,7 @@ public class PaniGramActivity extends Activity {
     private void showGiftCatalog() {
         baseMain("Подарки");
         message.setText("Загружаем каталог...");
-        request("GET","/v1/gifts/catalog",null,null,data -> {
+        request("GET","/v1/gifts/catalog",null,token,data -> {
             panel.removeAllViews();
             JSONArray items=data.optJSONArray("items");
             if(items==null || items.length()==0) addPanelText("Каталог пока наполняется. Скоро здесь появятся подарки.",15,Color.rgb(190,199,216));
@@ -407,7 +470,7 @@ public class PaniGramActivity extends Activity {
     private void showCraftRecipes() {
         base("Крафт коллекционных подарков");
         message.setText("Загружаем рецепты...");
-        request("GET","/v1/gifts/recipes",null,null,data -> {
+        request("GET","/v1/gifts/recipes",null,token,data -> {
             panel.removeAllViews();
             JSONArray recipes=data.optJSONArray("craft");
             if(recipes==null || recipes.length()==0) {
