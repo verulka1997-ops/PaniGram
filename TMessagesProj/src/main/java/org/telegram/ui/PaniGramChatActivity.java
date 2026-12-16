@@ -182,7 +182,7 @@ public final class PaniGramChatActivity extends Activity {
                     // message received by the background poller.
                     for (int i = messagesColumn.getChildCount() - 1; i >= 0; i--) {
                         View child = messagesColumn.getChildAt(i);
-                        if (Boolean.TRUE.equals(child.getTag(R.id.tag_pani_empty_placeholder))) {
+                        if ("panigram_empty_placeholder".equals(child.getTag())) {
                             messagesColumn.removeViewAt(i);
                         }
                     }
@@ -304,7 +304,7 @@ public final class PaniGramChatActivity extends Activity {
         empty.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(dp(20), dp(30), dp(20), dp(30));
-        empty.setTag(R.id.tag_pani_empty_placeholder, true);
+        empty.setTag("panigram_empty_placeholder");
         messagesColumn.addView(empty);
     }
 
