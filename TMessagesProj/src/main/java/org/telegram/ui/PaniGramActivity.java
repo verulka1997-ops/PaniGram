@@ -144,8 +144,9 @@ public class PaniGramActivity extends Activity {
         request("POST",path,body,null,result -> {
             try {
                 token=result.getString("token");
-                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("token",token).apply();
-                showProfile(result.getJSONObject("user"));
+                JSONObject account=result.getJSONObject("user");
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("token",token).putString("public_id",account.optString("id","")).apply();
+                showProfile(account);
             } catch(Exception e) { message.setText("Не удалось прочитать ответ сервера."); }
         }, error -> message.setText(error));
     }
@@ -215,7 +216,8 @@ public class PaniGramActivity extends Activity {
                 }
                 if(title.isEmpty()) title="Чат PaniGram";
                 String last=chat.optString("lastMessage","");
-                button(title+(last.isEmpty()?"":"\n"+last), () -> showChat(id,title));
+                final String chatTitle=title;
+                button(chatTitle+(last.isEmpty()?"":"\n"+last), () -> showChat(id,chatTitle));
             }
             button("Новый личный чат", () -> promptDirectChat());
             button("Назад в профиль", () -> verifySession());
