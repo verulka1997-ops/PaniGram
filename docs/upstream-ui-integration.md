@@ -38,3 +38,13 @@ Do not call the integration complete until the PaniGram account can navigate the
 - The older profile and wallet Activities remain in the tree as legacy entry points; the native navigation flow no longer needs to open them.
 - Remaining work includes native settings, group creation and management, attachment upload/download backend, richer avatar/profile editing, notification/deep-link routing, and full UI parity checks.
 - No successful compile or device runtime verification is claimed until the GitHub Actions compile job and APK smoke test complete.
+
+
+## Account, chats, groups and settings migration
+
+- The dialogs overflow menu now provides profile, PaniStars/gifts, settings, direct-chat creation, and group creation.
+- Direct chats are created through the independent `PaniGramRepository.createDirectChat` API; groups use `createGroupChat` with deduplicated usernames and the server assigning the current account as owner.
+- `PaniGramSettingsFragment` provides native navigation to profile and wallet, app information, and local sign-out. Local session data is cleared even when remote token revocation cannot be confirmed.
+- The current chat fragment sends text and polls while open. Attachment upload is not enabled in the fragment because the recovered production Worker bundle does not implement the client attachment endpoint. The old Activity has a client upload call, but that does not make the server route available.
+- Push notifications, group member administration, avatar binary upload, and background delivery still require server-side implementation and/or provider configuration. These must not be represented as complete.
+- The current screens use Telegram's native fragment navigation, ActionBar and RecyclerListView components, but several screen layouts are still PaniGram-specific rather than pixel-identical upstream Telegram screens. A complete visual parity pass and device QA remain required.
