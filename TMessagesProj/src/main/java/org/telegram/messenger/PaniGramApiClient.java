@@ -1,7 +1,6 @@
 package org.telegram.messenger;
 
 import android.content.ContentResolver;
-import android.content.res.AssetFileDescriptor;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
@@ -207,21 +206,24 @@ public final class PaniGramApiClient {
             try {
                 ContentResolver resolver = context.getContentResolver();
                 String fileName = "attachment";
+                long declaredSize = -1L;
                 try (Cursor cursor = resolver.query(uri, null, null, null, null)) {
                     if (cursor != null && cursor.moveToFirst()) {
-                        int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                        if (column >= 0) fileName = cursor.getString(column);
+                        int nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        if (nameColumn >= 0) fileName = cursor.getString(nameColumn);
+                        int sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE);
+                        if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
+                            declaredSize = cursor.getLong(sizeColumn);
+                        }
                     }
                 }
                 if (fileName == null || fileName.trim().isEmpty()) fileName = "attachment";
+                if (declaredSize > 20L * 1024L * 1024L) {
+                    throw new IllegalArgumentException("Максимальный размер файла — 20 МБ");
+                }
                 String mime = resolver.getType(uri);
                 if (mime == null || mime.trim().isEmpty()) mime = "application/octet-stream";
                 mime = mime.replace("\r", "").replace("\n", "");
-                try (AssetFileDescriptor descriptor = resolver.openAssetFileDescriptor(uri, "r")) {
-                    if (descriptor != null && descriptor.getLength() > 20L * 1024L * 1024L) {
-                        throw new IllegalArgumentException("Максимальный размер файла — 20 МБ");
-                    }
-                }
                 String boundary = "PaniGram-" + UUID.randomUUID().toString().replace("-", "");
                 URL url = new URL(BASE_URL + "/v1/chats/" + pathSegment(chatId) + "/attachments");
                 connection = (HttpURLConnection) url.openConnection();
