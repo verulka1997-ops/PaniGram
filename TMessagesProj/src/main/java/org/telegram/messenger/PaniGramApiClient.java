@@ -39,6 +39,14 @@ public final class PaniGramApiClient {
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+    static String sanitizeAttachmentMimeType(String mimeType) {
+        if (mimeType == null || !mimeType.matches(
+                "[A-Za-z0-9!#    static String sanitizeAttachmentFileName(String fileName) {^_.+-]+/[A-Za-z0-9!#    static String sanitizeAttachmentFileName(String fileName) {^_.+-]+")) {
+            return "application/octet-stream";
+        }
+        return mimeType;
+    }
+
     static String sanitizeAttachmentFileName(String fileName) {
         if (fileName == null || fileName.trim().isEmpty()) return "attachment";
         String safe = fileName.replaceAll("[^A-Za-z0-9._ -]", "_")
@@ -221,9 +229,7 @@ public final class PaniGramApiClient {
                 if (declaredSize > 20L * 1024L * 1024L) {
                     throw new IllegalArgumentException("Максимальный размер файла — 20 МБ");
                 }
-                String mime = resolver.getType(uri);
-                if (mime == null || mime.trim().isEmpty()) mime = "application/octet-stream";
-                mime = mime.replace("\r", "").replace("\n", "");
+                String mime = sanitizeAttachmentMimeType(resolver.getType(uri));
                 String boundary = "PaniGram-" + UUID.randomUUID().toString().replace("-", "");
                 URL url = new URL(BASE_URL + "/v1/chats/" + pathSegment(chatId) + "/attachments");
                 connection = (HttpURLConnection) url.openConnection();
