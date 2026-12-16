@@ -1,37 +1,84 @@
 name: Export PaniGram Worker source
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - feature/panigram-upstream-2026-base
     paths:
       - ".github/workflows/export-panigram-worker.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: panigram-worker-source-export
+  cancel-in-progress: false
+
 jobs:
   export-worker:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Export deployed Worker source from Cloudflare
+      - name: Download deployed Worker script
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+          WORKER_NAME: "panigram-api"
         run: |
-          test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing CLOUDFLARE_API_TOKEN repository secret"; exit 1; }
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN repository secret"; exit 1; }
           mkdir -p worker-export
-          cd worker-export
-          npx --yes wrangler@latest init --from-dash panigram-api --yes
+          curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -D worker-export/response-headers.txt \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER_NAME" \
+            -o worker-export/response-body.bin
+      - name: Extract source files from Cloudflare multipart response
+        run: |
+          python3 - <<'PY'
+          from email import policy
+          from email.parser import BytesParser
+          from pathlib import Path
+          import re
+
+          root = Path("worker-export")
+          headers = (root / "response-headers.txt").read_text(errors="replace")
+          content_type = None
+          for line in reversed(headers.splitlines()):
+              if line.lower().startswith("content-type:"):
+                  content_type = line.split(":", 1)[1].strip()
+                  break
+          if not content_type:
+              raise SystemExit("Cloudflare response did not include Content-Type")
+          raw = (root / "response-body.bin").read_bytes()
+          message = BytesParser(policy=policy.default).parsebytes(
+              f"MIME-Version: 1.0\\r\\nContent-Type: {content_type}\\r\\n\\r\\n".encode() + raw
+          )
+          parts = list(message.iter_parts()) if message.is_multipart() else [message]
+          written = []
+          for index, part in enumerate(parts):
+              payload = part.get_payload(decode=True)
+              if payload is None:
+                  continue
+              disposition = part.get_content_disposition()
+              name = part.get_filename() or part.get_param("name", header="content-disposition")
+              if not name:
+                  name = f"worker-source-{index}.js"
+              name = Path(name).name
+              name = re.sub(r"[^A-Za-z0-9._-]", "_", name)
+              if not name or name in {".", ".."}:
+                  name = f"worker-source-{index}.js"
+              (root / name).write_bytes(payload)
+              written.append(name)
+          if not written:
+              raise SystemExit("No source files found in Cloudflare multipart response")
+          print("Extracted files:", ", ".join(written))
+          PY
       - name: Package source
         run: |
-          cd worker-export
-          zip -qr ../panigram-worker-source.zip . -x "*/node_modules/*" "*/.wrangler/*"
+          rm -f worker-export/response-body.bin worker-export/response-headers.txt
+          zip -qr panigram-worker-source.zip worker-export
       - name: Upload source archive
         uses: actions/upload-artifact@v4
         with:
