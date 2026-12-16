@@ -272,7 +272,11 @@ public final class PaniGramRepository {
 
             @Override
             public void onError(int statusCode, String message) {
-                callback.onError(statusCode, message);
+                // Local logout must remain possible while offline. The server-side
+                // bearer token may remain valid until expiry if revocation failed,
+                // but this device immediately forgets its copy.
+                PaniGramSession.clear(context.getApplicationContext());
+                callback.onSuccess(false);
             }
         });
     }
