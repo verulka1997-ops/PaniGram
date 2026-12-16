@@ -287,7 +287,6 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 sendButton.setEnabled(true);
                 if (attachButton != null) attachButton.setEnabled(true);
                 sendButton.setText("➤");
-                attachButton.setEnabled(true);
                 statusView.setText("Файл отправлен");
                 loadMessages(false);
             }
@@ -320,6 +319,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 sending = false;
                 sendButton.setEnabled(true);
+                if (attachButton != null) attachButton.setEnabled(true);
                 sendButton.setText("➤");
                 composer.setText("");
                 loadMessages(true);
@@ -329,6 +329,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 sending = false;
                 sendButton.setEnabled(true);
+                if (attachButton != null) attachButton.setEnabled(true);
                 sendButton.setText("➤");
                 statusView.setText(message == null ? "Не удалось отправить сообщение" : message);
             }
