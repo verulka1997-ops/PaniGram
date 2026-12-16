@@ -53,9 +53,14 @@ public final class PaniGramNavigationActivity extends Activity {
             authenticated = savedInstanceState.getBoolean(STATE_AUTHENTICATED, false);
             selectedTab = savedInstanceState.getInt(STATE_SELECTED_TAB, 0);
         }
-        if (authenticated) {
-            startAuthentication();
-        } else if (savedInstanceState == null || !authStarted) {
+        // Restore the independent PaniGram session after rotation or process recreation.
+        // Never force a second login screen while a valid PaniGram token is still stored.
+        if (org.telegram.messenger.PaniGramRepository.getInstance().hasSession(this)) {
+            authenticated = true;
+            authStarted = false;
+            showPaniGramRoot();
+        } else {
+            authenticated = false;
             startAuthentication();
         }
     }
