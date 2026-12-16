@@ -155,6 +155,9 @@ public final class PaniGramAuthActivity extends Activity {
         passwordInput = field("Пароль (не менее 10 символов)", InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         passwordInput.setSingleLine(true);
+        // Passwords must not be copied into Android's view-state Bundle during
+        // rotation or process restoration. The user can re-enter it if needed.
+        passwordInput.setSaveEnabled(false);
         form.addView(passwordInput, fieldParams());
 
         messageView = new TextView(this);
