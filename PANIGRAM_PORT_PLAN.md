@@ -1,0 +1,26 @@
+# PaniGram port on the current Telegram Android UI base
+
+This branch is the clean integration base for PaniGram's independent backend and the current upstream Android UI source.
+
+## Non-negotiable architecture
+
+- PaniGram registration and login remain the only account entry point.
+- PaniGram user identity, sessions, chats, messages, profiles, gifts and PaniStars are stored and served by the PaniGram backend.
+- Telegram MTProto authentication, Telegram user sessions and Telegram account data must not be used for PaniGram accounts.
+- Telegram UI code is reused under its GPL-2.0-or-later license. PaniGram branding and app identity remain separate.
+
+## Port sequence
+
+1. Keep the PaniGram authentication gate and persist its bearer session independently of Telegram's account storage.
+2. Replace the Telegram account bootstrap and data-controller dependencies with PaniGram session state.
+3. Adapt the upstream chat list, conversation view, profile, contacts, settings and attachment flows to PaniGram API models.
+4. Port groups, media uploads, push notifications, gifts and the owner tools against the PaniGram backend.
+5. Build and test each integration milestone before publishing an APK.
+
+## Current milestone
+
+PaniGramSession provides app-private storage for the PaniGram bearer token, public ID and username. It is intentionally separate from Telegram account preferences. The UI/network integration is not complete yet; do not treat this branch as a testable APK until the Telegram account flow has been removed from the launch path and the PaniGram-backed screens compile and pass runtime checks.
+
+## Upstream baseline
+
+Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7 (December 8, 2026).
