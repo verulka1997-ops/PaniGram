@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -101,9 +102,17 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle(chatTitle);
         actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
+        org.telegram.ui.ActionBar.ActionBarMenuItem chatMenu =
+                actionBar.createMenu().addItem(9000, "⋮");
+        chatMenu.addSubItem(1, 0, "Поиск в чате");
+        chatMenu.addSubItem(2, 0, "Обновить сообщения");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
-                if (id == -1) {
+                if (id == 1) {
+                    searchMessages();
+                } else if (id == 2) {
+                    loadMessages(false);
+                } else if (id == -1) {
                     finishFragment();
                     if (getParentActivity() instanceof PaniGramNavigationActivity) {
                         ((PaniGramNavigationActivity) getParentActivity())
@@ -321,6 +330,29 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 }
             }
         });
+    }
+
+    private void searchMessages() {
+        if (getParentActivity() == null || messagesAdapter == null) return;
+        EditText query = new EditText(getParentActivity());
+        query.setSingleLine(true);
+        query.setTextSize(16);
+        query.setHint("Текст сообщения");
+        query.setPadding(dp(18), dp(10), dp(18), dp(10));
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("Поиск в чате")
+                .setView(query)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Найти", (dialog, which) -> {
+                    String value = query.getText() == null ? "" : query.getText().toString().trim();
+                    if (value.isEmpty()) return;
+                    int position = messagesAdapter.findFirstContaining(value);
+                    if (position == RecyclerView.NO_POSITION) {
+                        Toast.makeText(getParentActivity(), "Сообщение не найдено", Toast.LENGTH_SHORT).show();
+                    } else {
+                        messagesList.smoothScrollToPosition(position);
+                    }
+                }).show();
     }
 
     private void chooseAttachment() {
