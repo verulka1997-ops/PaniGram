@@ -5,8 +5,10 @@ import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.INavigationLayout;
+import org.telegram.ui.ActionBar.BaseFragment;
+
+import java.util.ArrayList;
 
 /** PaniGram entry point using Telegram's native fragment navigation container. */
 public final class PaniGramNavigationActivity extends Activity {
@@ -16,7 +18,8 @@ public final class PaniGramNavigationActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         FrameLayout root = new FrameLayout(this);
-        navigationLayout = INavigationLayout.newLayout(this, true);
+        navigationLayout = INavigationLayout.newLayout(this, false);
+        navigationLayout.setFragmentStack(new ArrayList<BaseFragment>());
         root.addView((ViewGroup) navigationLayout, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
