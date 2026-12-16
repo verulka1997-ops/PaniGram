@@ -1,4 +1,4 @@
-name: PaniGram compile checks
+name: PaniGram test APK build
 
 on:
   pull_request:
@@ -28,42 +28,13 @@ jobs:
   compile:
     name: Compile Android library and run model tests
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
-      - name: Check out the Java build slice
+      - name: Check out complete project and native submodules
         uses: actions/checkout@v4
         with:
-          submodules: false
+          submodules: recursive
           fetch-depth: 1
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /build.gradle
-            /settings.gradle
-            /gradle.properties
-            /gradlew
-            /.gitmodules
-            /gradle/
-            /buildSrc/
-            /Tools/
-            /TMessagesProj/build.gradle
-            /TMessagesProj/src/main/
-            /TMessagesProj/src/test/
-            /TMessagesProj/jni/CMakeLists.txt
-            /TMessagesProj_App/
-            /TMessagesProj_AppHuawei/
-            /TMessagesProj_AppHockeyApp/
-            /TMessagesProj_AppStandalone/
-            /TMessagesProj_AppTests/
-            /TMessagesProj_Modules/webrtc/
-            /TMessagesProj_Modules/media/
-            /TMessagesProj_Modules/jlatexmath/
-
-      # Avoid downloading unrelated codec, VoIP and native-engine submodules.
-      - name: Fetch Gradle submodules only
-        run: |
-          git submodule update --init --depth 1 -- TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath
-          test -f TMessagesProj_Modules/media/build-logic-settings/settings.gradle.kts
-          test -f TMessagesProj_Modules/jlatexmath/jlatexmath/build.gradle
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -80,19 +51,19 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null
-          # This job compiles Java and runs JVM model tests; it does not build JNI.
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
-      - name: Compile PaniGram Android source
+      - name: Build installable PaniGram test APK
         run: |
-          for attempt in 1 2 3; do
-            ./gradlew --no-daemon --max-workers=2 :TMessagesProj:compileDebugJavaWithJavac && exit 0
-            if [ "$attempt" -lt 3 ]; then
-              echo "Gradle compile attempt $attempt failed; retrying after transient repository errors."
-              sleep $((attempt * 30))
-            fi
-          done
-          exit 1
+          ./gradlew --no-daemon --max-workers=2 :TMessagesProj_App:assembleAfatDebug
+
+      - name: Publish test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PaniGram-test-APK
+          path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Run PaniGram model tests
         run: |
