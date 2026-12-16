@@ -42,10 +42,13 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
     private final Runnable refreshRunnable = new Runnable() {
         @Override public void run() {
-            if (!isFinished && getParentActivity() != null && !loading && !sending) {
+            if (!isFinished && screenResumed && getParentActivity() != null
+                    && !loading && !sending) {
                 loadMessages(true);
             }
-            if (!isFinished) refreshHandler.postDelayed(this, REFRESH_INTERVAL_MS);
+            if (!isFinished && screenResumed) {
+                refreshHandler.postDelayed(this, REFRESH_INTERVAL_MS);
+            }
         }
     };
 
@@ -62,6 +65,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
     private long lastServerId;
     private boolean loading;
     private boolean sending;
+    private boolean screenResumed;
 
     public PaniGramChatFragment(String chatId, String chatTitle) {
         super(arguments(chatId, chatTitle));
@@ -191,6 +195,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
 
     @Override
     public void onResume() {
+        screenResumed = true;
         super.onResume();
         refreshHandler.removeCallbacks(refreshRunnable);
         if (chatId != null) refreshHandler.postDelayed(refreshRunnable, REFRESH_INTERVAL_MS);
@@ -198,12 +203,14 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
 
     @Override
     public void onPause() {
+        screenResumed = false;
         refreshHandler.removeCallbacks(refreshRunnable);
         super.onPause();
     }
 
     @Override
     public void onFragmentDestroy() {
+        screenResumed = false;
         refreshHandler.removeCallbacks(refreshRunnable);
         super.onFragmentDestroy();
     }

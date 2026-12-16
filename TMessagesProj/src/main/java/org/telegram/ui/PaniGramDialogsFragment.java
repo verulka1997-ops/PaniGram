@@ -43,6 +43,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
     private EditText searchView;
     private boolean loading;
     private boolean authRequested;
+    private boolean screenResumed;
     private FrameLayout screenRoot;
     private View drawerScrim;
     private LinearLayout drawerPanel;
@@ -50,11 +51,13 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
     private static final long REFRESH_INTERVAL_MS = 15000L;
     private final Runnable refreshRunnable = new Runnable() {
         @Override public void run() {
-            if (!isFinished && getParentActivity() != null && !loading
+            if (!isFinished && screenResumed && getParentActivity() != null && !loading
                     && PaniGramRepository.getInstance().hasSession(getParentActivity())) {
                 loadChats();
             }
-            if (!isFinished) refreshHandler.postDelayed(this, REFRESH_INTERVAL_MS);
+            if (!isFinished && screenResumed) {
+                refreshHandler.postDelayed(this, REFRESH_INTERVAL_MS);
+            }
         }
     };
 
@@ -254,6 +257,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
 
     @Override
     public void onResume() {
+        screenResumed = true;
         super.onResume();
         if (PaniGramRepository.getInstance().hasSession(getParentActivity())) {
             authRequested = false;
@@ -269,12 +273,14 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
 
     @Override
     public void onPause() {
+        screenResumed = false;
         refreshHandler.removeCallbacks(refreshRunnable);
         super.onPause();
     }
 
     @Override
     public void onFragmentDestroy() {
+        screenResumed = false;
         refreshHandler.removeCallbacks(refreshRunnable);
         super.onFragmentDestroy();
     }
