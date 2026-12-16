@@ -1,6 +1,6 @@
 # PaniGram backend API contract
 
-This document records the deployed Worker routes observed in the source export from Cloudflare on 2026-12-16. It is a snapshot of the server implementation, not a promise that every Android UI feature is already available.
+This document records the deployed, bundled Worker JavaScript observed in a Cloudflare export on 2026-12-16. It is not the original modular Worker project or its deployment configuration. The route inventory is a snapshot of the deployed implementation, not a promise that every Android UI feature is already available.
 
 ## Authentication and sessions
 
