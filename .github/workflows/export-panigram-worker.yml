@@ -38,6 +38,14 @@ jobs:
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER_NAME/settings" \
             -o worker-export/settings.json
+          # Read-only inventory: determine whether an R2 bucket already exists.
+          # Keep this non-fatal because the token may intentionally lack R2 read scope.
+          if ! curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets" \
+            -o worker-export/r2-buckets.json; then
+            printf '{"available":false,"reason":"R2 list permission unavailable"}\n' > worker-export/r2-buckets.json
+          fi
       - name: Extract source files from Cloudflare multipart response
         run: |
           python3 - <<'PY'
