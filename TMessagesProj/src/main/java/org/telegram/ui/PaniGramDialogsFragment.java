@@ -83,7 +83,13 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
                 if (id == 1) loadChats();
-                else if (id == 2) presentFragment(new PaniGramWalletFragment());
+                else if (id == 2) {
+                    presentFragment(new PaniGramWalletFragment());
+                    if (getParentActivity() instanceof PaniGramNavigationActivity) {
+                        ((PaniGramNavigationActivity) getParentActivity())
+                                .setBottomNavigationVisible(false);
+                    }
+                }
                 else if (id == 3) showCreateDirectChat();
                 else if (id == 4) showCreateGroupChat();
             }
