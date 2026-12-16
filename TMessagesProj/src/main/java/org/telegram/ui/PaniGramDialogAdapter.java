@@ -38,6 +38,8 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
     private final ArrayList<PaniGramModels.Chat> allItems = new ArrayList<>();
     private final OnDialogClickListener clickListener;
     private String currentQuery = "";
+    // 0 = all chats, 1 = private chats, 2 = groups.
+    private int selectedFolder = 0;
 
     PaniGramDialogAdapter(Context context, OnDialogClickListener listener) {
         this.context = context;
@@ -57,6 +59,9 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
         String needle = currentQuery.trim().toLowerCase(java.util.Locale.ROOT);
         for (PaniGramModels.Chat chat : allItems) {
             if (chat == null) continue;
+            boolean isGroup = "group".equalsIgnoreCase(chat.type);
+            if (selectedFolder == 1 && isGroup) continue;
+            if (selectedFolder == 2 && !isGroup) continue;
             String title = getTitle(chat);
             String preview = chat.lastMessage == null ? "" : chat.lastMessage;
             boolean matchesMember = false;
@@ -79,6 +84,12 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             }
         }
         notifyDataSetChanged();
+    }
+
+    void setFolder(int folder) {
+        if (folder < 0 || folder > 2 || selectedFolder == folder) return;
+        selectedFolder = folder;
+        filter(currentQuery);
     }
 
     PaniGramModels.Chat getItem(int position) {
