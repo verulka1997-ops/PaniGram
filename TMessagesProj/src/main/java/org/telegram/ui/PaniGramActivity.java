@@ -146,7 +146,7 @@ public class PaniGramActivity extends Activity {
                 token=result.getString("token");
                 JSONObject account=result.getJSONObject("user");
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("token",token).putString("public_id",account.optString("id","")).apply();
-                showProfile(account);
+                showChats();
             } catch(Exception e) { message.setText("Не удалось прочитать ответ сервера."); }
         }, error -> message.setText(error));
     }
@@ -172,27 +172,78 @@ public class PaniGramActivity extends Activity {
     }
     private void verifySession() {
         request("GET","/v1/me",null,token,data -> {
-            try { showProfile(data.getJSONObject("user")); } catch(Exception e){logoutLocal();}
+            try { JSONObject user=data.getJSONObject("user"); getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("public_id",user.optString("id","")).apply(); showChats(); } catch(Exception e){logoutLocal();}
         }, error -> logoutLocal());
     }
     private void showProfile(JSONObject user) {
-        base("Аккаунт успешно подключён");
-        TextView id=text("ТВОЙ PANIGRAM ID",12,Color.rgb(143,153,174),true); id.setGravity(Gravity.CENTER);
-        panel.addView(id);
-        TextView number=text(user.optString("id","—"),27,Color.WHITE,true); number.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2); np.topMargin=12; np.bottomMargin=8; panel.addView(number,np);
-        TextView name=text("@"+user.optString("username",""),16,Color.rgb(174,190,218),false); name.setGravity(Gravity.CENTER); panel.addView(name);
-        TextView ready=text("Регистрация и вход работают. Чаты появятся в следующих обновлениях.",14,Color.rgb(160,168,184),false);
-        ready.setGravity(Gravity.CENTER); LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=24;panel.addView(ready,rp);
-        button("Мои чаты", () -> showChats());
+        baseMain("Профиль");
+        addPanelText(user.optString("displayName", user.optString("username","PaniGram")),22,Color.WHITE);
+        addPanelText("Мой PaniGram ID: "+user.optString("id","—"),14,Color.rgb(160,168,184));
+        addPanelText("@"+user.optString("username",""),14,Color.rgb(190,199,216));
         button("Баланс PaniStars", () -> showWallet());
         button("Магазин подарков", () -> showGiftCatalog());
         button("Моя коллекция", () -> showInventory());
         button("Выйти из аккаунта", () -> {
             request("POST","/v1/auth/logout",new JSONObject(),token,data -> logoutLocal(),error -> logoutLocal());
-        }).setBackground(bg(Color.rgb(65,72,89),14));
+        }).setBackground(bg(Color.rgb(65,72,89),dp(14)));
     }
 
+    private void baseMain(String title) {
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.rgb(13,17,24));
+        root.setPadding(dp(12),dp(8),dp(12),dp(8));
+        setContentView(root);
+
+        LinearLayout toolbar = new LinearLayout(this);
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        toolbar.setPadding(dp(8),dp(10),dp(8),dp(12));
+        TextView logo = text("P",20,Color.WHITE,true);
+        logo.setGravity(Gravity.CENTER);
+        logo.setBackground(bg(Color.rgb(42,139,235),dp(12)));
+        toolbar.addView(logo,new LinearLayout.LayoutParams(dp(40),dp(40)));
+        TextView heading = text(title,22,Color.WHITE,true);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0,-2,1);
+        hp.leftMargin=dp(12);
+        toolbar.addView(heading,hp);
+        TextView newChat = text("+",30,Color.WHITE,false);
+        newChat.setGravity(Gravity.CENTER);
+        toolbar.addView(newChat,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        newChat.setOnClickListener(v -> promptDirectChat());
+        root.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(8),dp(8),dp(8),dp(16));
+        scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(0,dp(8),0,dp(4));
+        TextView chats = text("Чаты",14,Color.WHITE,true);
+        chats.setGravity(Gravity.CENTER);
+        TextView contacts = text("Контакты",14,Color.rgb(155,166,184),false);
+        contacts.setGravity(Gravity.CENTER);
+        TextView profileTab = text("Профиль",14,Color.rgb(155,166,184),false);
+        profileTab.setGravity(Gravity.CENTER);
+        nav.addView(chats,new LinearLayout.LayoutParams(0,dp(48),1));
+        nav.addView(contacts,new LinearLayout.LayoutParams(0,dp(48),1));
+        nav.addView(profileTab,new LinearLayout.LayoutParams(0,dp(48),1));
+        chats.setOnClickListener(v -> showChats());
+        contacts.setOnClickListener(v -> promptDirectChat());
+        profileTab.setOnClickListener(v -> {
+            JSONObject user = new JSONObject();
+            try {
+                user.put("id",userPublicId());
+                user.put("username",getSharedPreferences(PREFS,MODE_PRIVATE).getString("username",""));
+            } catch(Exception ignored) {}
+            showProfile(user);
+        });
+        root.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+    }
 
     private void showChats() {
         base("Твои переписки");
