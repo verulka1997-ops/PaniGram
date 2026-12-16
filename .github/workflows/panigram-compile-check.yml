@@ -42,7 +42,7 @@ jobs:
       - name: Fetch Gradle submodules only
         run: |
           git submodule update --init --depth 1 -- TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath
-          test -f TMessagesProj_Modules/media/build-logic-settings/settings.gradle
+          test -f TMessagesProj_Modules/media/build-logic-settings/settings.gradle.kts
           test -f TMessagesProj_Modules/jlatexmath/jlatexmath/build.gradle
 
       - name: Set up Java
