@@ -44,6 +44,7 @@ public final class PaniGramChatActivity extends Activity {
     private TextView emptyView;
     private EditText composer;
     private Button sendButton;
+    private Button attachButton;
     private TextView statusView;
     private static final String STATE_DRAFT = "panigram_chat_draft";
     private static final int REQUEST_ATTACHMENT = 7412;
@@ -163,7 +164,7 @@ public final class PaniGramChatActivity extends Activity {
         }});
         composerRow.addView(composer, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button attachButton = new Button(this);
+        attachButton = new Button(this);
         attachButton.setText("＋");
         attachButton.setTextSize(21);
         attachButton.setAllCaps(false);
@@ -246,6 +247,7 @@ public final class PaniGramChatActivity extends Activity {
     }
 
     private void chooseAttachment() {
+        if (sending) return;
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
@@ -337,8 +339,10 @@ public final class PaniGramChatActivity extends Activity {
 
     private void setSendingBusy(boolean busy) {
         sendButton.setEnabled(!busy);
+        if (attachButton != null) attachButton.setEnabled(!busy);
         composer.setEnabled(!busy);
         sendButton.setAlpha(busy ? 0.6f : 1f);
+        if (attachButton != null) attachButton.setAlpha(busy ? 0.6f : 1f);
     }
 
     private int color(int key, int fallback) {
