@@ -219,7 +219,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
     private void loadMessages(boolean incremental) {
         if (loading || sending || chatId == null || getParentActivity() == null) return;
         loading = true;
-        statusView.setText("Обновляем сообщения…");
+        if (!incremental) statusView.setText("Загружаем сообщения…");
         long cursor = incremental ? lastServerId : 0L;
         PaniGramRepository.getInstance().loadMessages(getParentActivity(), chatId, cursor,
                 new PaniGramRepository.Result<List<PaniGramModels.Message>>() {
@@ -312,7 +312,10 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                         : (message == null ? "Не удалось загрузить файл" : message);
                 statusView.setText(detail);
                 Toast.makeText(getParentActivity(), detail, Toast.LENGTH_LONG).show();
-                if (statusCode == 401) finishFragment();
+                if (statusCode == 401) {
+                    clearExpiredSession();
+                    finishFragment();
+                }
             }
         });
     }
