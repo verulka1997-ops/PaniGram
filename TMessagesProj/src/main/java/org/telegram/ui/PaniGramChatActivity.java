@@ -151,6 +151,9 @@ public final class PaniGramChatActivity extends Activity {
         composerRow.setBackgroundColor(color(Theme.key_windowBackgroundWhite, background));
         composer = new EditText(this);
         composer.setSingleLine(false);
+        composer.setFilters(new android.text.InputFilter[]{
+                new android.text.InputFilter.LengthFilter(4000)
+        });
         composer.setMinLines(1);
         composer.setMaxLines(4);
         composer.setTextSize(15);
