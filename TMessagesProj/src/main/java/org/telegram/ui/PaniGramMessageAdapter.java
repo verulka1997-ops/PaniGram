@@ -1,14 +1,18 @@
 package org.telegram.ui;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.text.format.DateFormat;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramModels;
@@ -17,6 +21,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.RecyclerListView;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 /** PaniGram message rows backed only by independent PaniGram message models. */
@@ -113,12 +118,34 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                         : text + "\nФайл: " + message.attachmentName;
             }
             body.setText(text.isEmpty() ? "Вложение" : text);
-            meta.setText(outgoing ? "Вы" : "");
+            String time = message.createdAt > 0
+                    ? DateFormat.getTimeFormat(context).format(new Date(message.createdAt * 1000L))
+                    : "";
+            meta.setText(outgoing ? time + "  ✓" : time);
             GradientDrawable background = new GradientDrawable();
             background.setColor(color(outgoing ? Theme.key_chat_outBubble : Theme.key_chat_inBubble,
                     outgoing ? 0xFF40315B : 0xFF292833));
-            background.setCornerRadius(dp(16));
+            float radius = dp(16);
+            float smallRadius = dp(5);
+            if (outgoing) {
+                background.setCornerRadii(new float[]{radius, radius, radius, radius,
+                        radius, radius, smallRadius, smallRadius});
+            } else {
+                background.setCornerRadii(new float[]{radius, radius, radius, radius,
+                        smallRadius, smallRadius, radius, radius});
+            }
             bubble.setBackground(background);
+            bubble.setOnLongClickListener(v -> {
+                String copied = body.getText().toString();
+                if (!copied.isEmpty()) {
+                    ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText("PaniGram message", copied));
+                        Toast.makeText(context, "Сообщение скопировано", Toast.LENGTH_SHORT).show();
+                    }
+                }
+                return true;
+            });
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     outgoing ? Gravity.RIGHT : Gravity.LEFT);
