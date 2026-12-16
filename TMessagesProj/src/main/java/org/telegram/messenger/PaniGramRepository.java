@@ -265,8 +265,8 @@ public final class PaniGramRepository {
                             Result<JSONObject> callback) {
         String token = requireToken(context, callback);
         if (token == null) return;
-        if (!validId(chatId) || body == null || body.trim().isEmpty()) {
-            callback.onError(0, "Сообщение или идентификатор чата некорректны");
+        if (!validId(chatId) || body == null || body.trim().isEmpty() || body.trim().length() > 4000) {
+            callback.onError(0, "Сообщение должно содержать от 1 до 4000 символов");
             return;
         }
         api.sendMessage(token, chatId, body, mapped(callback, response -> response));
