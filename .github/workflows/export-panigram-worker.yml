@@ -64,7 +64,9 @@ jobs:
           parts = list(message.iter_parts()) if message.is_multipart() else [message]
           written = []
 
-          def write_zip(payload):
+          def write_zip(payload, depth=0):
+              if depth > 5:
+                  raise SystemExit("Worker archive nesting is unexpectedly deep")
               with ZipFile(BytesIO(payload)) as archive:
                   for item in archive.infolist():
                       if item.is_dir():
@@ -72,9 +74,13 @@ jobs:
                       relative = PurePosixPath(item.filename)
                       if relative.is_absolute() or ".." in relative.parts:
                           raise SystemExit(f"Unsafe path in Worker archive: {item.filename}")
+                      data = archive.read(item)
+                      if is_zipfile(BytesIO(data)):
+                          write_zip(data, depth + 1)
+                          continue
                       target = root.joinpath(*relative.parts)
                       target.parent.mkdir(parents=True, exist_ok=True)
-                      target.write_bytes(archive.read(item))
+                      target.write_bytes(data)
                       written.append(str(target.relative_to(root)))
 
           for index, part in enumerate(parts):
