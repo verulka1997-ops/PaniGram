@@ -158,10 +158,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
 
     private void openChat(PaniGramModels.Chat chat, String title) {
         if (chat == null || chat.publicId == null || !chat.publicId.matches("[A-Za-z0-9_-]{1,80}")) return;
-        Intent intent = new Intent(getParentActivity(), PaniGramChatActivity.class);
-        intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_ID, chat.publicId);
-        intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_TITLE, title);
-        startActivity(intent);
+        presentFragment(new PaniGramChatFragment(chat.publicId, title));
     }
 
     private void updateEmpty() {
