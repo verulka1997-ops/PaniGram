@@ -14,6 +14,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -41,6 +42,9 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
     private TextView emptyView;
     private TextView statusView;
     private EditText searchView;
+    private LinearLayout folderTabs;
+    private final TextView[] folderTabLabels = new TextView[3];
+    private int selectedFolder;
     private boolean loading;
     private boolean authRequested;
     private boolean screenResumed;
@@ -120,6 +124,20 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         searchParams.setMargins(dp(12), dp(4), dp(12), dp(8));
         root.addView(searchView, searchParams);
 
+        HorizontalScrollView folderScroll = new HorizontalScrollView(context);
+        folderScroll.setHorizontalScrollBarEnabled(false);
+        folderScroll.setFillViewport(false);
+        folderTabs = new LinearLayout(context);
+        folderTabs.setOrientation(LinearLayout.HORIZONTAL);
+        folderTabs.setPadding(dp(8), 0, dp(8), dp(6));
+        folderScroll.addView(folderTabs, new HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addFolderTab(context, 0, "Все чаты");
+        addFolderTab(context, 1, "Личные");
+        addFolderTab(context, 2, "Группы");
+        root.addView(folderScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+
         FrameLayout listContainer = new FrameLayout(context);
         listView = new RecyclerListView(context);
         listView.setLayoutManager(new LinearLayoutManager(context));
@@ -153,6 +171,47 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         buildDrawer(context);
         showEmpty("Загружаем чаты…");
         return screenRoot;
+    }
+
+    private void addFolderTab(Context context, int folder, String title) {
+        TextView tab = new TextView(context);
+        folderTabLabels[folder] = tab;
+        tab.setText(title);
+        tab.setTextSize(14);
+        tab.setGravity(Gravity.CENTER);
+        tab.setSingleLine(true);
+        tab.setPadding(dp(16), 0, dp(16), 0);
+        tab.setBackgroundResource(android.R.drawable.list_selector_background);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        params.setMargins(dp(4), 0, dp(4), 0);
+        folderTabs.addView(tab, params);
+        tab.setOnClickListener(v -> {
+            selectedFolder = folder;
+            if (adapter != null) adapter.setFolder(folder);
+            updateFolderTabStyles();
+            updateEmpty();
+        });
+        updateFolderTabStyles();
+    }
+
+    private void updateFolderTabStyles() {
+        for (int i = 0; i < folderTabLabels.length; i++) {
+            TextView tab = folderTabLabels[i];
+            if (tab == null) continue;
+            boolean selected = i == selectedFolder;
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(selected
+                    ? color(Theme.key_chats_actionBackground, 0xff3f8fe8)
+                    : color(Theme.key_windowBackgroundWhite, 0xff25252d));
+            background.setCornerRadius(dp(18));
+            tab.setBackground(background);
+            tab.setTextColor(selected ? Color.WHITE
+                    : color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
+            tab.setTypeface(android.graphics.Typeface.create(
+                    "sans-serif-medium", selected ? android.graphics.Typeface.BOLD
+                            : android.graphics.Typeface.NORMAL));
+        }
     }
 
     private void buildDrawer(Context context) {
