@@ -53,7 +53,7 @@ jobs:
               raise SystemExit("Cloudflare response did not include Content-Type")
           raw = (root / "response-body.bin").read_bytes()
           message = BytesParser(policy=policy.default).parsebytes(
-              f"MIME-Version: 1.0\\r\\nContent-Type: {content_type}\\r\\n\\r\\n".encode() + raw
+              f"MIME-Version: 1.0{chr(13)}{chr(10)}Content-Type: {content_type}{chr(13)}{chr(10)}{chr(13)}{chr(10)}".encode() + raw
           )
           parts = list(message.iter_parts()) if message.is_multipart() else [message]
           written = []
