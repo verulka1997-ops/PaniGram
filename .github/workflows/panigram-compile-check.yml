@@ -15,10 +15,6 @@ on:
       - 'TMessagesProj/src/main/AndroidManifest.xml'
       - '.github/workflows/panigram-compile-check.yml'
 
-concurrency:
-  group: panigram-compile-${{ github.ref }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
