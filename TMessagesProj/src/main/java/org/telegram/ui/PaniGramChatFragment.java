@@ -60,6 +60,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
     private PaniGramMessageAdapter messagesAdapter;
     private TextView emptyView;
     private TextView statusView;
+    private TextView downButton;
     private EditText composer;
     private Button sendButton;
     private Button attachButton;
@@ -135,6 +136,33 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         emptyView.setText("Загружаем сообщения…");
         messagesContainer.addView(emptyView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        downButton = new TextView(context);
+        downButton.setText("↓");
+        downButton.setTextSize(25);
+        downButton.setTextColor(Color.WHITE);
+        downButton.setGravity(Gravity.CENTER);
+        downButton.setContentDescription("Перейти к последнему сообщению");
+        downButton.setBackground(roundBackground(0,
+                color(Theme.key_chat_outBubble, 0xff7655c8), dp(28)));
+        downButton.setElevation(dp(5));
+        downButton.setVisibility(View.GONE);
+        FrameLayout.LayoutParams downParams = new FrameLayout.LayoutParams(
+                dp(48), dp(48), Gravity.RIGHT | Gravity.BOTTOM);
+        downParams.rightMargin = dp(16);
+        downParams.bottomMargin = dp(16);
+        messagesContainer.addView(downButton, downParams);
+        downButton.setOnClickListener(v -> scrollToBottom());
+        messagesList.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                if (downButton != null) {
+                    downButton.setVisibility(messagesList.canScrollVertically(1)
+                            ? View.VISIBLE : View.GONE);
+                }
+            }
+        });
+
         root.addView(messagesContainer, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
