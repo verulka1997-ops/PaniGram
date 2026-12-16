@@ -41,6 +41,7 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 
 - Added `PaniGramHomeActivity`: loads the authenticated user's PaniGram chat list, displays direct/group conversations, supports creating a direct chat by username, creating a group from usernames, manual refresh, and server logout.
 - Added `PaniGramChatActivity`: loads messages from the PaniGram API, sends text messages, and requests incremental updates using the last server message ID.
+- Added `PaniGramProfileActivity`: displays the authenticated PaniGram profile and allows copying the public PaniGram ID. The profile screen is read-only at this stage.
 - Both screens use the upstream Telegram `ActionBar` and theme color primitives while keeping PaniGram IDs/models separate from `TLRPC`, `MessagesController`, and MTProto.
 - Registered both activities as non-exported.
 - Returning from a conversation refreshes the chat list.
