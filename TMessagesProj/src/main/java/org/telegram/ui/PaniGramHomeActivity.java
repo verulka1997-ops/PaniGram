@@ -4,8 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,10 +11,12 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import org.telegram.ui.Components.RecyclerListView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -36,8 +36,9 @@ import java.util.List;
 public final class PaniGramHomeActivity extends Activity {
     private static final int REQUEST_AUTH = 4101;
 
-    private LinearLayout chatList;
-    private ScrollView chatScroll;
+    private RecyclerListView chatRecycler;
+    private PaniGramDialogAdapter chatAdapter;
+    private TextView emptyView;
     private TextView statusView;
     private Button refreshButton;
     private boolean loading;
@@ -152,14 +153,24 @@ public final class PaniGramHomeActivity extends Activity {
         refreshParams.setMargins(dp(14), dp(2), dp(14), dp(8));
         root.addView(refreshButton, refreshParams);
 
-        chatScroll = new ScrollView(this);
-        chatScroll.setFillViewport(true);
-        chatList = new LinearLayout(this);
-        chatList.setOrientation(LinearLayout.VERTICAL);
-        chatList.setPadding(dp(8), dp(4), dp(8), dp(16));
-        chatScroll.addView(chatList, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(chatScroll, new LinearLayout.LayoutParams(
+        FrameLayout listContainer = new FrameLayout(this);
+        chatRecycler = new RecyclerListView(this);
+        chatRecycler.setLayoutManager(new LinearLayoutManager(this));
+        chatRecycler.setVerticalScrollBarEnabled(false);
+        chatAdapter = new PaniGramDialogAdapter(this, (chat, title) ->
+                openConversation(chat.publicId, title));
+        chatRecycler.setAdapter(chatAdapter);
+        listContainer.addView(chatRecycler, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        emptyView = new TextView(this);
+        emptyView.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        emptyView.setTextSize(15);
+        emptyView.setGravity(Gravity.CENTER);
+        emptyView.setPadding(dp(28), dp(44), dp(28), dp(44));
+        listContainer.addView(emptyView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(listContainer, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
         showEmpty("Загружаем чаты…");
@@ -193,74 +204,14 @@ public final class PaniGramHomeActivity extends Activity {
     }
 
     private void renderChats(List<PaniGramModels.Chat> chats) {
-        final int previousScrollY = chatScroll == null ? 0 : chatScroll.getScrollY();
-        chatList.removeAllViews();
         statusView.setText(chats.size() + (chats.size() == 1 ? " чат" : " чатов"));
+        chatAdapter.setItems(chats);
         if (chats.isEmpty()) {
             showEmpty("Пока нет чатов. Нажми «Новый чат», чтобы начать общение.");
-            return;
+        } else {
+            emptyView.setVisibility(View.GONE);
+            chatRecycler.setVisibility(View.VISIBLE);
         }
-        for (PaniGramModels.Chat chat : chats) {
-            chatList.addView(createChatRow(chat));
-        }
-        // Periodic refresh rebuilds rows from the server. Keep the user's
-        // current reading position instead of jumping to the top every 15s.
-        chatScroll.post(() -> chatScroll.scrollTo(0, previousScrollY));
-    }
-
-    private View createChatRow(PaniGramModels.Chat chat) {
-        int primary = color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE);
-        int secondary = color(Theme.key_windowBackgroundWhiteGrayText2, Color.LTGRAY);
-        int divider = color(Theme.key_divider, 0x33222222);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(14), dp(13), dp(14), dp(12));
-        row.setBackground(selectableBackground());
-        String title = chat.title;
-        if (title == null || title.isEmpty()) {
-            if (!chat.members.isEmpty()) {
-                for (PaniGramModels.Member member : chat.members) {
-                    String ownUsername = org.telegram.messenger.PaniGramSession.username(this);
-                    if (ownUsername == null || !member.username.equalsIgnoreCase(ownUsername)) {
-                        title = member.displayName == null ? member.username : member.displayName;
-                        break;
-                    }
-                }
-            }
-        }
-        if (title == null || title.isEmpty()) title = "Чат PaniGram";
-        TextView name = new TextView(this);
-        name.setText(title);
-        name.setTextColor(primary);
-        name.setTextSize(16);
-        name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        row.addView(name);
-
-        TextView preview = new TextView(this);
-        String last = chat.lastMessage == null || chat.lastMessage.isEmpty()
-                ? (chat.type.equals("group") ? "Группа" : "Начните переписку") : chat.lastMessage;
-        preview.setText(last);
-        preview.setTextColor(secondary);
-        preview.setTextSize(14);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        previewParams.topMargin = dp(5);
-        row.addView(preview, previewParams);
-
-        View line = new View(this);
-        line.setBackgroundColor(divider);
-        LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-        lineParams.topMargin = dp(10);
-        row.addView(line, lineParams);
-        final String chatTitle = title;
-        row.setOnClickListener(v -> {
-            Intent intent = new Intent(this, PaniGramChatActivity.class);
-            intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_ID, chat.publicId);
-            intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_TITLE, chatTitle);
-            startActivity(intent);
-        });
-        return row;
     }
 
     private void showDirectChatDialog() {
@@ -388,15 +339,11 @@ public final class PaniGramHomeActivity extends Activity {
     }
 
     private void showEmpty(String message) {
-        chatList.removeAllViews();
-        TextView empty = new TextView(this);
-        empty.setText(message);
-        empty.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
-        empty.setTextSize(15);
-        empty.setGravity(Gravity.CENTER);
-        empty.setPadding(dp(28), dp(44), dp(28), dp(44));
-        chatList.addView(empty, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (emptyView != null) {
+            emptyView.setText(message);
+            emptyView.setVisibility(View.VISIBLE);
+        }
+        if (chatRecycler != null) chatRecycler.setVisibility(View.GONE);
     }
 
     private EditText dialogInput(String hint) {
