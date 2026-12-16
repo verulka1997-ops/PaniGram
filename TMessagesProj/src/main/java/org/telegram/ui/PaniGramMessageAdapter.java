@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.HashSet;
+import java.util.Comparator;
 
 /** PaniGram message rows backed only by independent PaniGram message models. */
 final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
@@ -37,6 +38,15 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
         setHasStableIds(true);
     }
 
+    private final Comparator<PaniGramModels.Message> chronologicalOrder =
+            (left, right) -> {
+                int byTime = Long.compare(left.createdAt, right.createdAt);
+                if (byTime != 0) return byTime;
+                int byServerId = Long.compare(left.serverId, right.serverId);
+                if (byServerId != 0) return byServerId;
+                return messageKey(left).compareTo(messageKey(right));
+            };
+
     void replace(List<PaniGramModels.Message> messages) {
         items.clear();
         if (messages != null) {
@@ -45,19 +55,40 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                 if (message != null && seen.add(messageKey(message))) items.add(message);
             }
         }
+        items.sort(chronologicalOrder);
         notifyDataSetChanged();
     }
 
+    /**
+     * Merge newly polled messages without duplicating records or trusting the
+     * server's response order. The common case (new messages are newer) uses
+     * an insertion notification so the visible scroll position is preserved.
+     */
     void append(List<PaniGramModels.Message> messages) {
         if (messages == null || messages.isEmpty()) return;
         HashSet<String> seen = new HashSet<>();
         for (PaniGramModels.Message item : items) seen.add(messageKey(item));
-        int start = items.size();
+
+        int oldSize = items.size();
+        long oldLastTime = oldSize == 0 ? Long.MIN_VALUE : items.get(oldSize - 1).createdAt;
+        boolean appendAtEnd = true;
+        ArrayList<PaniGramModels.Message> added = new ArrayList<>();
         for (PaniGramModels.Message message : messages) {
-            if (message != null && seen.add(messageKey(message))) items.add(message);
+            if (message == null || !seen.add(messageKey(message))) continue;
+            added.add(message);
+            if (message.createdAt < oldLastTime) appendAtEnd = false;
         }
-        int inserted = items.size() - start;
-        if (inserted > 0) notifyItemRangeInserted(start, inserted);
+        if (added.isEmpty()) return;
+
+        if (appendAtEnd) {
+            added.sort(chronologicalOrder);
+            items.addAll(added);
+            notifyItemRangeInserted(oldSize, added.size());
+        } else {
+            items.addAll(added);
+            items.sort(chronologicalOrder);
+            notifyDataSetChanged();
+        }
     }
 
     private String messageKey(PaniGramModels.Message message) {
