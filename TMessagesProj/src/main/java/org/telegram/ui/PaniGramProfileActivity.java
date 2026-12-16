@@ -10,6 +10,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.EditText;
+import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -23,6 +25,8 @@ import org.telegram.ui.ActionBar.Theme;
 public final class PaniGramProfileActivity extends Activity {
     private LinearLayout content;
     private TextView status;
+    private EditText bioInput;
+    private Button saveButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -99,8 +103,64 @@ public final class PaniGramProfileActivity extends Activity {
 
         addDivider();
         addField("PaniGram ID", emptyFallback(profile.publicId, "не указан"), true);
-        addField("О себе", emptyFallback(profile.bio, "Пока ничего не указано"), false);
+
+        TextView bioLabel = new TextView(this);
+        bioLabel.setText("О себе");
+        bioLabel.setTextSize(12);
+        bioLabel.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        LinearLayout.LayoutParams bioLabelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bioLabelParams.topMargin = dp(13);
+        content.addView(bioLabel, bioLabelParams);
+
+        bioInput = new EditText(this);
+        bioInput.setText(profile.bio == null ? "" : profile.bio);
+        bioInput.setHint("Расскажи немного о себе");
+        bioInput.setTextSize(15);
+        bioInput.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
+        bioInput.setHintTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        bioInput.setMinLines(2);
+        bioInput.setMaxLines(4);
+        bioInput.setGravity(Gravity.TOP | Gravity.START);
+        bioInput.setFilters(new android.text.InputFilter[]{
+                new android.text.InputFilter.LengthFilter(160)});
+        content.addView(bioInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        saveButton = new Button(this);
+        saveButton.setText("Сохранить описание");
+        saveButton.setAllCaps(false);
+        saveButton.setOnClickListener(v -> saveBio());
+        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        saveParams.topMargin = dp(8);
+        content.addView(saveButton, saveParams);
+
         addField("Аватар", emptyFallback(profile.avatarUrl, "Не установлен"), false);
+    }
+
+    private void saveBio() {
+        if (bioInput == null || saveButton == null) return;
+        String bio = bioInput.getText().toString().trim();
+        saveButton.setEnabled(false);
+        PaniGramRepository.getInstance().updateProfile(getApplicationContext(), bio,
+                new PaniGramRepository.Result<Boolean>() {
+            @Override public void onSuccess(Boolean saved) {
+                saveButton.setEnabled(true);
+                if (Boolean.TRUE.equals(saved)) {
+                    status.setText("Описание профиля сохранено");
+                    Toast.makeText(PaniGramProfileActivity.this,
+                            "Профиль обновлён", Toast.LENGTH_SHORT).show();
+                } else {
+                    status.setText("Сервер не подтвердил сохранение");
+                }
+            }
+            @Override public void onError(int code, String message) {
+                saveButton.setEnabled(true);
+                status.setText("Не удалось сохранить профиль");
+                Toast.makeText(PaniGramProfileActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void addField(String label, String value, boolean copyable) {
