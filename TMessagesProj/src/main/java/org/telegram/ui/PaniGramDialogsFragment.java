@@ -175,8 +175,8 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         String username = PaniGramSession.username(context);
         String publicId = PaniGramSession.publicId(context);
         TextView header = new TextView(context);
-        header.setText("PaniGram\\n" + (username == null ? "" : "@" + username)
-                + (publicId == null ? "" : "\\nID: " + publicId));
+        header.setText("PaniGram\n" + (username == null ? "" : "@" + username)
+                + (publicId == null ? "" : "\nID: " + publicId));
         header.setTextColor(Color.WHITE);
         header.setTextSize(20);
         header.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
