@@ -130,10 +130,11 @@ public final class PaniGramModels {
             JSONObject profile = response.optJSONObject("profile");
             if (user == null) user = new JSONObject();
             if (profile == null) profile = new JSONObject();
-            publicId = user.optString("public_id", "");
+            publicId = user.optString("id", user.optString("public_id", ""));
             username = user.optString("username", "");
-            displayName = user.optString("display_name", username);
+            displayName = user.optString("displayName", user.optString("display_name", username));
             avatarUrl = nullable(profile, "avatarUrl");
+            if (avatarUrl == null) avatarUrl = nullable(user, "avatarUrl");
             bio = profile.optString("bio", "");
         }
 
