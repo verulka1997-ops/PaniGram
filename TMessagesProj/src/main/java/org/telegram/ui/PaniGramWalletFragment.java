@@ -36,6 +36,11 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle("PaniStars и подарки");
         actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override public void onItemClick(int id) {
+                if (id == -1) finishFragment();
+            }
+        });
         root.addView(actionBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
 
