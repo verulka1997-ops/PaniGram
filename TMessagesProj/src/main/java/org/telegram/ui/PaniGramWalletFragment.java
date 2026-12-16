@@ -15,6 +15,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramRepository;
+import org.telegram.messenger.PaniGramSession;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
@@ -109,7 +110,10 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                 errors[index] = true;
                 status.setText("Часть данных недоступна: " + (message == null ? "ошибка сервера" : message));
                 renderWhenReady(done, result, errors);
-                if (code == 401) finishFragment();
+                if (code == 401) {
+                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                    finishFragment();
+                }
             }
         };
     }
@@ -235,6 +239,10 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 loading = false;
                 status.setText(message == null ? "Не удалось передать подарок" : message);
+                if (code == 401) {
+                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                    finishFragment();
+                }
             }
         });
     }
@@ -255,6 +263,10 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 loading = false;
                 status.setText(message == null ? "Не удалось улучшить подарок" : message);
+                if (code == 401) {
+                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                    finishFragment();
+                }
             }
         });
     }
@@ -275,6 +287,10 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 loading = false;
                 status.setText(message == null ? "Не удалось купить подарок" : message);
+                if (code == 401) {
+                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                    finishFragment();
+                }
             }
         });
     }
