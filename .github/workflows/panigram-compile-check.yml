@@ -15,6 +15,12 @@ on:
       - 'TMessagesProj/src/main/AndroidManifest.xml'
       - '.github/workflows/panigram-compile-check.yml'
 
+# Keep only the newest source revision in the compile queue. Earlier commits
+# are superseded by the latest push and otherwise waste Android runner time.
+concurrency:
+  group: panigram-compile-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
