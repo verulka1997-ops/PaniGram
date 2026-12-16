@@ -10,6 +10,20 @@ import static org.junit.Assert.*;
 public class PaniGramModelsTest {
 
     @Test
+    public void acceptsOnlyWellFormedAttachmentMimeTypes() {
+        assertEquals("application/pdf",
+                PaniGramApiClient.sanitizeAttachmentMimeType("application/pdf"));
+        assertEquals("image/png",
+                PaniGramApiClient.sanitizeAttachmentMimeType("image/png"));
+        assertEquals("application/octet-stream",
+                PaniGramApiClient.sanitizeAttachmentMimeType(null));
+        assertEquals("application/octet-stream",
+                PaniGramApiClient.sanitizeAttachmentMimeType("text/plain\\r\\nX-Injected: yes"));
+        assertEquals("application/octet-stream",
+                PaniGramApiClient.sanitizeAttachmentMimeType("invalid"));
+    }
+
+    @Test
     public void sanitizesAttachmentFileNamesForMultipartHeaders() {
         assertEquals("report.pdf",
                 PaniGramApiClient.sanitizeAttachmentFileName("report.pdf"));
