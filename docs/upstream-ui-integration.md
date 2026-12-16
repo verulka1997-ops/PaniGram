@@ -1,0 +1,30 @@
+# PaniGram upstream Telegram UI integration
+
+## Current state
+
+The application is based on the upstream Telegram Android source, but the independent PaniGram account flow is not yet a full port of Telegram's screen/navigation stack.
+
+- The enabled launcher alias `org.telegram.messenger.DefaultIcon` targets `org.telegram.ui.PaniGramHomeActivity`.
+- `PaniGramHomeActivity`, `PaniGramChatActivity`, `PaniGramProfileActivity`, and `PaniGramWalletActivity` are Android `Activity` implementations. They reuse selected Telegram UI primitives (ActionBar, RecyclerListView, theme colors, cells), but they are not Telegram `BaseFragment` screens.
+- The upstream `LaunchActivity` remains declared exported and retains Telegram-specific intent filters and account/MTProto startup behavior. It must not be used as the PaniGram account/data bootstrap.
+- `PaniGramRepository` and `PaniGramApiClient` form a separate HTTP/data boundary. They do not create TLRPC models or write Telegram account state.
+
+## Required architecture for the full native UI
+
+1. Keep PaniGram authentication and bearer-session validation independent of Telegram `UserConfig`, MTProto, and Telegram account activation.
+2. Port PaniGram dialogs, chat, profile, and settings screens into Telegram's `BaseFragment` navigation model so the upstream ActionBar, transitions, fragment stack, menus, and layout behavior are used naturally.
+3. Build PaniGram-specific adapters/models over `PaniGramRepository`. Do not pass PaniGram IDs or messages into Telegram `MessagesController`, `MessagesStorage`, `ConnectionsManager`, or TLRPC APIs.
+4. Replace Telegram-specific entry/deep-link routes with explicit PaniGram routes where supported. Do not silently open Telegram account screens for a PaniGram session.
+5. Keep notifications and background services tied to PaniGram sessions and APIs; audit upstream services before enabling them.
+6. Verify all flows on-device: cold launch, login, dialogs, open chat, back stack, rotation, process recreation, notification tap, and logout.
+
+## Current gaps
+
+- Main dialog and conversation screens are custom Activity layouts, not the original Telegram fragment screens.
+- The upstream Telegram launcher/deep-link activity still exists and needs an explicit route audit.
+- File attachment upload is called by Android but is not implemented by the deployed Worker.
+- Profile editing currently saves only biography; avatar upload/preview and other account settings are not complete.
+
+## Acceptance criteria
+
+Do not call the integration complete until the PaniGram account can navigate the native Telegram-style screen stack end-to-end while every account, dialog, message, profile, and notification request uses the independent PaniGram backend. A successful APK build alone is not evidence that these requirements are met.
