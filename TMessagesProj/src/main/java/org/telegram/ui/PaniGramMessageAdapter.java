@@ -226,7 +226,16 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                 background.setCornerRadii(new float[]{radius, radius, topRight, topRight,
                         bottomRight, bottomRight, radius, radius});
             }
-            bubble.setBackground(background);
+            boolean plainIncoming = !outgoing && context.getSharedPreferences(
+                    "panigram_ui", Context.MODE_PRIVATE)
+                    .getBoolean("plain_incoming_messages", false);
+            if (plainIncoming) {
+                bubble.setBackgroundColor(Color.TRANSPARENT);
+                bubble.setPadding(dp(4), dp(2), dp(4), dp(2));
+            } else {
+                bubble.setBackground(background);
+                bubble.setPadding(dp(12), dp(8), dp(12), dp(7));
+            }
             bubble.setOnLongClickListener(v -> {
                 String copied = body.getText().toString();
                 if (!copied.isEmpty()) {
@@ -241,7 +250,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     outgoing ? Gravity.RIGHT : Gravity.LEFT);
-            params.leftMargin = dp(outgoing ? 48 : 4);
+            params.leftMargin = dp(outgoing ? 48 : (plainIncoming ? 8 : 4));
             params.rightMargin = dp(outgoing ? 4 : 48);
             params.topMargin = dp(2);
             params.bottomMargin = dp(3);
