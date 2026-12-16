@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramModels;
 import org.telegram.messenger.PaniGramRepository;
+import org.telegram.messenger.PaniGramSession;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
@@ -249,7 +250,10 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 loading = false;
                 statusView.setText(statusCode == 401
                         ? "Сессия PaniGram завершилась" : "Не удалось загрузить сообщения");
-                if (statusCode == 401) finishFragment();
+                if (statusCode == 401) {
+                    clearExpiredSession();
+                    finishFragment();
+                }
             }
         });
     }
@@ -343,10 +347,17 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 statusView.setText(detail);
                 if (statusCode == 401) {
                     Toast.makeText(getParentActivity(), "Сессия PaniGram завершилась", Toast.LENGTH_LONG).show();
+                    clearExpiredSession();
                     finishFragment();
                 }
             }
         });
+    }
+
+    private void clearExpiredSession() {
+        if (getParentActivity() != null) {
+            PaniGramSession.clear(getParentActivity().getApplicationContext());
+        }
     }
 
     private void scrollToBottom() {
