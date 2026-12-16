@@ -23,7 +23,7 @@ public class PaniGramModelsTest {
     public void usesFallbackForEmptyOrPathLikeAttachmentNames() {
         assertEquals("attachment", PaniGramApiClient.sanitizeAttachmentFileName(null));
         assertEquals("attachment", PaniGramApiClient.sanitizeAttachmentFileName("   "));
-        assertEquals("..", PaniGramApiClient.sanitizeAttachmentFileName("..").replaceAll(".", "x"));
+        assertEquals("attachment", PaniGramApiClient.sanitizeAttachmentFileName(".."));
     }
 
     @Test
