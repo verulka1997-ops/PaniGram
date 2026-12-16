@@ -167,6 +167,9 @@ public final class PaniGramChatActivity extends Activity {
                 new PaniGramRepository.Result<List<PaniGramModels.Message>>() {
             @Override
             public void onSuccess(List<PaniGramModels.Message> messages) {
+                boolean shouldKeepAtBottom = !incremental
+                        || messagesScroll.getScrollY() + messagesScroll.getHeight()
+                        >= messagesColumn.getHeight() - dp(48);
                 loading = false;
                 setBusy(false);
                 if (!incremental) {
@@ -185,7 +188,9 @@ public final class PaniGramChatActivity extends Activity {
                             ? "Пока нет сообщений"
                             : "Сообщений загружено: " + messages.size());
                 }
-                scrollToBottom();
+                if (shouldKeepAtBottom) {
+                    scrollToBottom();
+                }
             }
 
             @Override
