@@ -114,7 +114,16 @@ public final class PaniGramApiClient {
     }
 
     public void getMessages(String token, String chatId, Callback callback) {
-        request("GET", "/v1/chats/" + pathSegment(chatId) + "/messages", token, null, callback);
+        getMessages(token, chatId, 0L, callback);
+    }
+
+    public void getMessages(String token, String chatId, long afterServerId, Callback callback) {
+        if (afterServerId < 0L) {
+            deliverError(callback, 0, "Invalid message cursor");
+            return;
+        }
+        request("GET", "/v1/chats/" + pathSegment(chatId) + "/messages?after=" + afterServerId,
+                token, null, callback);
     }
 
     public void sendMessage(String token, String chatId, String message, Callback callback) {
