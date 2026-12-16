@@ -109,6 +109,14 @@ public final class PaniGramHomeActivity extends Activity {
         actions.addView(logout, logoutParams);
         root.addView(actions);
 
+        Button wallet = actionButton("PaniStars и подарки");
+        wallet.setOnClickListener(v -> startActivity(
+                new Intent(this, PaniGramWalletActivity.class)));
+        LinearLayout.LayoutParams walletParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
+        walletParams.setMargins(dp(12), dp(0), dp(12), dp(8));
+        root.addView(wallet, walletParams);
+
         statusView = new TextView(this);
         statusView.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
         statusView.setTextSize(13);
