@@ -20,14 +20,15 @@ public final class PaniGramNavigationActivity extends Activity {
     private static final String STATE_AUTH_STARTED = "panigram_auth_started";
 
     private INavigationLayout navigationLayout;
+    private FrameLayout rootView;
     private boolean authStarted;
     private boolean authenticated;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        FrameLayout root = new FrameLayout(this);
-        setContentView(root);
+        rootView = new FrameLayout(this);
+        setContentView(rootView);
 
         if (savedInstanceState != null) {
             authStarted = savedInstanceState.getBoolean(STATE_AUTH_STARTED, false);
@@ -50,18 +51,27 @@ public final class PaniGramNavigationActivity extends Activity {
     private void showPaniGramRoot() {
         if (isFinishing()) return;
         authenticated = true;
-        FrameLayout root = (FrameLayout) findViewById(android.R.id.content)
-                .getRootView().findViewById(android.R.id.content);
-        if (root == null) {
+        if (rootView == null) {
             finish();
             return;
         }
         navigationLayout = INavigationLayout.newLayout(this, false);
         navigationLayout.setFragmentStack(new ArrayList<BaseFragment>());
-        root.removeAllViews();
-        root.addView((ViewGroup) navigationLayout, new FrameLayout.LayoutParams(
+        rootView.removeAllViews();
+        rootView.addView((ViewGroup) navigationLayout, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         navigationLayout.presentFragment(new PaniGramDialogsFragment());
+    }
+
+    /** Called after a successful local/server logout from a PaniGram screen. */
+    public void requireAuthentication() {
+        if (isFinishing()) return;
+        authenticated = false;
+        if (navigationLayout != null) {
+            navigationLayout.setFragmentStack(new ArrayList<BaseFragment>());
+            navigationLayout = null;
+        }
+        startAuthentication();
     }
 
     @Override
