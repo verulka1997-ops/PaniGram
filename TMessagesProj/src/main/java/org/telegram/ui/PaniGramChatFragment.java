@@ -308,6 +308,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                         : (message == null ? "Не удалось загрузить файл" : message);
                 statusView.setText(detail);
                 Toast.makeText(getParentActivity(), detail, Toast.LENGTH_LONG).show();
+                if (statusCode == 401) finishFragment();
             }
         });
     }
@@ -338,7 +339,12 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 sendButton.setEnabled(true);
                 if (attachButton != null) attachButton.setEnabled(true);
                 sendButton.setText("➤");
-                statusView.setText(message == null ? "Не удалось отправить сообщение" : message);
+                String detail = message == null ? "Не удалось отправить сообщение" : message;
+                statusView.setText(detail);
+                if (statusCode == 401) {
+                    Toast.makeText(getParentActivity(), "Сессия PaniGram завершилась", Toast.LENGTH_LONG).show();
+                    finishFragment();
+                }
             }
         });
     }
