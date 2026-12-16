@@ -19,7 +19,7 @@ concurrency:
   # Keep only the newest compile request for this branch so stale queued runs
   # cannot block validation of the latest source.
   group: panigram-checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
