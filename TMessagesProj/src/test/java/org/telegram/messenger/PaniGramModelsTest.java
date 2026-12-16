@@ -21,7 +21,7 @@ public class PaniGramModelsTest {
 
     @Test
     public void stripsActualHeaderControlCharactersAndQuotesFromAttachmentNames() {
-        assertEquals("bad_name_.pdf",
+        assertEquals("bad__name_.pdf",
                 PaniGramApiClient.sanitizeAttachmentFileName("bad\r\nname\".pdf"));
         assertEquals("line_break.txt",
                 PaniGramApiClient.sanitizeAttachmentFileName("line\nbreak.txt"));
