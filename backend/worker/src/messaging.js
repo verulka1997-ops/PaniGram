@@ -16,7 +16,7 @@ export async function handleMessaging(req,env){
   const profile=await env.DB.prepare("SELECT bio,avatar_url AS avatarUrl FROM user_profiles WHERE user_id=?").bind(me.id).first();
   return json({user:me,profile:profile||{bio:"",avatarUrl:me.avatar_url}});
  }
- if(req.method==="PATCH"&&p==="/v1/profile/me"){
+ if((req.method==="PATCH"||req.method==="POST")&&p==="/v1/profile/me"){
   const b=await body(req);if(!b||typeof b.bio!=="string"||b.bio.length>160)return json({error:"invalid_bio"},400);
   const now=Math.floor(Date.now()/1000);
   await env.DB.prepare("INSERT INTO user_profiles(user_id,bio,avatar_url,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET bio=excluded.bio,updated_at=excluded.updated_at").bind(me.id,b.bio,me.avatar_url,now).run();
