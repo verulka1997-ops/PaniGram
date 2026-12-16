@@ -27,6 +27,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Comparator;
+import java.util.Collections;
 
 /** PaniGram message rows backed only by independent PaniGram message models. */
 final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
@@ -55,7 +56,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                 if (message != null && seen.add(messageKey(message))) items.add(message);
             }
         }
-        items.sort(chronologicalOrder);
+        Collections.sort(items, chronologicalOrder);
         notifyDataSetChanged();
     }
 
@@ -83,7 +84,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
         if (added.isEmpty()) return;
 
         if (appendAtEnd) {
-            added.sort(chronologicalOrder);
+            Collections.sort(added, chronologicalOrder);
             items.addAll(added);
             notifyItemRangeInserted(oldSize, added.size());
         } else {
