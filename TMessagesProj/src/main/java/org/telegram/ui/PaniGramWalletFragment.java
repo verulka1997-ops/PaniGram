@@ -8,6 +8,8 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.EditText;
+import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -84,33 +86,35 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         content.removeAllViews();
         final boolean[] done = {false, false, false};
         final JSONObject[] result = new JSONObject[3];
-        PaniGramRepository.Result<JSONObject> walletCb = callback(0, done, result);
-        PaniGramRepository.Result<JSONObject> catalogCb = callback(1, done, result);
-        PaniGramRepository.Result<JSONObject> inventoryCb = callback(2, done, result);
+        final boolean[] errors = new boolean[3];
+        PaniGramRepository.Result<JSONObject> walletCb = callback(0, done, result, errors);
+        PaniGramRepository.Result<JSONObject> catalogCb = callback(1, done, result, errors);
+        PaniGramRepository.Result<JSONObject> inventoryCb = callback(2, done, result, errors);
         PaniGramRepository.getInstance().loadWallet(getParentActivity(), walletCb);
         PaniGramRepository.getInstance().loadGiftCatalog(catalogCb);
         PaniGramRepository.getInstance().loadGiftInventory(getParentActivity(), inventoryCb);
     }
 
-    private PaniGramRepository.Result<JSONObject> callback(int index, boolean[] done, JSONObject[] result) {
+    private PaniGramRepository.Result<JSONObject> callback(int index, boolean[] done, JSONObject[] result, boolean[] errors) {
         return new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject value) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 result[index] = value;
                 done[index] = true;
-                renderWhenReady(done, result);
+                renderWhenReady(done, result, errors);
             }
             @Override public void onError(int code, String message) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 done[index] = true;
+                errors[index] = true;
                 status.setText("Часть данных недоступна: " + (message == null ? "ошибка сервера" : message));
-                renderWhenReady(done, result);
+                renderWhenReady(done, result, errors);
                 if (code == 401) finishFragment();
             }
         };
     }
 
-    private void renderWhenReady(boolean[] done, JSONObject[] result) {
+    private void renderWhenReady(boolean[] done, JSONObject[] result, boolean[] errors) {
         if (!done[0] || !done[1] || !done[2]) return;
         loading = false;
         content.removeAllViews();
@@ -140,12 +144,12 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             if (gifts == null || gifts.length() == 0) text("У тебя пока нет подарков.");
             else for (int i = 0; i < gifts.length(); i++) {
                 JSONObject gift = gifts.optJSONObject(i);
-                if (gift != null) text(gift.optString("name", "Подарок")
-                        + (gift.optString("uniqueNumber", "").isEmpty() ? ""
-                        : " · " + gift.optString("uniqueNumber")));
+                if (gift != null) renderInventoryGift(gift);
             }
         }
-        status.setText("Данные PaniGram обновлены");
+        status.setText(errors[0] || errors[1] || errors[2]
+                ? "Часть данных недоступна — попробуй обновить"
+                : "Данные PaniGram обновлены");
     }
 
     private void renderGift(JSONObject item) {
@@ -168,6 +172,91 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                 .show());
         content.addView(buy, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+    }
+
+    private void renderInventoryGift(JSONObject gift) {
+        String name = gift.optString("name", "Подарок");
+        String serial = gift.optString("uniqueNumber", "");
+        long instanceId = gift.optLong("instanceId", 0L);
+        boolean collectible = gift.optBoolean("isCollectible", false);
+        section(name + (serial.isEmpty() ? "" : " · " + serial));
+        text("PaniGram ID подарка: " + gift.optString("publicId", ""));
+        Button action = new Button(getParentActivity());
+        action.setAllCaps(false);
+        if (collectible) {
+            action.setText("Передать");
+            action.setOnClickListener(v -> showTransferDialog(instanceId));
+        } else {
+            action.setText("Улучшить");
+            action.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
+                    .setTitle("Улучшить подарок?")
+                    .setMessage("Сервер проверит доступный рецепт и стоимость улучшения.")
+                    .setNegativeButton("Отмена", null)
+                    .setPositiveButton("Улучшить", (d, w) -> upgrade(instanceId))
+                    .show());
+        }
+        content.addView(action, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+    }
+
+    private void showTransferDialog(long instanceId) {
+        if (getParentActivity() == null) return;
+        EditText recipient = new EditText(getParentActivity());
+        recipient.setSingleLine(true);
+        recipient.setHint("PaniGram ID получателя");
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("Передать коллекционный подарок")
+                .setView(recipient)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Передать", (dialog, which) -> {
+                    String publicId = recipient.getText().toString().trim();
+                    new AlertDialog.Builder(getParentActivity())
+                            .setTitle("Подтвердить передачу?")
+                            .setMessage("Подарок будет передан аккаунту " + publicId + ". Отменить передачу после выполнения нельзя.")
+                            .setNegativeButton("Назад", null)
+                            .setPositiveButton("Подтвердить", (d, w) -> transfer(instanceId, publicId))
+                            .show();
+                }).show();
+    }
+
+    private void transfer(long instanceId, String recipientPublicId) {
+        if (loading || getParentActivity() == null) return;
+        loading = true;
+        status.setText("Передаём подарок…");
+        PaniGramRepository.getInstance().transferGift(getParentActivity(), instanceId,
+                recipientPublicId, new PaniGramRepository.Result<JSONObject>() {
+            @Override public void onSuccess(JSONObject response) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                Toast.makeText(getParentActivity(), "Подарок передан", Toast.LENGTH_LONG).show();
+                loadAll();
+            }
+            @Override public void onError(int code, String message) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                status.setText(message == null ? "Не удалось передать подарок" : message);
+            }
+        });
+    }
+
+    private void upgrade(long instanceId) {
+        if (loading || getParentActivity() == null) return;
+        loading = true;
+        status.setText("Улучшаем подарок…");
+        PaniGramRepository.getInstance().upgradeGift(getParentActivity(), instanceId,
+                new PaniGramRepository.Result<JSONObject>() {
+            @Override public void onSuccess(JSONObject response) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                Toast.makeText(getParentActivity(), "Подарок улучшен", Toast.LENGTH_LONG).show();
+                loadAll();
+            }
+            @Override public void onError(int code, String message) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                status.setText(message == null ? "Не удалось улучшить подарок" : message);
+            }
+        });
     }
 
     private void purchase(long giftId) {
