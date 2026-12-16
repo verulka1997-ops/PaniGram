@@ -265,7 +265,13 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             preview.setText(last);
             long timestamp = chat.lastMessageAt > 0 ? chat.lastMessageAt : chat.updatedAt;
             if (timestamp > 0) {
-                time.setText(DateFormat.getTimeFormat(getContext()).format(new Date(timestamp * 1000L)));
+                Date date = new Date(timestamp * 1000L);
+                // Match Telegram's compact dialog timestamps: clock for today,
+                // calendar date for older conversations.
+                String formatted = android.text.format.DateUtils.isToday(date.getTime())
+                        ? DateFormat.getTimeFormat(getContext()).format(date)
+                        : DateFormat.getDateFormat(getContext()).format(date);
+                time.setText(formatted);
                 time.setVisibility(VISIBLE);
                 time.setTextColor(color(Theme.key_chats_date, 0xff8e8e93));
             } else {
