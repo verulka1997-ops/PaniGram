@@ -47,3 +47,32 @@ Do not deploy guessed Worker changes or expose public, unauthenticated attachmen
 - CI compilation is not equivalent to installation and runtime testing on an Android device.
 - The previously shared APK is an older debug test build, not a final release.
 - Do not label PaniGram as full Telegram-interface parity or produce a final APK until the port is compiled, tested, and the known backend blockers are resolved or clearly marked as unsupported.
+
+## Focused UI migration: upstream visual parity first
+
+The requested next milestone is visual parity with the current official Telegram Android source already used as this repository's upstream baseline (commit `4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7`, app version `13.4.6`). The upstream screens are present in this checkout; the missing work is adapting their presentation and interactions to PaniGram-owned models.
+
+### Verified native-screen coupling
+
+- `DialogsActivity(Bundle)` calls `loadDialogs(getAccountInstance())`, loads stories and pinned dialogs through `MessagesController`, and filters dialogs using Telegram account state.
+- `ChatActivity(Bundle)` initializes from Telegram peer identifiers and uses `MessagesController`, `MessageObject`, `SendMessagesHelper`, media controllers and Telegram account services for conversation state and sending.
+- `ProfileActivity(Bundle)` resolves Telegram user/chat IDs and uses `MessagesController`, `TLRPC`, image/media controllers and account services for profile actions.
+- `SettingsActivity` is the upstream settings screen, but its account/profile actions are likewise tied to Telegram account state.
+- `PaniGramNavigationActivity` currently opens `PaniGramDialogsFragment` after PaniGram authentication.
+- `PaniGramBaseFragment.getAccountInstance()` deliberately throws, so launching an upstream screen directly would fail as soon as it touches account state. Removing this guard or supplying a fabricated Telegram account is not an acceptable shortcut.
+
+### Implementation boundary
+
+Keep the original upstream screens and their Telegram account pipeline out of PaniGram's runtime. Port the visual composition and interaction behavior into PaniGram-owned screens, using upstream source as the exact reference and reusing only components that are safe without Telegram account state.
+
+All data passed to PaniGram views must remain typed `PaniGramModels` data and all actions must terminate at `PaniGramRepository`. No fake `TLRPC` users, dialogs or messages; no `UserConfig` account; no MTProto fallback.
+
+### UI-first migration order
+
+1. **Global shell and theme:** match upstream status/navigation bars, action bars, typography, theme keys, spacing, icon assets, edge-to-edge insets, touch feedback and fragment transitions.
+2. **Dialogs screen:** port upstream list geometry, folder strip, search field, avatar/name/preview/time/unread/pinned row appearance, separators, empty states, drawer, floating action button, swipe gestures and animations. Keep the PaniGram dialog adapter as the data boundary.
+3. **Conversation screen:** port upstream header, date separators, incoming/outgoing bubble geometry, message metadata, composer panel, attachment affordances, scroll physics, contextual menus, selection and reply affordances. Bind each rendered row to PaniGram message models.
+4. **Profile and settings:** port upstream profile header/avatar layout, information rows, media tabs and settings cell hierarchy; keep profile edits and preferences PaniGram-backed.
+5. **Parity validation:** compare screen captures at matching viewport sizes and theme modes; check scrolling, keyboard/insets, transitions, dialogs, long-press and navigation. Compile and run on device before claiming parity.
+
+The milestone is **visual and interaction parity**, not a Telegram account client. A screen is not complete merely because it resembles Telegram: every visible action must either work through PaniGram services or be clearly unavailable until its PaniGram endpoint exists.
