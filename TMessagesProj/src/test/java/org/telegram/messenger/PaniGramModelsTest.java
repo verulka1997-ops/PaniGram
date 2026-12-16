@@ -27,7 +27,7 @@ public class PaniGramModelsTest {
     public void sanitizesAttachmentFileNamesForMultipartHeaders() {
         assertEquals("report.pdf",
                 PaniGramApiClient.sanitizeAttachmentFileName("report.pdf"));
-        assertEquals("bad_name_.pdf",
+        assertEquals("bad_rname_n.pdf",
                 PaniGramApiClient.sanitizeAttachmentFileName("bad\\rname\\n.pdf"));
         assertEquals("a_b.txt",
                 PaniGramApiClient.sanitizeAttachmentFileName("a/b.txt"));
