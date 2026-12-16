@@ -16,10 +16,9 @@ on:
       - '.github/workflows/panigram-compile-check.yml'
 
 concurrency:
-  # Keep only the newest compile request for this branch so stale queued runs
-  # cannot block validation of the latest source.
+  # Cancel stalled or obsolete builds so the latest source can be validated.
   group: panigram-checks-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
