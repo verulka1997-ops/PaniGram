@@ -12,7 +12,7 @@ The application is based on the upstream Telegram Android source, but the indepe
 ## Required architecture for the full native UI
 
 1. Keep PaniGram authentication and bearer-session validation independent of Telegram `UserConfig`, MTProto, and Telegram account activation.
-2. Port PaniGram dialogs, chat, profile, and settings screens into Telegram's `BaseFragment` navigation model so the upstream ActionBar, transitions, fragment stack, menus, and layout behavior are used naturally.
+2. Port PaniGram dialogs, chat, profile, and settings screens onto `PaniGramBaseFragment` and into Telegram's `BaseFragment` navigation model so the upstream ActionBar, transitions, fragment stack, menus, and layout behavior are used naturally.
 3. Build PaniGram-specific adapters/models over `PaniGramRepository`. Do not pass PaniGram IDs or messages into Telegram `MessagesController`, `MessagesStorage`, `ConnectionsManager`, or TLRPC APIs.
 4. Replace Telegram-specific entry/deep-link routes with explicit PaniGram routes where supported. Do not silently open Telegram account screens for a PaniGram session.
 5. Keep notifications and background services tied to PaniGram sessions and APIs; audit upstream services before enabling them.
@@ -21,7 +21,7 @@ The application is based on the upstream Telegram Android source, but the indepe
 ## Current gaps
 
 - Main dialog and conversation screens are custom Activity layouts, not the original Telegram fragment screens.
-- `BaseFragment` is not currently a safe drop-in: its constructor generates a class GUID through `ConnectionsManager`, so a naive migration would cross the independent-backend boundary before a screen is even displayed.
+- `BaseFragment` now has an explicit backend-isolation constructor. `PaniGramBaseFragment` uses it to avoid reading `UserConfig.selectedAccount`, generating IDs through Telegram's `ConnectionsManager`, or invoking Telegram request/storage cancellation during fragment destruction. It also throws if a PaniGram screen attempts to obtain `AccountInstance`. This is the first safe migration seam; existing PaniGram Activities have not yet been ported to it.
 - The upstream Telegram launcher/deep-link activity still exists and needs an explicit route audit.
 - File attachment upload is called by Android but is not implemented by the deployed Worker.
 - Profile editing currently saves only biography; avatar upload/preview and other account settings are not complete.
