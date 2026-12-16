@@ -18,6 +18,7 @@ import android.widget.Toast;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramModels;
 import org.telegram.messenger.PaniGramRepository;
+import org.telegram.messenger.PaniGramSession;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
@@ -86,7 +87,10 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 loading = false;
                 status.setText("Не удалось загрузить профиль");
-                if (code == 401) finishFragment();
+                if (code == 401) {
+                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                    finishFragment();
+                }
             }
         });
     }
@@ -186,6 +190,10 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 saveButton.setEnabled(true);
                 status.setText(message == null ? "Не удалось сохранить профиль" : message);
+                if (code == 401) {
+                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                    finishFragment();
+                }
             }
         });
     }
