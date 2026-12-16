@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -256,14 +257,32 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                 bubble.setPadding(dp(12), dp(8), dp(12), dp(7));
             }
             bubble.setOnLongClickListener(v -> {
-                String copied = body.getText().toString();
-                if (!copied.isEmpty()) {
-                    ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (clipboard != null) {
-                        clipboard.setPrimaryClip(ClipData.newPlainText("PaniGram message", copied));
-                        Toast.makeText(context, "Сообщение скопировано", Toast.LENGTH_SHORT).show();
-                    }
-                }
+                String selectedText = body.getText().toString();
+                if (selectedText.isEmpty()) return true;
+                new AlertDialog.Builder(context)
+                        .setItems(new CharSequence[]{"Копировать", "Поделиться"}, (dialog, which) -> {
+                            if (which == 0) {
+                                ClipboardManager clipboard = (ClipboardManager)
+                                        context.getSystemService(Context.CLIPBOARD_SERVICE);
+                                if (clipboard != null) {
+                                    clipboard.setPrimaryClip(ClipData.newPlainText(
+                                            "PaniGram message", selectedText));
+                                    Toast.makeText(context, "Сообщение скопировано",
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            } else if (which == 1) {
+                                Intent share = new Intent(Intent.ACTION_SEND);
+                                share.setType("text/plain");
+                                share.putExtra(Intent.EXTRA_TEXT, selectedText);
+                                try {
+                                    context.startActivity(Intent.createChooser(share,
+                                            "Поделиться сообщением"));
+                                } catch (Exception ignored) {
+                                    Toast.makeText(context, "Не удалось открыть меню отправки",
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            }
+                        }).show();
                 return true;
             });
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
