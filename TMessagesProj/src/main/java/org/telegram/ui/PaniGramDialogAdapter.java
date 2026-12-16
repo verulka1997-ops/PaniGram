@@ -57,8 +57,22 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             if (chat == null) continue;
             String title = getTitle(chat);
             String preview = chat.lastMessage == null ? "" : chat.lastMessage;
+            boolean matchesMember = false;
+            if (chat.members != null) {
+                for (PaniGramModels.Member member : chat.members) {
+                    if (member == null) continue;
+                    String username = member.username == null ? "" : member.username;
+                    String displayName = member.displayName == null ? "" : member.displayName;
+                    if (username.toLowerCase(java.util.Locale.ROOT).contains(needle)
+                            || displayName.toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                        matchesMember = true;
+                        break;
+                    }
+                }
+            }
             if (needle.isEmpty() || title.toLowerCase(java.util.Locale.ROOT).contains(needle)
-                    || preview.toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                    || preview.toLowerCase(java.util.Locale.ROOT).contains(needle)
+                    || matchesMember) {
                 items.add(chat);
             }
         }
