@@ -5,8 +5,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -67,15 +67,18 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
         try { return Theme.getColor(key); } catch (Throwable ignored) { return fallback; }
     }
 
-    private final class MessageRow extends LinearLayout {
+    private final class MessageRow extends FrameLayout {
+        private final LinearLayout bubble;
         private final TextView sender;
         private final TextView body;
         private final TextView meta;
 
         MessageRow(Context context) {
             super(context);
-            setOrientation(VERTICAL);
-            setPadding(dp(2), dp(3), dp(2), dp(3));
+            setClipChildren(false);
+            bubble = new LinearLayout(context);
+            bubble.setOrientation(LinearLayout.VERTICAL);
+            bubble.setPadding(dp(12), dp(8), dp(12), dp(7));
             sender = new TextView(context);
             sender.setTextSize(12);
             sender.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -87,9 +90,13 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             meta.setTextSize(10);
             meta.setGravity(Gravity.RIGHT);
             meta.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.LTGRAY));
-            addView(sender, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-            addView(body, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-            addView(meta, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+            bubble.addView(sender, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            bubble.addView(body, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            bubble.addView(meta, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            addView(bubble);
         }
 
         void bind(PaniGramModels.Message message) {
@@ -106,18 +113,19 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             }
             body.setText(text.isEmpty() ? "Вложение" : text);
             meta.setText(outgoing ? "Вы" : "");
-            GradientDrawable bubble = new GradientDrawable();
-            bubble.setColor(color(outgoing ? Theme.key_chat_outBubble : Theme.key_chat_inBubble,
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(color(outgoing ? Theme.key_chat_outBubble : Theme.key_chat_inBubble,
                     outgoing ? 0xFF40315B : 0xFF292833));
-            bubble.setCornerRadius(dp(16));
-            setBackground(bubble);
-            LayoutParams params = (LayoutParams) getLayoutParams();
-            if (params == null) params = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-            params.gravity = outgoing ? Gravity.RIGHT : Gravity.LEFT;
+            background.setCornerRadius(dp(16));
+            bubble.setBackground(background);
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    outgoing ? Gravity.RIGHT : Gravity.LEFT);
             params.leftMargin = dp(outgoing ? 48 : 4);
             params.rightMargin = dp(outgoing ? 4 : 48);
-            params.bottomMargin = dp(5);
-            setLayoutParams(params);
+            params.topMargin = dp(2);
+            params.bottomMargin = dp(3);
+            bubble.setLayoutParams(params);
         }
     }
 }
