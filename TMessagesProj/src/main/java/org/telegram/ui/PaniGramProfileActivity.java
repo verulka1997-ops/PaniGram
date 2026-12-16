@@ -76,12 +76,14 @@ public final class PaniGramProfileActivity extends Activity {
                 new PaniGramRepository.Result<PaniGramModels.Profile>() {
             @Override
             public void onSuccess(PaniGramModels.Profile profile) {
+                if (isFinishing() || isDestroyed()) return;
                 status.setText("Аккаунт PaniGram");
                 render(profile);
             }
 
             @Override
             public void onError(int statusCode, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 status.setText("Не удалось загрузить профиль: " + message);
                 Toast.makeText(PaniGramProfileActivity.this, message, Toast.LENGTH_LONG).show();
                 if (statusCode == 401) finish();
@@ -201,6 +203,7 @@ public final class PaniGramProfileActivity extends Activity {
         PaniGramRepository.getInstance().updateProfile(getApplicationContext(), bio,
                 new PaniGramRepository.Result<Boolean>() {
             @Override public void onSuccess(Boolean saved) {
+                if (isFinishing() || isDestroyed()) return;
                 saveButton.setEnabled(true);
                 if (Boolean.TRUE.equals(saved)) {
                     status.setText("Описание профиля сохранено");
@@ -211,6 +214,7 @@ public final class PaniGramProfileActivity extends Activity {
                 }
             }
             @Override public void onError(int code, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 saveButton.setEnabled(true);
                 status.setText("Не удалось сохранить профиль");
                 Toast.makeText(PaniGramProfileActivity.this, message, Toast.LENGTH_LONG).show();
