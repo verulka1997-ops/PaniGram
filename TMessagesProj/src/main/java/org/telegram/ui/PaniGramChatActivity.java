@@ -89,7 +89,7 @@ public final class PaniGramChatActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         refreshButton = new Button(this);
         refreshButton.setText("Обновить");
-        refreshButton.setTextAllCaps(false);
+        refreshButton.setAllCaps(false);
         refreshButton.setOnClickListener(v -> loadMessages(true));
         refreshRow.addView(refreshButton);
         root.addView(refreshRow);
@@ -268,7 +268,7 @@ public final class PaniGramChatActivity extends Activity {
     private void setBusy(boolean busy) {
         refreshButton.setEnabled(!busy);
         sendButton.setEnabled(!busy);
-        composer.setEnabled(!busy || sending);
+        composer.setEnabled(!busy);
         refreshButton.setAlpha(busy ? 0.6f : 1f);
         sendButton.setAlpha(busy ? 0.6f : 1f);
     }
