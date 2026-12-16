@@ -290,7 +290,7 @@ export default {
       console.error("PaniGram API error:", error);
       return json({
         error: "internal_error",
-        message: "Внутренняя ошибка сервера.",
+        message: `Внутренняя ошибка сервера. Этап: ${error?.panigramStage || "request_handler"}`,
         stage: error?.panigramStage || "request_handler",
       }, 500);
     }
