@@ -351,7 +351,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         sending = true;
         if (sendButton != null) {
             sendButton.setEnabled(false);
-            sendButton.setText("…");
+            sendButton.setAlpha(0.55f);
         }
         if (attachButton != null) attachButton.setEnabled(false);
         statusView.setText("Загружаем вложение…");
@@ -362,7 +362,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 sending = false;
                 sendButton.setEnabled(true);
                 if (attachButton != null) attachButton.setEnabled(true);
-                sendButton.setText("➤");
+                sendButton.setAlpha(1.0f);
                 statusView.setText("Файл отправлен");
                 loadMessages(false);
             }
@@ -370,7 +370,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 sending = false;
                 sendButton.setEnabled(true);
-                sendButton.setText("➤");
+                sendButton.setAlpha(1.0f);
                 if (attachButton != null) attachButton.setEnabled(true);
                 String detail = statusCode == 404
                         ? "Сервер PaniGram пока не поддерживает отправку файлов"
@@ -392,7 +392,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         sending = true;
         sendButton.setEnabled(false);
         if (attachButton != null) attachButton.setEnabled(false);
-        sendButton.setText("…");
+        sendButton.setAlpha(0.55f);
         PaniGramRepository.getInstance().sendMessage(getParentActivity(), chatId, body,
                 new PaniGramRepository.Result<org.json.JSONObject>() {
             @Override public void onSuccess(org.json.JSONObject response) {
@@ -400,7 +400,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 sending = false;
                 sendButton.setEnabled(true);
                 if (attachButton != null) attachButton.setEnabled(true);
-                sendButton.setText("➤");
+                sendButton.setAlpha(1.0f);
                 composer.setText("");
                 loadMessages(true);
             }
@@ -410,7 +410,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 sending = false;
                 sendButton.setEnabled(true);
                 if (attachButton != null) attachButton.setEnabled(true);
-                sendButton.setText("➤");
+                sendButton.setAlpha(1.0f);
                 String detail = message == null ? "Не удалось отправить сообщение" : message;
                 statusView.setText(detail);
                 if (statusCode == 401) {
