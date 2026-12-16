@@ -145,7 +145,7 @@ public class PaniGramActivity extends Activity {
             try {
                 token=result.getString("token");
                 JSONObject account=result.getJSONObject("user");
-                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("token",token).putString("public_id",account.optString("id","")).apply();
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("token",token).putString("public_id",account.optString("id","")).putString("username",account.optString("username","")).apply();
                 showChats();
             } catch(Exception e) { message.setText("Не удалось прочитать ответ сервера."); }
         }, error -> message.setText(error));
@@ -172,7 +172,7 @@ public class PaniGramActivity extends Activity {
     }
     private void verifySession() {
         request("GET","/v1/me",null,token,data -> {
-            try { JSONObject user=data.getJSONObject("user"); getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("public_id",user.optString("id","")).apply(); showChats(); } catch(Exception e){logoutLocal();}
+            try { JSONObject user=data.getJSONObject("user"); getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("public_id",user.optString("id","")).putString("username",user.optString("username","")).apply(); showChats(); } catch(Exception e){logoutLocal();}
         }, error -> logoutLocal());
     }
     private void showProfile(JSONObject user) {
@@ -246,7 +246,7 @@ public class PaniGramActivity extends Activity {
     }
 
     private void showChats() {
-        base("Твои переписки");
+        baseMain("PaniGram");
         message.setText("Загружаем чаты...");
         request("GET","/v1/chats",null,token,data -> {
             panel.removeAllViews();
@@ -271,7 +271,6 @@ public class PaniGramActivity extends Activity {
                 button(chatTitle+(last.isEmpty()?"":"\n"+last), () -> showChat(id,chatTitle));
             }
             button("Новый личный чат", () -> promptDirectChat());
-            button("Назад в профиль", () -> verifySession());
         },error -> message.setText(error));
     }
     private String userPublicId() {
