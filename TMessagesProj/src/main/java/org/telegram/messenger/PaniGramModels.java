@@ -135,10 +135,11 @@ public final class PaniGramModels {
             publicId = user.optString("public_id", user.optString("id", ""));
             username = user.optString("username", "");
             displayName = user.optString("displayName", user.optString("display_name", username));
-            avatarUrl = nullable(profile, "avatarUrl");
-            if (avatarUrl == null) avatarUrl = nullable(profile, "avatar_url");
-            if (avatarUrl == null) avatarUrl = nullable(user, "avatarUrl");
-            if (avatarUrl == null) avatarUrl = nullable(user, "avatar_url");
+            String resolvedAvatarUrl = nullable(profile, "avatarUrl");
+            if (resolvedAvatarUrl == null) resolvedAvatarUrl = nullable(profile, "avatar_url");
+            if (resolvedAvatarUrl == null) resolvedAvatarUrl = nullable(user, "avatarUrl");
+            if (resolvedAvatarUrl == null) resolvedAvatarUrl = nullable(user, "avatar_url");
+            avatarUrl = resolvedAvatarUrl;
             bio = profile.optString("bio", "");
         }
 
