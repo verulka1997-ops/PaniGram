@@ -46,6 +46,8 @@ public final class PaniGramHomeActivity extends Activity {
     private FrameLayout screenRoot;
     private View drawerScrim;
     private LinearLayout drawerPanel;
+    private float drawerTouchDownX;
+    private float drawerTouchDownY;
     private boolean loading;
     private boolean firstResume = true;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
@@ -246,6 +248,28 @@ public final class PaniGramHomeActivity extends Activity {
                         drawerScrim.setAlpha(1f);
                     }).start();
         }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            drawerTouchDownX = event.getX();
+            drawerTouchDownY = event.getY();
+        } else if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+            float deltaX = event.getX() - drawerTouchDownX;
+            float deltaY = event.getY() - drawerTouchDownY;
+            boolean horizontalSwipe = Math.abs(deltaX) > dp(64)
+                    && Math.abs(deltaX) > Math.abs(deltaY) * 1.35f;
+            boolean drawerOpen = drawerPanel != null
+                    && drawerPanel.getVisibility() == View.VISIBLE;
+            if (horizontalSwipe && drawerOpen && deltaX < 0) {
+                toggleDrawer(false);
+            } else if (horizontalSwipe && !drawerOpen
+                    && drawerTouchDownX <= dp(24) && deltaX > 0) {
+                toggleDrawer(true);
+            }
+        }
+        return super.dispatchTouchEvent(event);
     }
 
     @Override
