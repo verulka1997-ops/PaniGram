@@ -42,14 +42,8 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
 
         actionBar = new ActionBar(context);
         actionBar.setBackgroundColor(color(Theme.key_actionBarDefault, background));
-        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setTitle("Мой профиль");
+        actionBar.setTitle("Профиль");
         actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
-        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
-            @Override public void onItemClick(int id) {
-                if (id == -1) finishFragment();
-            }
-        });
         root.addView(actionBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
 
@@ -57,6 +51,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         status.setText("Загружаем профиль…");
         status.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
         status.setPadding(dp(18), dp(12), dp(18), dp(8));
+        status.setVisibility(View.GONE);
         root.addView(status);
 
         ScrollView scroll = new ScrollView(context);
@@ -87,6 +82,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 loading = false;
                 status.setText("Не удалось загрузить профиль");
+                status.setVisibility(View.VISIBLE);
                 if (code == 401) {
                     PaniGramSession.clear(getParentActivity().getApplicationContext());
                     finishFragment();
@@ -185,11 +181,13 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
                 saveButton.setEnabled(true);
                 status.setText(Boolean.TRUE.equals(saved)
                         ? "Описание профиля сохранено" : "Сервер не подтвердил сохранение");
+                status.setVisibility(View.VISIBLE);
             }
             @Override public void onError(int code, String message) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 saveButton.setEnabled(true);
                 status.setText(message == null ? "Не удалось сохранить профиль" : message);
+                status.setVisibility(View.VISIBLE);
                 if (code == 401) {
                     PaniGramSession.clear(getParentActivity().getApplicationContext());
                     finishFragment();
