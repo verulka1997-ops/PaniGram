@@ -23,7 +23,9 @@ public final class PaniGramNavigationActivity extends Activity {
         root.addView((ViewGroup) navigationLayout, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        if (savedInstanceState == null) {
+        // The navigation container is intentionally initialized with an empty
+        // stack; always restore the PaniGram root screen after process recreation.
+        if (navigationLayout.getFragmentStack().isEmpty()) {
             navigationLayout.presentFragment(new PaniGramDialogsFragment());
         }
     }

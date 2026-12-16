@@ -295,7 +295,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 sending = false;
                 sendButton.setEnabled(true);
                 sendButton.setText("➤");
-                attachButton.setEnabled(true);
+                if (attachButton != null) attachButton.setEnabled(true);
                 String detail = statusCode == 404
                         ? "Сервер PaniGram пока не поддерживает отправку файлов"
                         : (message == null ? "Не удалось загрузить файл" : message);
