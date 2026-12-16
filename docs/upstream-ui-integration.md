@@ -4,7 +4,7 @@
 
 The application is based on the upstream Telegram Android source, but the independent PaniGram account flow is not yet a full port of Telegram's screen/navigation stack.
 
-- The enabled launcher alias `org.telegram.messenger.DefaultIcon` targets `org.telegram.ui.PaniGramHomeActivity`.
+- The enabled launcher aliases now target `org.telegram.ui.PaniGramNavigationActivity`, which hosts Telegram's `ActionBarLayout` and opens `PaniGramDialogsFragment`.
 - `PaniGramHomeActivity`, `PaniGramChatActivity`, `PaniGramProfileActivity`, and `PaniGramWalletActivity` are Android `Activity` implementations. They reuse selected Telegram UI primitives (ActionBar, RecyclerListView, theme colors, cells), but they are not Telegram `BaseFragment` screens.
 - The upstream `LaunchActivity` remains declared exported and retains Telegram-specific intent filters and account/MTProto startup behavior. It must not be used as the PaniGram account/data bootstrap.
 - `PaniGramRepository` and `PaniGramApiClient` form a separate HTTP/data boundary. They do not create TLRPC models or write Telegram account state.
@@ -20,7 +20,7 @@ The application is based on the upstream Telegram Android source, but the indepe
 
 ## Current gaps
 
-- Main dialog and conversation screens are custom Activity layouts, not the original Telegram fragment screens.
+- The dialog list is now hosted by `PaniGramDialogsFragment` inside the native `ActionBarLayout` navigation stack. The conversation, profile, wallet, and auth screens are still separate Activities and have not yet been ported.
 - `BaseFragment` now has an explicit backend-isolation constructor. `PaniGramBaseFragment` uses it to avoid reading `UserConfig.selectedAccount`, generating IDs through Telegram's `ConnectionsManager`, or invoking Telegram request/storage cancellation during fragment destruction. It also throws if a PaniGram screen attempts to obtain `AccountInstance`. This is the first safe migration seam; existing PaniGram Activities have not yet been ported to it.
 - The upstream Telegram launcher/deep-link activity still exists and needs an explicit route audit.
 - File attachment upload is called by Android but is not implemented by the deployed Worker.
