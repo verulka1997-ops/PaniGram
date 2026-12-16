@@ -1,13 +1,23 @@
 name: PaniGram compile checks
 
 on:
-  push:
-    branches:
-      - feature/panigram-upstream-2026-base
   pull_request:
     branches:
       - feature/panigram-upstream-2026-base
   workflow_dispatch:
+  push:
+    branches:
+      - feature/panigram-upstream-2026-base
+    paths:
+      - 'TMessagesProj/src/main/java/**'
+      - 'TMessagesProj/src/test/**'
+      - 'TMessagesProj/src/main/res/values*/strings.xml'
+      - 'TMessagesProj/src/main/AndroidManifest.xml'
+      - '.github/workflows/panigram-compile-check.yml'
+
+concurrency:
+  group: panigram-compile-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
