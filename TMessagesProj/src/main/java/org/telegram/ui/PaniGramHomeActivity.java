@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -39,6 +41,16 @@ public final class PaniGramHomeActivity extends Activity {
     private Button refreshButton;
     private boolean loading;
     private boolean firstResume = true;
+    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private final Runnable refreshRunnable = new Runnable() {
+        @Override public void run() {
+            if (isFinishing() || isDestroyed()) return;
+            if (PaniGramRepository.getInstance().hasSession(getApplicationContext()) && !loading) {
+                loadChats();
+            }
+            refreshHandler.postDelayed(this, 15000L);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,6 +74,14 @@ public final class PaniGramHomeActivity extends Activity {
         } else if (PaniGramRepository.getInstance().hasSession(getApplicationContext())) {
             loadChats();
         }
+        refreshHandler.removeCallbacks(refreshRunnable);
+        refreshHandler.postDelayed(refreshRunnable, 15000L);
+    }
+
+    @Override
+    protected void onPause() {
+        refreshHandler.removeCallbacks(refreshRunnable);
+        super.onPause();
     }
 
     private void buildScreen() {
