@@ -478,7 +478,15 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         if (adapter == null || emptyView == null || listView == null) return;
         if (adapter.getItemCount() == 0) {
             String query = searchView == null ? "" : searchView.getText().toString().trim();
-            showEmpty(query.isEmpty() ? "Пока нет чатов" : "Ничего не найдено");
+            if (!query.isEmpty()) {
+                showEmpty("Ничего не найдено");
+            } else if (adapter.getTotalCount() > 0) {
+                showEmpty(selectedFolder == 2
+                        ? "В этой папке пока нет групп"
+                        : "В этой папке пока нет личных чатов");
+            } else {
+                showEmpty("Пока нет чатов");
+            }
         } else {
             emptyView.setVisibility(View.GONE);
             listView.setVisibility(View.VISIBLE);
