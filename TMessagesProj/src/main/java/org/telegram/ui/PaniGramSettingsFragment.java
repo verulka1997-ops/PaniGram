@@ -81,6 +81,13 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
         content.addView(security, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
 
+        addSection(content, "ВНЕШНИЙ ВИД");
+        TextCell messageStyle = new TextCell(context);
+        messageStyle.setTextAndValue("Стиль сообщений", currentMessageStyle(context), false);
+        messageStyle.setOnClickListener(v -> showMessageStyleDialog(messageStyle));
+        content.addView(messageStyle, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
+
         addSection(content, "ИНФОРМАЦИЯ");
         TextCell about = new TextCell(context);
         about.setTextAndValue("О приложении", "PaniGram · независимый мессенджер", false);
@@ -91,6 +98,31 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
         content.addView(about, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
         return root;
+    }
+
+    private String currentMessageStyle(Context context) {
+        boolean plain = context.getSharedPreferences("panigram_ui", Context.MODE_PRIVATE)
+                .getBoolean("plain_incoming_messages", false);
+        return plain ? "Без облачков" : "Облачка сообщений";
+    }
+
+    private void showMessageStyleDialog(TextCell cell) {
+        if (getParentActivity() == null) return;
+        String[] choices = {"Облачка сообщений", "Без облачков"};
+        boolean plain = getParentActivity().getSharedPreferences(
+                "panigram_ui", Context.MODE_PRIVATE)
+                .getBoolean("plain_incoming_messages", false);
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("Стиль сообщений")
+                .setSingleChoiceItems(choices, plain ? 1 : 0, (dialog, which) -> {
+                    getParentActivity().getSharedPreferences(
+                            "panigram_ui", Context.MODE_PRIVATE)
+                            .edit().putBoolean("plain_incoming_messages", which == 1).apply();
+                    cell.setTextAndValue("Стиль сообщений", choices[which], false);
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
     }
 
     private void addSection(LinearLayout parent, String title) {
