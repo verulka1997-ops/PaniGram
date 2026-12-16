@@ -169,8 +169,8 @@ public final class PaniGramHomeActivity extends Activity {
         if (title == null || title.isEmpty()) {
             if (!chat.members.isEmpty()) {
                 for (PaniGramModels.Member member : chat.members) {
-                    if (!member.username.equalsIgnoreCase(
-                            PaniGramRepository.getInstance().currentPublicId(this))) {
+                    String ownUsername = org.telegram.messenger.PaniGramSession.username(this);
+                    if (ownUsername == null || !member.username.equalsIgnoreCase(ownUsername)) {
                         title = member.displayName == null ? member.username : member.displayName;
                         break;
                     }
@@ -202,10 +202,11 @@ public final class PaniGramHomeActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
         lineParams.topMargin = dp(10);
         row.addView(line, lineParams);
+        final String chatTitle = title;
         row.setOnClickListener(v -> {
             Intent intent = new Intent(this, PaniGramChatActivity.class);
             intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_ID, chat.publicId);
-            intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_TITLE, title);
+            intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_TITLE, chatTitle);
             startActivity(intent);
         });
         return row;
