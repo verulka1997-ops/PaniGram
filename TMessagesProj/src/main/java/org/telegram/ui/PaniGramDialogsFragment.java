@@ -1,6 +1,7 @@
 package org.telegram.ui;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -17,6 +18,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramModels;
 import org.telegram.messenger.PaniGramRepository;
+import org.json.JSONArray;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -52,11 +54,17 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         menu.addSubItem(1, 0, "Обновить чаты");
         menu.addSubItem(2, 0, "Мой профиль");
         menu.addSubItem(3, 0, "PaniStars и подарки");
+        menu.addSubItem(4, 0, "Настройки");
+        menu.addSubItem(5, 0, "Новый личный чат");
+        menu.addSubItem(6, 0, "Создать группу");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
                 if (id == 1) loadChats();
                 else if (id == 2) presentFragment(new PaniGramProfileFragment());
                 else if (id == 3) presentFragment(new PaniGramWalletFragment());
+                else if (id == 4) presentFragment(new PaniGramSettingsFragment());
+                else if (id == 5) showCreateDirectChat();
+                else if (id == 6) showCreateGroupChat();
             }
         });
         root.addView(actionBar, new LinearLayout.LayoutParams(
@@ -162,6 +170,52 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         });
     }
 
+    private void showCreateDirectChat() {
+        if (getParentActivity() == null) return;
+        EditText username = new EditText(getParentActivity());
+        username.setSingleLine(true);
+        username.setHint("Имя пользователя без @");
+        new AlertDialog.Builder(getParentActivity()).setTitle("Новый личный чат").setView(username)
+                .setNegativeButton("Отмена", null).setPositiveButton("Создать", (dialog, which) -> {
+                    String value = username.getText().toString().trim().replaceFirst("^@", "");
+                    if (!value.matches("[A-Za-z0-9_]{3,24}")) { statusView.setText("Некорректное имя пользователя"); return; }
+                    statusView.setText("Создаём личный чат…");
+                    PaniGramRepository.getInstance().createDirectChat(getParentActivity(), value, new PaniGramRepository.Result<String>() {
+                        @Override public void onSuccess(String id) {
+                            if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                            loadChats(); presentFragment(new PaniGramChatFragment(id, "@" + value));
+                        }
+                        @Override public void onError(int code, String message) {
+                            if (!isFinished && getParentActivity() != null && fragmentView != null) statusView.setText(message == null ? "Не удалось создать чат" : message);
+                        }
+                    });
+                }).show();
+    }
+
+    private void showCreateGroupChat() {
+        if (getParentActivity() == null) return;
+        LinearLayout form = new LinearLayout(getParentActivity());
+        form.setOrientation(LinearLayout.VERTICAL); form.setPadding(dp(20), dp(4), dp(20), 0);
+        EditText title = new EditText(getParentActivity()); title.setSingleLine(true); title.setHint("Название группы"); form.addView(title);
+        EditText members = new EditText(getParentActivity()); members.setHint("Имена участников через запятую"); members.setMinLines(2); members.setMaxLines(4); form.addView(members);
+        new AlertDialog.Builder(getParentActivity()).setTitle("Новая группа").setView(form)
+                .setNegativeButton("Отмена", null).setPositiveButton("Создать", (dialog, which) -> {
+                    String groupTitle = title.getText().toString().trim();
+                    String raw = members.getText().toString().trim(); JSONArray usernames = new JSONArray();
+                    for (String item : raw.split("[,\\n;]+")) { String value = item.trim().replaceFirst("^@", ""); if (value.matches("[A-Za-z0-9_]{3,24}")) usernames.put(value); }
+                    if (groupTitle.isEmpty() || groupTitle.length() > 64 || usernames.length() == 0) { statusView.setText("Укажи название и хотя бы одного участника PaniGram"); return; }
+                    statusView.setText("Создаём группу…");
+                    PaniGramRepository.getInstance().createGroupChat(getParentActivity(), groupTitle, usernames, new PaniGramRepository.Result<String>() {
+                        @Override public void onSuccess(String id) {
+                            if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                            loadChats(); presentFragment(new PaniGramChatFragment(id, groupTitle));
+                        }
+                        @Override public void onError(int code, String message) {
+                            if (!isFinished && getParentActivity() != null && fragmentView != null) statusView.setText(message == null ? "Не удалось создать группу" : message);
+                        }
+                    });
+                }).show();
+    }
     private void openChat(PaniGramModels.Chat chat, String title) {
         if (chat == null || chat.publicId == null || !chat.publicId.matches("[A-Za-z0-9_-]{1,80}")) return;
         presentFragment(new PaniGramChatFragment(chat.publicId, title));
