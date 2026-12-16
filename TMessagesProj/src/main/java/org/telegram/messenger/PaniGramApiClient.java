@@ -221,7 +221,7 @@ public final class PaniGramApiClient {
                     if (input == null) throw new IllegalStateException("Не удалось открыть файл");
                     output.writeBytes("--" + boundary + "\r\n");
                     output.writeBytes("Content-Disposition: form-data; name=\"file\"; filename=\""
-                            + fileName.replace("\\", "_").replace("\"", "_") + "\"\r\n");
+                            + fileName.replace("\\", "_").replace("\"", "_").replace("\r", "_").replace("\n", "_") + "\"\r\n");
                     output.writeBytes("Content-Type: " + mime.replace("\r", "").replace("\n", "") + "\r\n\r\n");
                     byte[] buffer = new byte[8192];
                     int read;
