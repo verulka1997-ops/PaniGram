@@ -26,7 +26,7 @@ public class PaniGramModelsTest {
     @Test
     public void prefersPublicIdWhenProfileResponseAlsoContainsDatabaseId() throws Exception {
         JSONObject response = new JSONObject(
-                "{\\"user\\":{\\"id\\":17,\\"public_id\\":\\"PG8X72AB\\",\\"username\\":\\"alice\\",\\"display_name\\":\\"Alice\\"},\\"profile\\":{\\"bio\\":\\"Hello\\"}}");
+                "{\"user\":{\"id\":17,\"public_id\":\"PG8X72AB\",\"username\":\"alice\",\"display_name\":\"Alice\"},\"profile\":{\"bio\":\"Hello\"}}");
 
         PaniGramModels.Profile profile = PaniGramModels.Profile.fromResponse(response);
 
