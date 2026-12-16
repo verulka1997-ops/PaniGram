@@ -69,3 +69,21 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 ## App entry point
 
 - The default and alternate launcher icon aliases now target `PaniGramHomeActivity`, so the app entry point no longer opens Telegram's phone-login flow. The independent PaniGram auth screen is launched by the PaniGram home host when no valid PaniGram session exists.
+
+
+## Telegram interface parity target (current work)
+
+The product target is a full Telegram-Android-style interface, not merely a dark theme or a similar chat list. The upstream Telegram source is the visual and interaction reference, while all identity, chat, message, profile, wallet and gift data must remain owned by PaniGram.
+
+Recent source changes:
+- The home dialog list uses Telegram's `RecyclerListView` with a PaniGram-only adapter and PaniGram models.
+- The conversation timeline now uses `RecyclerListView` and a PaniGram-only message adapter; it keeps server cursor polling, incremental appends, bottom-follow behavior and a usable composer during background refresh.
+- The profile now uses Telegram's `AvatarDrawable` and `TextCell` primitives for its identity header and settings rows.
+- The Android compile workflow no longer serializes every run behind a stale concurrency group; each push can validate independently.
+
+Important architectural boundary:
+- Telegram's `DialogsActivity`, `ChatActivity`, `DialogCell`, `ChatMessageCell` and `ChatActivityEnterView` are coupled to `BaseFragment`, Telegram account state, `TLRPC`, `MessagesController`, `MessagesStorage` and/or MTProto.
+- Instantiating those screens with fabricated Telegram users, dialogs or messages would violate the independent-account design and is not an acceptable shortcut.
+- Therefore, exact parity requires a deliberate PaniGram-native port of the remaining view/layout/gesture/animation behavior, replacing Telegram data/controller dependencies with PaniGram repositories. Reusing an upstream visual primitive is not equivalent to completing that port.
+
+Parity is not complete yet. Remaining major work includes the Telegram-style main navigation/drawer and dialogs row behavior, full conversation header and composer/attachment affordances, message bubble layouts and interactions, profile/settings navigation, group creation/details, media viewing/upload, notifications, and runtime verification on Android. Do not mark the app as full Telegram-interface parity or start the final APK build until these are implemented and tested.
