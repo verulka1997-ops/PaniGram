@@ -78,7 +78,9 @@ The product target is a full Telegram-Android-style interface, not merely a dark
 Recent source changes:
 - The home dialog list uses Telegram's `RecyclerListView` with a PaniGram-only adapter and PaniGram models.
 - The conversation timeline now uses `RecyclerListView` and a PaniGram-only message adapter; it keeps server cursor polling, incremental appends, bottom-follow behavior and a usable composer during background refresh.
-- The profile now uses Telegram's `AvatarDrawable` and `TextCell` primitives for its identity header and settings rows.
+- The profile now uses Telegram's `AvatarDrawable` and `TextCell` primitives for its identity header and settings rows, with a scrollable content area for smaller screens.
+- Home actions (new chat, group, profile, PaniStars, refresh and logout) are moving into the upstream `ActionBar` overflow submenu instead of a custom row of buttons.
+- Message bubbles use Telegram theme color keys and a RecyclerListView-backed PaniGram-only adapter; they are still a native port, not Telegram's coupled `ChatMessageCell`.
 - The Android compile workflow no longer serializes every run behind a stale concurrency group; each push can validate independently.
 
 Important architectural boundary:
