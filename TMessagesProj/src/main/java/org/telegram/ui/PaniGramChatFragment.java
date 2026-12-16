@@ -19,6 +19,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramModels;
@@ -230,6 +231,15 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
             @Override public void onSuccess(List<PaniGramModels.Message> messages) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 boolean keepAtBottom = !incremental || !messagesList.canScrollVertically(1);
+                int anchorPosition = -1;
+                int anchorTop = 0;
+                if (!keepAtBottom && messagesList.getLayoutManager() instanceof LinearLayoutManager) {
+                    LinearLayoutManager layout = (LinearLayoutManager) messagesList.getLayoutManager();
+                    anchorPosition = layout.findFirstVisibleItemPosition();
+                    View anchor = anchorPosition == RecyclerView.NO_POSITION
+                            ? null : layout.findViewByPosition(anchorPosition);
+                    if (anchor != null) anchorTop = anchor.getTop();
+                }
                 loading = false;
                 if (!incremental) {
                     messagesAdapter.replace(messages);
@@ -246,7 +256,19 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 emptyView.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
                 emptyView.setText("Пока нет сообщений. Напиши первым.");
                 statusView.setText(count == 0 ? "Пока нет сообщений" : " ");
-                if (keepAtBottom) scrollToBottom();
+                if (keepAtBottom) {
+                    scrollToBottom();
+                } else if (anchorPosition >= 0) {
+                    final int restorePosition = Math.min(anchorPosition, count - 1);
+                    final int restoreTop = anchorTop;
+                    messagesList.post(() -> {
+                        if (messagesList != null
+                                && messagesList.getLayoutManager() instanceof LinearLayoutManager) {
+                            ((LinearLayoutManager) messagesList.getLayoutManager())
+                                    .scrollToPositionWithOffset(restorePosition, restoreTop);
+                        }
+                    });
+                }
             }
 
             @Override public void onError(int statusCode, String message) {
