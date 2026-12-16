@@ -243,9 +243,11 @@ public final class PaniGramWalletActivity extends Activity {
                 instanceId, new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
                 Toast.makeText(PaniGramWalletActivity.this, "Подарок улучшен", Toast.LENGTH_LONG).show();
+                loading = false;
                 loadAll();
             }
             @Override public void onError(int code, String message) {
+                loading = false;
                 refreshButton.setEnabled(true);
                 Toast.makeText(PaniGramWalletActivity.this, message, Toast.LENGTH_LONG).show();
             }
@@ -285,7 +287,6 @@ public final class PaniGramWalletActivity extends Activity {
             @Override public void onSuccess(JSONObject response) {
                 Toast.makeText(PaniGramWalletActivity.this,
                         "Подарок добавлен в инвентарь", Toast.LENGTH_LONG).show();
-                loading = false;
                 loading = false;
                 loadAll();
             }
