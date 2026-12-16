@@ -85,6 +85,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             sender.setTextColor(color(Theme.key_chat_inReplyNameText, 0xFFB79BFF));
             body = new TextView(context);
             body.setTextSize(15);
+            body.setMaxWidth(dp(280));
             body.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
             meta = new TextView(context);
             meta.setTextSize(10);
@@ -109,7 +110,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             String text = message.body == null ? "" : message.body;
             if (message.attachmentName != null && !message.attachmentName.isEmpty()) {
                 text = text.isEmpty() ? "Файл: " + message.attachmentName
-                        : text + "\\nФайл: " + message.attachmentName;
+                        : text + "\nФайл: " + message.attachmentName;
             }
             body.setText(text.isEmpty() ? "Вложение" : text);
             meta.setText(outgoing ? "Вы" : "");
