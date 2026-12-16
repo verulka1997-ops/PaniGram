@@ -108,6 +108,16 @@ public final class PaniGramRepository {
         api.getMyProfile(token, mapped(callback, PaniGramModels.Profile::fromResponse));
     }
 
+    public void updateProfile(android.content.Context context, String bio, Result<Boolean> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        if (bio == null || bio.length() > 160) {
+            callback.onError(0, "Описание профиля должно быть не длиннее 160 символов");
+            return;
+        }
+        api.updateMyProfile(token, bio, mapped(callback, response -> response.optBoolean("ok", false)));
+    }
+
     public void loadChats(android.content.Context context, Result<List<PaniGramModels.Chat>> callback) {
         String token = requireToken(context, callback);
         if (token == null) return;
