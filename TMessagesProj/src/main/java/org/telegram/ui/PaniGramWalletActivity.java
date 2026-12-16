@@ -154,10 +154,7 @@ public final class PaniGramWalletActivity extends Activity {
                     for (int i = 0; i < gifts.length(); i++) {
                         JSONObject gift = gifts.optJSONObject(i);
                         if (gift == null) continue;
-                        String title = gift.optString("name", "Подарок");
-                        String serial = gift.optString("uniqueNumber", "");
-                        addText(title + (serial.isEmpty() ? "" : " · " + serial)
-                                + "\nID: " + gift.optString("publicId", ""));
+                        addInventoryItem(gift);
                     }
                 }
                 done[2] = true;
