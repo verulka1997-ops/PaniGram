@@ -19,6 +19,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramModels;
@@ -102,6 +103,9 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         statusView.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
         statusView.setTextSize(13);
         statusView.setPadding(dp(18), dp(8), dp(18), dp(8));
+        statusView.setOnClickListener(v -> {
+            if (!loading) loadChats();
+        });
         root.addView(statusView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -359,15 +363,40 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
     private void loadChats() {
         if (loading || getParentActivity() == null) return;
         loading = true;
-        statusView.setText("Загрузка…");
+        // Don't flash a loading banner over an already populated list during
+        // periodic background refreshes.
+        if (adapter == null || adapter.getTotalCount() == 0) {
+            statusView.setText("Загрузка…");
+        }
         PaniGramRepository.getInstance().loadChats(getParentActivity(),
                 new PaniGramRepository.Result<List<PaniGramModels.Chat>>() {
             @Override public void onSuccess(List<PaniGramModels.Chat> chats) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                int anchorPosition = RecyclerView.NO_POSITION;
+                int anchorTop = 0;
+                if (listView != null && listView.getVisibility() == View.VISIBLE
+                        && listView.getLayoutManager() instanceof LinearLayoutManager) {
+                    LinearLayoutManager layout = (LinearLayoutManager) listView.getLayoutManager();
+                    anchorPosition = layout.findFirstVisibleItemPosition();
+                    View anchor = anchorPosition == RecyclerView.NO_POSITION
+                            ? null : layout.findViewByPosition(anchorPosition);
+                    if (anchor != null) anchorTop = anchor.getTop();
+                }
                 loading = false;
                 statusView.setText(chatCountLabel(chats == null ? 0 : chats.size()));
                 adapter.setItems(chats);
                 updateEmpty();
+                if (anchorPosition != RecyclerView.NO_POSITION && adapter.getItemCount() > 0) {
+                    final int restorePosition = Math.min(anchorPosition, adapter.getItemCount() - 1);
+                    final int restoreTop = anchorTop;
+                    listView.post(() -> {
+                        if (listView != null
+                                && listView.getLayoutManager() instanceof LinearLayoutManager) {
+                            ((LinearLayoutManager) listView.getLayoutManager())
+                                    .scrollToPositionWithOffset(restorePosition, restoreTop);
+                        }
+                    });
+                }
             }
             @Override public void onError(int statusCode, String message) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
@@ -377,8 +406,10 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                     authRequested = false;
                     onResume();
                 } else {
-                    statusView.setText("Не удалось загрузить чаты: " + message);
-                    showEmpty("Не удалось загрузить чаты");
+                    statusView.setText("Не удалось обновить чаты · нажми здесь, чтобы повторить");
+                    if (adapter == null || adapter.getTotalCount() == 0) {
+                        showEmpty("Не удалось загрузить чаты");
+                    }
                 }
             }
         });
