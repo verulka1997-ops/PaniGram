@@ -292,6 +292,7 @@ export default {
         error: "internal_error",
         message: `Внутренняя ошибка сервера. Этап: ${error?.panigramStage || "request_handler"}`,
         stage: error?.panigramStage || "request_handler",
+        diagnostic: `${error?.name || "Error"}: ${String(error?.message || "unknown").slice(0, 180)}`,
       }, 500);
     }
   },
