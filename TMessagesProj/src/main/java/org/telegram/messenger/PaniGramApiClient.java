@@ -49,9 +49,10 @@ public final class PaniGramApiClient {
 
     static String sanitizeAttachmentFileName(String fileName) {
         if (fileName == null || fileName.trim().isEmpty()) return "attachment";
-        String safe = fileName.replaceAll("[^A-Za-z0-9._ -]", "_")
-                .replace("\\", "_").replace("\"", "_")
-                .replace("\r", "_").replace("\n", "_");
+        // Preserve user-visible Unicode names (including Cyrillic), while
+        // excluding path separators, quotes and control/header characters.
+        String safe = fileName.replaceAll("[^\\\\p{L}\\\\p{N}._ -]", "_")
+                .replace("\\r", "_").replace("\\n", "_");
         safe = safe.trim();
         return safe.isEmpty() || ".".equals(safe) || "..".equals(safe)
                 ? "attachment" : safe;
