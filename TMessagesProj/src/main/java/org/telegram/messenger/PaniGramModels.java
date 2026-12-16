@@ -130,11 +130,15 @@ public final class PaniGramModels {
             JSONObject profile = response.optJSONObject("profile");
             if (user == null) user = new JSONObject();
             if (profile == null) profile = new JSONObject();
-            publicId = user.optString("id", user.optString("public_id", ""));
+            // The profile endpoint includes both the internal numeric DB id and
+            // the public PaniGram ID. Prefer the public identifier whenever present.
+            publicId = user.optString("public_id", user.optString("id", ""));
             username = user.optString("username", "");
             displayName = user.optString("displayName", user.optString("display_name", username));
             avatarUrl = nullable(profile, "avatarUrl");
+            if (avatarUrl == null) avatarUrl = nullable(profile, "avatar_url");
             if (avatarUrl == null) avatarUrl = nullable(user, "avatarUrl");
+            if (avatarUrl == null) avatarUrl = nullable(user, "avatar_url");
             bio = profile.optString("bio", "");
         }
 
