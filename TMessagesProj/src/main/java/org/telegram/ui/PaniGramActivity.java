@@ -183,12 +183,86 @@ public class PaniGramActivity extends Activity {
         TextView name=text("@"+user.optString("username",""),16,Color.rgb(174,190,218),false); name.setGravity(Gravity.CENTER); panel.addView(name);
         TextView ready=text("Регистрация и вход работают. Чаты появятся в следующих обновлениях.",14,Color.rgb(160,168,184),false);
         ready.setGravity(Gravity.CENTER); LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=24;panel.addView(ready,rp);
+        button("Мои чаты", () -> showChats());
         button("Баланс PaniStars", () -> showWallet());
         button("Магазин подарков", () -> showGiftCatalog());
         button("Моя коллекция", () -> showInventory());
         button("Выйти из аккаунта", () -> {
             request("POST","/v1/auth/logout",new JSONObject(),token,data -> logoutLocal(),error -> logoutLocal());
         }).setBackground(bg(Color.rgb(65,72,89),14));
+    }
+
+
+    private void showChats() {
+        base("Твои переписки");
+        message.setText("Загружаем чаты...");
+        request("GET","/v1/chats",null,token,data -> {
+            panel.removeAllViews();
+            JSONArray chats=data.optJSONArray("chats");
+            if(chats==null || chats.length()==0) addPanelText("Пока нет переписок. Начни новый чат по логину пользователя.",14,Color.rgb(190,199,216));
+            if(chats!=null) for(int i=0;i<chats.length();i++) {
+                JSONObject chat=chats.optJSONObject(i); if(chat==null) continue;
+                String id=chat.optString("id","");
+                String title=chat.optString("title","");
+                if(title.isEmpty()) {
+                    JSONArray members=chat.optJSONArray("members");
+                    if(members!=null) for(int j=0;j<members.length();j++) {
+                        JSONObject member=members.optJSONObject(j);
+                        if(member!=null && !member.optString("id").equals(userPublicId())) {
+                            title="@"+member.optString("username","пользователь"); break;
+                        }
+                    }
+                }
+                if(title.isEmpty()) title="Чат PaniGram";
+                String last=chat.optString("lastMessage","");
+                button(title+(last.isEmpty()?"":"\n"+last), () -> showChat(id,title));
+            }
+            button("Новый личный чат", () -> promptDirectChat());
+            button("Назад в профиль", () -> verifySession());
+        },error -> message.setText(error));
+    }
+    private String userPublicId() {
+        return getSharedPreferences(PREFS,MODE_PRIVATE).getString("public_id","");
+    }
+    private void promptDirectChat() {
+        EditText input=new EditText(this); input.setSingleLine(true); input.setHint("Логин пользователя");
+        new AlertDialog.Builder(this).setTitle("Новый чат").setView(input)
+            .setNegativeButton("Отмена",null).setPositiveButton("Создать",(d,w)->{
+                JSONObject b=new JSONObject(); try { b.put("username",input.getText().toString().trim()); } catch(Exception ignored) {}
+                request("POST","/v1/chats/direct",b,token,result->showChat(result.optString("id"),"Переписка"),error->Toast.makeText(this,error,Toast.LENGTH_LONG).show());
+            }).show();
+    }
+    private void showChat(String chatId,String title) {
+        base(title);
+        LinearLayout messages=new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll=new ScrollView(this); scroll.addView(messages);
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,0,1); panel.addView(scroll,sp);
+        EditText input=new EditText(this); input.setSingleLine(false); input.setMinHeight(dp(48)); input.setHint("Сообщение...");
+        panel.addView(input,new LinearLayout.LayoutParams(-1,-2));
+        button("Отправить",()->{
+            String value=input.getText().toString().trim(); if(value.isEmpty())return;
+            JSONObject b=new JSONObject(); try{b.put("body",value);}catch(Exception ignored){}
+            request("POST","/v1/chats/"+chatId+"/messages",b,token,result->{input.setText("");loadChatMessages(chatId,messages,scroll);},error->Toast.makeText(this,error,Toast.LENGTH_LONG).show());
+        });
+        button("Обновить сообщения",()->loadChatMessages(chatId,messages,scroll));
+        button("Назад к чатам",()->showChats());
+        loadChatMessages(chatId,messages,scroll);
+    }
+    private void loadChatMessages(String chatId,LinearLayout messages,ScrollView scroll) {
+        request("GET","/v1/chats/"+chatId+"/messages",null,token,data->{
+            messages.removeAllViews(); JSONArray rows=data.optJSONArray("messages");
+            if(rows==null||rows.length()==0) addChatLine(messages,"Пока нет сообщений.");
+            else for(int i=0;i<rows.length();i++){
+                JSONObject row=rows.optJSONObject(i); if(row==null)continue;
+                addChatLine(messages,row.optString("senderName",row.optString("senderUsername","Пользователь"))+": "+row.optString("body",""));
+            }
+            scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+        },error->Toast.makeText(this,error,Toast.LENGTH_LONG).show());
+    }
+    private void addChatLine(LinearLayout list,String value) {
+        TextView t=text(value,14,Color.WHITE,false); t.setPadding(dp(10),dp(10),dp(10),dp(10));
+        t.setBackground(bg(Color.rgb(36,44,57),dp(12)));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2); p.bottomMargin=dp(7); list.addView(t,p);
     }
 
     private void showWallet() {
