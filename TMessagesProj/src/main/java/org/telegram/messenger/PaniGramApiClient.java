@@ -94,6 +94,30 @@ public final class PaniGramApiClient {
         request("POST", "/v1/gifts/purchase", token, body, callback);
     }
 
+    public void transferGift(String token, long instanceId, String recipientPublicId,
+                             Callback callback) {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("instanceId", instanceId);
+            body.put("recipientPublicId", recipientPublicId);
+        } catch (Exception e) {
+            deliverError(callback, 0, e.getMessage());
+            return;
+        }
+        request("POST", "/v1/gifts/transfer", token, body, callback);
+    }
+
+    public void upgradeGift(String token, long instanceId, Callback callback) {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("instanceId", instanceId);
+        } catch (Exception e) {
+            deliverError(callback, 0, e.getMessage());
+            return;
+        }
+        request("POST", "/v1/gifts/upgrade", token, body, callback);
+    }
+
     public void getMyProfile(String token, Callback callback) {
         request("GET", "/v1/profile/me", token, null, callback);
     }
