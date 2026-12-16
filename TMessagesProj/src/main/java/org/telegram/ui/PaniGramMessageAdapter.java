@@ -70,13 +70,15 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
         for (PaniGramModels.Message item : items) seen.add(messageKey(item));
 
         int oldSize = items.size();
-        long oldLastTime = oldSize == 0 ? Long.MIN_VALUE : items.get(oldSize - 1).createdAt;
         boolean appendAtEnd = true;
         ArrayList<PaniGramModels.Message> added = new ArrayList<>();
         for (PaniGramModels.Message message : messages) {
             if (message == null || !seen.add(messageKey(message))) continue;
             added.add(message);
-            if (message.createdAt < oldLastTime) appendAtEnd = false;
+            if (oldSize > 0
+                    && chronologicalOrder.compare(message, items.get(oldSize - 1)) < 0) {
+                appendAtEnd = false;
+            }
         }
         if (added.isEmpty()) return;
 
