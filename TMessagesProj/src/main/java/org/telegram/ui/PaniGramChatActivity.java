@@ -176,6 +176,17 @@ public final class PaniGramChatActivity extends Activity {
                     messagesColumn.removeAllViews();
                     lastServerId = 0L;
                 }
+                if (incremental && !messages.isEmpty()) {
+                    // A chat that was initially empty may still contain its
+                    // placeholder view. Remove it before appending the first
+                    // message received by the background poller.
+                    for (int i = messagesColumn.getChildCount() - 1; i >= 0; i--) {
+                        View child = messagesColumn.getChildAt(i);
+                        if (Boolean.TRUE.equals(child.getTag(R.id.tag_pani_empty_placeholder))) {
+                            messagesColumn.removeViewAt(i);
+                        }
+                    }
+                }
                 for (PaniGramModels.Message message : messages) {
                     addMessage(message);
                     if (message.serverId > lastServerId) lastServerId = message.serverId;
@@ -293,6 +304,7 @@ public final class PaniGramChatActivity extends Activity {
         empty.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(dp(20), dp(30), dp(20), dp(30));
+        empty.setTag(R.id.tag_pani_empty_placeholder, true);
         messagesColumn.addView(empty);
     }
 
