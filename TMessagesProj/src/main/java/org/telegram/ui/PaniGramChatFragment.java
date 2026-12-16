@@ -194,6 +194,19 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         composer.setHint("Сообщение");
         composer.setImeOptions(EditorInfo.IME_ACTION_SEND);
         composer.setPadding(dp(15), dp(9), dp(15), dp(9));
+        // Keep an independent local draft per PaniGram chat.
+        final android.content.SharedPreferences drafts = context.getSharedPreferences(
+                "panigram_chat_drafts", android.content.Context.MODE_PRIVATE);
+        final String draftKey = "draft_" + chatId;
+        String savedDraft = drafts.getString(draftKey, "");
+        if (savedDraft != null && !savedDraft.isEmpty()) composer.setText(savedDraft);
+        composer.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                drafts.edit().putString(draftKey, s == null ? "" : s.toString()).apply();
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
         composer.setBackground(roundBackground(color(Theme.key_chat_messagePanelText, 0x33222222),
                 color(Theme.key_chat_messagePanelBackground, 0xff25252d), dp(22)));
         composerRow.addView(composer, new LinearLayout.LayoutParams(0,
