@@ -18,6 +18,7 @@ import java.util.ArrayList;
 public final class PaniGramNavigationActivity extends Activity {
     private static final int REQUEST_AUTH = 8101;
     private static final String STATE_AUTH_STARTED = "panigram_auth_started";
+    private static final String STATE_AUTHENTICATED = "panigram_authenticated";
 
     private INavigationLayout navigationLayout;
     private FrameLayout rootView;
@@ -32,10 +33,14 @@ public final class PaniGramNavigationActivity extends Activity {
 
         if (savedInstanceState != null) {
             authStarted = savedInstanceState.getBoolean(STATE_AUTH_STARTED, false);
+            authenticated = savedInstanceState.getBoolean(STATE_AUTHENTICATED, false);
         }
-        // Never expose chat/profile screens based only on a locally cached token.
-        // PaniGramAuthActivity validates the bearer session against the server.
-        if (savedInstanceState == null || !authStarted) {
+        // When the authenticated host is recreated (for example after rotation or
+        // process restoration), rebuild it only after the server validates the session.
+        // If the auth Activity itself is being restored, let Android restore that child.
+        if (authenticated) {
+            startAuthentication();
+        } else if (savedInstanceState == null || !authStarted) {
             startAuthentication();
         }
     }
@@ -77,6 +82,7 @@ public final class PaniGramNavigationActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         outState.putBoolean(STATE_AUTH_STARTED, authStarted);
+        outState.putBoolean(STATE_AUTHENTICATED, authenticated);
         super.onSaveInstanceState(outState);
     }
 
