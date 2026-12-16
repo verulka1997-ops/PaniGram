@@ -19,7 +19,7 @@ This branch is the clean integration base for PaniGram's independent backend and
 
 ## Current milestone
 
-PaniGramSession provides app-private storage for the PaniGram bearer token, public ID and username. It is intentionally separate from Telegram account preferences. The UI/network integration is not complete yet; do not treat this branch as a testable APK until the Telegram account flow has been removed from the launch path and the PaniGram-backed screens compile and pass runtime checks.
+PaniGramSession provides app-private storage for the PaniGram bearer token, public ID and username. PaniGramApiClient now provides an asynchronous HTTP boundary for registration, login, session validation, logout, direct chats, message retrieval and sending. It intentionally does not use Telegram ConnectionsManager, MTProto or Telegram account state. The UI/network integration is not complete yet; do not treat this branch as a testable APK until the Telegram account flow has been removed from the launch path and the PaniGram-backed screens compile and pass runtime checks.
 
 ## Upstream baseline
 
