@@ -100,6 +100,25 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
         return "fallback:" + message.createdAt + ":" + message.senderId + ":" + message.body;
     }
 
+    int findFirstContaining(String query) {
+        if (query == null || query.trim().isEmpty()) return RecyclerListView.NO_POSITION;
+        String needle = query.trim().toLowerCase(java.util.Locale.ROOT);
+        for (int i = 0; i < items.size(); i++) {
+            PaniGramModels.Message message = items.get(i);
+            String body = message == null || message.body == null ? "" : message.body;
+            String attachment = message == null || message.attachmentName == null
+                    ? "" : message.attachmentName;
+            String sender = message == null || message.senderUsername == null
+                    ? "" : message.senderUsername;
+            if (body.toLowerCase(java.util.Locale.ROOT).contains(needle)
+                    || attachment.toLowerCase(java.util.Locale.ROOT).contains(needle)
+                    || sender.toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                return i;
+            }
+        }
+        return RecyclerListView.NO_POSITION;
+    }
+
     @Override public int getItemCount() { return items.size(); }
 
     @Override public long getItemId(int position) {
