@@ -41,7 +41,13 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
-                if (id == -1) finishFragment();
+                if (id == -1) {
+                    finishFragment();
+                    if (getParentActivity() instanceof PaniGramNavigationActivity) {
+                        ((PaniGramNavigationActivity) getParentActivity())
+                                .setBottomNavigationVisible(true);
+                    }
+                }
             }
         });
         root.addView(actionBar, new LinearLayout.LayoutParams(
