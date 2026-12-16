@@ -47,9 +47,27 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
         setHasStableIds(true);
     }
 
+    private static long activityTime(PaniGramModels.Chat chat) {
+        if (chat == null) return Long.MIN_VALUE;
+        return chat.lastMessageAt > 0L ? chat.lastMessageAt : chat.updatedAt;
+    }
+
     void setItems(List<PaniGramModels.Chat> chats) {
         allItems.clear();
-        if (chats != null) allItems.addAll(chats);
+        if (chats != null) {
+            for (PaniGramModels.Chat chat : chats) {
+                if (chat != null) allItems.add(chat);
+            }
+        }
+        // Keep the most recently active conversations first, regardless of
+        // the order returned by the API. Public ID breaks ties deterministically.
+        allItems.sort((left, right) -> {
+            int byActivity = Long.compare(activityTime(right), activityTime(left));
+            if (byActivity != 0) return byActivity;
+            String leftId = left.publicId == null ? "" : left.publicId;
+            String rightId = right.publicId == null ? "" : right.publicId;
+            return leftId.compareTo(rightId);
+        });
         filter(currentQuery);
     }
 
