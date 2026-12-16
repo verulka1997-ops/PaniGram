@@ -1,10 +1,10 @@
 const enc = new TextEncoder();
 const json = (data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
-const rid=()=>{const b=crypto.getRandomValues(new Uint8Array(16));let s="";for(const x of b)s+=String.fromCharCode(x);return btoa(s).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");};
+const rid=()=>{const b=crypto.getRandomValues(new Uint8Array(16));let s="";for(const x of b)s+=String.fromCharCode(x);return btoa(s).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");};
 async function auth(req,db){
- const m=(req.headers.get("authorization")||"").match(/^Bearer\\s+([A-Za-z0-9_-]{30,})$/);if(!m)return null;
+ const m=(req.headers.get("authorization")||"").match(/^Bearer\s+([A-Za-z0-9_-]{30,})$/);if(!m)return null;
  const h=await crypto.subtle.digest("SHA-256",enc.encode(m[1]));
- const hash=btoa(String.fromCharCode(...new Uint8Array(h))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+ const hash=btoa(String.fromCharCode(...new Uint8Array(h))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
  return db.prepare("SELECT u.id,u.public_id,u.username,u.display_name,u.avatar_url FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(hash,Math.floor(Date.now()/1000)).first();
 }
 async function body(req){try{return await req.json()}catch{return null}}
