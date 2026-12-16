@@ -12,9 +12,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -62,8 +62,8 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
     private TextView statusView;
     private TextView downButton;
     private EditText composer;
-    private Button sendButton;
-    private Button attachButton;
+    private ImageView sendButton;
+    private ImageView attachButton;
     private static final int REQUEST_ATTACHMENT = 7412;
     private long lastServerId;
     private boolean loading;
@@ -190,28 +190,28 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         composerRow.addView(composer, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        attachButton = new Button(context);
-        attachButton.setText("＋");
-        attachButton.setTextSize(21);
-        attachButton.setAllCaps(false);
-        attachButton.setMinWidth(dp(42));
-        attachButton.setPadding(0, 0, 0, 0);
+        attachButton = new ImageView(context);
+        attachButton.setImageResource(R.drawable.msg_input_attach2);
+        attachButton.setScaleType(ImageView.ScaleType.CENTER);
+        attachButton.setColorFilter(color(Theme.key_chat_messagePanelIcons, 0xff8e8e93));
         attachButton.setContentDescription("Прикрепить файл");
+        attachButton.setClickable(true);
+        attachButton.setFocusable(true);
         attachButton.setOnClickListener(v -> chooseAttachment());
         composerRow.addView(attachButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
 
-        sendButton = new Button(context);
-        sendButton.setText("➤");
-        sendButton.setTextSize(19);
-        sendButton.setTextColor(Color.WHITE);
-        sendButton.setAllCaps(false);
-        sendButton.setMinWidth(dp(46));
-        sendButton.setMinHeight(dp(46));
-        sendButton.setPadding(0, 0, 0, 0);
-        sendButton.setBackground(roundBackground(0, color(Theme.key_chat_outBubble, 0xff7655c8), dp(24)));
+        sendButton = new ImageView(context);
+        sendButton.setImageResource(R.drawable.msg_send);
+        sendButton.setScaleType(ImageView.ScaleType.CENTER);
+        sendButton.setColorFilter(Color.WHITE);
+        sendButton.setContentDescription("Отправить сообщение");
+        sendButton.setBackground(roundBackground(0,
+                color(Theme.key_chat_messagePanelSend, 0xff3390ec), dp(24)));
+        sendButton.setClickable(true);
+        sendButton.setFocusable(true);
         sendButton.setOnClickListener(v -> sendMessage());
         LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(dp(46), dp(46));
-        sendParams.leftMargin = dp(8);
+        sendParams.leftMargin = dp(7);
         composerRow.addView(sendButton, sendParams);
         root.addView(composerRow);
 
