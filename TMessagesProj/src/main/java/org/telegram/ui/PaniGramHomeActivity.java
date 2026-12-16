@@ -374,8 +374,8 @@ public final class PaniGramHomeActivity extends Activity {
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Создать", (dialog, which) -> {
                     String username = input.getText().toString().trim().replaceFirst("^@", "");
-                    if (!username.matches("[A-Za-z0-9_]{3,32}")) {
-                        Toast.makeText(this, "Логин должен содержать 3–32 латинских символа, цифры или _",
+                    if (!username.matches("[A-Za-z0-9_]{3,24}")) {
+                        Toast.makeText(this, "Логин должен содержать 3–24 латинских символа, цифры или _",
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -423,7 +423,7 @@ public final class PaniGramHomeActivity extends Activity {
                     for (String name : names) {
                         String normalized = name.trim().replaceFirst("^@", "");
                         if (!normalized.isEmpty()
-                                && normalized.matches("[A-Za-z0-9_]{3,32}")
+                                && normalized.matches("[A-Za-z0-9_]{3,24}")
                                 && uniqueNames.add(normalized.toLowerCase(java.util.Locale.US))) {
                             members.put(normalized);
                         } else if (!normalized.isEmpty()) {
