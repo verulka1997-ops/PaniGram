@@ -1,17 +1,25 @@
 package org.telegram.messenger;
 
+import android.content.ContentResolver;
+import android.content.Context;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.os.Handler;
 import android.os.Looper;
 
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -171,6 +179,78 @@ public final class PaniGramApiClient {
         }
         request("GET", "/v1/chats/" + pathSegment(chatId) + "/messages?after=" + afterServerId,
                 token, null, callback);
+    }
+
+    /**
+     * Uploads a user-selected document to the independent PaniGram attachment endpoint.
+     * The server must validate membership and enforce its own size/type limits.
+     */
+    public void uploadAttachment(Context context, String token, String chatId,
+                                 Uri uri, Callback callback) {
+        if (context == null || uri == null || token == null || token.isEmpty()
+                || chatId == null || !chatId.matches("[A-Za-z0-9_-]{1,80}")) {
+            deliverError(callback, 0, "Некорректные данные вложения");
+            return;
+        }
+        executor.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                ContentResolver resolver = context.getContentResolver();
+                String fileName = "attachment";
+                try (Cursor cursor = resolver.query(uri, null, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        if (column >= 0) fileName = cursor.getString(column);
+                    }
+                }
+                if (fileName == null || fileName.trim().isEmpty()) fileName = "attachment";
+                String mime = resolver.getType(uri);
+                if (mime == null || mime.trim().isEmpty()) mime = "application/octet-stream";
+                String boundary = "PaniGram-" + UUID.randomUUID().toString().replace("-", "");
+                URL url = new URL(BASE_URL + "/v1/chats/" + pathSegment(chatId) + "/attachments");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(20000);
+                connection.setReadTimeout(60000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+                connection.setRequestProperty("Accept", "application/json");
+                try (InputStream input = resolver.openInputStream(uri);
+                     DataOutputStream output = new DataOutputStream(connection.getOutputStream())) {
+                    if (input == null) throw new IllegalStateException("Не удалось открыть файл");
+                    output.writeBytes("--" + boundary + "\r\n");
+                    output.writeBytes("Content-Disposition: form-data; name=\"file\"; filename=\""
+                            + fileName.replace("\\", "_").replace("\"", "_") + "\"\r\n");
+                    output.writeBytes("Content-Type: " + mime.replace("\r", "").replace("\n", "") + "\r\n\r\n");
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    long total = 0L;
+                    while ((read = input.read(buffer)) != -1) {
+                        total += read;
+                        if (total > 20L * 1024L * 1024L) {
+                            throw new IllegalArgumentException("Максимальный размер файла — 20 МБ");
+                        }
+                        output.write(buffer, 0, read);
+                    }
+                    output.writeBytes("\r\n--" + boundary + "--\r\n");
+                    output.flush();
+                }
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 200 && status < 400
+                        ? connection.getInputStream() : connection.getErrorStream();
+                String responseText = readFully(stream);
+                JSONObject response = responseText.isEmpty() ? new JSONObject() : new JSONObject(responseText);
+                if (status >= 200 && status < 300) deliverResult(callback, response);
+                else deliverError(callback, status, response.optString("message",
+                        response.optString("error", "Не удалось загрузить файл")));
+            } catch (Exception e) {
+                deliverError(callback, 0, e.getMessage() == null
+                        ? "Не удалось загрузить файл" : e.getMessage());
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        });
     }
 
     public void sendMessage(String token, String chatId, String message, Callback callback) {
