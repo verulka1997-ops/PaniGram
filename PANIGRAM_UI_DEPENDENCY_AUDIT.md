@@ -1,54 +1,49 @@
-# PaniGram upstream UI dependency audit
+# PaniGram upstream UI integration audit
 
-This audit distinguishes upstream Telegram screens from the PaniGram-native screens currently connected to the independent backend.
+## Current launch and account boundary
 
-## Launch path: current state
+- Launcher aliases in `TMessagesProj/src/main/AndroidManifest.xml` target `PaniGramNavigationActivity`.
+- `PaniGramNavigationActivity` creates Telegram's native `INavigationLayout` container and opens `PaniGramDialogsFragment`.
+- The dialogs fragment starts `PaniGramAuthActivity` when no PaniGram session exists. Successful authentication returns to the PaniGram fragment stack.
+- PaniGram identity and bearer-session state are stored by `PaniGramSession`; requests are made through `PaniGramApiClient` and `PaniGramRepository`.
+- PaniGram screens use `PaniGramBaseFragment`, which is isolated from Telegram account state. They must not create fake `TLRPC` users, dialogs, or messages.
+- The application label is already `PaniGram`. Telegram's standard app name and logo must not be used as PaniGram branding.
 
-- Launcher aliases in `AndroidManifest.xml` target `PaniGramHomeActivity`, not `LaunchActivity`.
-- `PaniGramHomeActivity` checks the app-private PaniGram session and opens `PaniGramAuthActivity` when no session exists.
-- Successful PaniGram authentication returns to the PaniGram home host, which loads chats through `PaniGramRepository`.
-- This avoids routing a PaniGram login into Telegram's phone-login flow or fabricating a Telegram user/session.
-- The upstream `LaunchActivity`, `MainTabsActivity` and their Telegram account bootstrap remain in the source tree; they have not been ported to PaniGram and are not the PaniGram launcher destination.
+## What is currently implemented
 
-## Primary upstream screen coupling
-
-| Screen | Important upstream dependencies found | Consequence |
+| Area | Current PaniGram implementation | Remaining gap |
 | --- | --- | --- |
-| `MainTabsActivity` | `MessagesController`, `MessagesStorage`, `UserConfig`, Telegram dialog filters, unread counts, Telegram notifications | Home tabs are not a standalone view over an arbitrary PaniGram chat list. |
-| `DialogsActivity` | `MessagesController`, `MessagesStorage`, `ConnectionsManager`, `TLRPC.Dialog`, `TLRPC.Chat`, Telegram notification events, pinned dialogs and filters | Replacing only the list adapter is insufficient; list state, actions, search and unread state all expect Telegram data. |
-| `ChatActivity` | `TLRPC.User/Chat/Message`, `MessagesController`, `MessagesStorage`, `ConnectionsManager`, typing/read/send events and Telegram media objects | PaniGram conversations need a dedicated data adapter for loading, pagination, sending, delivery state, media and identity. |
-| `ProfileActivity` | `TLRPC.User/Chat`, `MessagesController`, `MessagesStorage`, `ConnectionsManager`, Telegram profile/media APIs | The profile screen must use PaniGram profile and group-member models, not fabricated Telegram objects. |
+| Authentication | Username/password registration and login; saved-session validation; expired-session cleanup | Production hardening, password reset and account recovery |
+| Chat list | Native fragment, Telegram `ActionBar` / `RecyclerListView` primitives, search, drawer, refresh, direct/group creation | Exact upstream row layout, folder tabs, pinned/unread states, gestures and animations |
+| Conversation | Native fragment, message list, text composer, polling, cursor updates, copy action, attachment picker | Full upstream bubble parity, reply/edit/forward/reactions, delivery/read state, voice/media flows |
+| Profile | PaniGram profile, public ID copy, bio editing, Telegram avatar/theme primitives | Avatar upload, profile details and group-member views |
+| Settings | Native PaniGram settings fragment and logout/security entry points | Full settings parity and backend-backed preference storage |
+| PaniStars | Balance, ledger, catalog, inventory, purchase, transfer and upgrade UI | Production catalog validation, complete gift lifecycle and owner controls |
+| Groups | Direct and group chat creation with username validation and duplicate filtering | Group details, member administration, invite links, roles and moderation |
+| Attachments | Android document picker and multipart client request | Worker endpoint, private object storage, authenticated download and server-side limits |
+| Notifications | Android notification permissions exist in the upstream project | PaniGram push delivery, device registration and notification routing |
 
-## PaniGram-native screens currently present
+## Why the upstream screens cannot simply be switched on
 
-- `PaniGramAuthActivity`: independent username/password registration and login.
-- `PaniGramHomeActivity`: PaniGram chat list, direct/group creation, profile/wallet entry points and logout.
-- `PaniGramChatActivity`: text conversation view, incremental polling, send action and scroll-position preservation.
-- `PaniGramProfileActivity`: PaniGram profile and biography editing.
-- `PaniGramWalletActivity`: PaniStars balance, gift catalog/inventory and supported gift actions.
+The original `DialogsActivity`, `ChatActivity`, `DialogCell`, `ChatMessageCell` and `ChatActivityEnterView` are not standalone visual widgets. Their behavior is coupled to Telegram account state, `TLRPC` models, `MessagesController`, `MessagesStorage`, `ConnectionsManager`, notification events and MTProto operations.
 
-These screens use the upstream ActionBar/theme primitives in places, but are not yet a full port of the original Telegram layouts, animations, navigation and interaction patterns. The chat list and message bubbles remain custom-built views.
+Replacing only their adapters or constructing fake Telegram models would make the UI appear connected while sending data through the wrong account stack. That shortcut is explicitly rejected for PaniGram.
 
-## Safe integration boundary
+The correct path is to port the upstream layout, drawing, gesture and animation behavior into PaniGram-owned views/adapters, keeping all data and actions behind `PaniGramRepository`. Where an upstream component can be safely reused without Telegram account state, reuse it directly.
 
-- `PaniGramSession`: app-private bearer-session storage.
-- `PaniGramApiClient`: HTTP-only backend client.
-- `PaniGramModels`: typed server models.
-- `PaniGramRepository`: application-facing operations that preserve PaniGram IDs and never create TLRPC identities.
-- `PaniGramModelsTest`: JVM tests for profile, chat/member and message parsing.
+## Backend blockers
 
-## Remaining integration work
+- The Android repository contains no Cloudflare Worker source or deployable R2 binding configuration.
+- The Android attachment client calls `POST /v1/chats/{chatId}/attachments`, but the deployed Worker currently has no matching handler.
+- Push notifications, read receipts, delivery state, avatar binary upload and administrative APIs still need server implementation.
+- File metadata in a message is not proof that the underlying file has been uploaded or can be downloaded securely.
 
-- Port upstream chat-list visual components and interaction patterns onto PaniGram models without relying on Telegram controllers or TLRPC identities.
-- Port upstream conversation UI behaviors and layout while retaining PaniGram message identity and backend operations.
-- Adapt contacts, group member lists, profile details and settings to PaniGram data.
-- Implement secure media upload/download and attachment UI; attachment metadata alone is not file transfer.
-- Implement push notifications, delivery/read state and owner/admin tools.
-- Compile and run on real Android devices; CI compile/test checks are not device runtime verification.
+Do not deploy guessed Worker changes or expose public, unauthenticated attachment URLs. The server must authenticate the session, verify chat membership, enforce file limits, store bytes privately and authorize downloads.
 
-No APK should be presented as complete until the port is implemented, compiled, and runtime-tested.
+## Validation status
 
-
-## Launcher fragment integration update
-
-The active default launcher now targets `PaniGramNavigationActivity`, whose native navigation stack opens `PaniGramDialogsFragment`. That fragment contains the PaniGram chat list, search, overflow actions, a left navigation drawer, and links to the native profile, wallet and settings fragments. It refreshes the chat list periodically only while resumed. `PaniGramChatFragment` uses the independent PaniGram message API, a native message list, text composer, file picker control, and active-screen incremental polling. These are native PaniGram-backed ports using upstream ActionBar, RecyclerListView, theme, avatar and cell primitives; exact full Telegram parity is still incomplete.
+- A CI compile/test workflow exists and is configured to compile `:TMessagesProj:compileDebugJavaWithJavac` and run `:TMessagesProj:testDebugUnitTest`.
+- The latest validation run must be checked in GitHub Actions; a queued or pending run is not a successful build.
+- CI compilation is not equivalent to installation and runtime testing on an Android device.
+- The previously shared APK is an older debug test build, not a final release.
+- Do not label PaniGram as full Telegram-interface parity or produce a final APK until the port is compiled, tested, and the known backend blockers are resolved or clearly marked as unsupported.
