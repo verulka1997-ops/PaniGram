@@ -40,6 +40,16 @@ public final class PaniGramApiClient {
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+    static String sanitizeAttachmentFileName(String fileName) {
+        if (fileName == null || fileName.trim().isEmpty()) return "attachment";
+        String safe = fileName.replaceAll("[^A-Za-z0-9._ -]", "_")
+                .replace("\\", "_").replace("\"", "_")
+                .replace("\r", "_").replace("\n", "_");
+        safe = safe.trim();
+        return safe.isEmpty() || ".".equals(safe) || "..".equals(safe)
+                ? "attachment" : safe;
+    }
+
     private PaniGramApiClient() {}
 
     public static PaniGramApiClient getInstance() {
@@ -227,8 +237,7 @@ public final class PaniGramApiClient {
                      DataOutputStream output = new DataOutputStream(connection.getOutputStream())) {
                     if (input == null) throw new IllegalStateException("Не удалось открыть файл");
                     output.writeBytes("--" + boundary + "\r\n");
-                    String safeFileName = fileName.replaceAll("[^A-Za-z0-9._ -]", "_")
-                            .replace("\\", "_").replace("\"", "_").replace("\r", "_").replace("\n", "_");
+                    String safeFileName = sanitizeAttachmentFileName(fileName);
                     output.write(("Content-Disposition: form-data; name=\"file\"; filename=\""
                             + safeFileName + "\"\r\n").getBytes(StandardCharsets.UTF_8));
                     output.write(("Content-Type: " + mime + "\r\n\r\n")
