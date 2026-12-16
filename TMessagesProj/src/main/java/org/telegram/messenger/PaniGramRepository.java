@@ -1,0 +1,184 @@
+package org.telegram.messenger;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.List;
+
+/**
+ * Typed application boundary for the independent PaniGram backend.
+ *
+ * This class intentionally exposes PaniGram models and IDs only. It must not
+ * manufacture TLRPC objects, write UserConfig, or invoke MTProto controllers.
+ */
+public final class PaniGramRepository {
+    public interface Result<T> {
+        void onSuccess(T value);
+        void onError(int statusCode, String message);
+    }
+
+    private static final PaniGramRepository INSTANCE = new PaniGramRepository();
+    private final PaniGramApiClient api = PaniGramApiClient.getInstance();
+
+    private PaniGramRepository() {}
+
+    public static PaniGramRepository getInstance() {
+        return INSTANCE;
+    }
+
+    public boolean hasSession(android.content.Context context) {
+        return PaniGramSession.isLoggedIn(context);
+    }
+
+    public String currentPublicId(android.content.Context context) {
+        return PaniGramSession.publicId(context);
+    }
+
+    public void register(android.content.Context context, String username, String password,
+                         String displayName, Result<PaniGramModels.Profile> callback) {
+        api.register(username, password, displayName, sessionCallback(context, callback));
+    }
+
+    public void login(android.content.Context context, String username, String password,
+                      Result<PaniGramModels.Profile> callback) {
+        api.login(username, password, sessionCallback(context, callback));
+    }
+
+    private PaniGramApiClient.Callback sessionCallback(android.content.Context context,
+                                                         Result<PaniGramModels.Profile> callback) {
+        return new PaniGramApiClient.Callback() {
+            @Override
+            public void onResult(JSONObject response) {
+                String token = response.optString("token", "");
+                JSONObject user = response.optJSONObject("user");
+                if (user == null || token.isEmpty()) {
+                    callback.onError(0, "Некорректный ответ сервера PaniGram");
+                    return;
+                }
+                String publicId = user.optString("public_id", "");
+                String username = user.optString("username", "");
+                if (publicId.isEmpty() || username.isEmpty()) {
+                    callback.onError(0, "Сервер не вернул идентификатор пользователя");
+                    return;
+                }
+                PaniGramSession.save(context.getApplicationContext(), token, publicId, username);
+                callback.onSuccess(PaniGramModels.Profile.fromResponse(response));
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                callback.onError(statusCode, message);
+            }
+        };
+    }
+
+    public void loadProfile(android.content.Context context, Result<PaniGramModels.Profile> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        api.getMyProfile(token, mapped(callback, PaniGramModels.Profile::fromResponse));
+    }
+
+    public void loadChats(android.content.Context context, Result<List<PaniGramModels.Chat>> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        api.getChats(token, mapped(callback, PaniGramModels.Chat::listFromResponse));
+    }
+
+    public void createDirectChat(android.content.Context context, String username,
+                                 Result<String> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        api.createDirectChat(token, username, mapped(callback,
+                response -> response.optString("id", "")));
+    }
+
+    public void createGroupChat(android.content.Context context, String title, JSONArray usernames,
+                                Result<String> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        JSONArray safeUsernames = usernames == null ? new JSONArray() : usernames;
+        api.createGroupChat(token, title, safeUsernames, mapped(callback,
+                response -> response.optString("id", "")));
+    }
+
+    public void loadMessages(android.content.Context context, String chatId, long afterServerId,
+                             Result<List<PaniGramModels.Message>> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        if (!validId(chatId) || afterServerId < 0L) {
+            callback.onError(0, "Некорректный идентификатор чата или курсор сообщений");
+            return;
+        }
+        api.getMessages(token, chatId, afterServerId,
+                mapped(callback, PaniGramModels.Message::listFromResponse));
+    }
+
+    public void sendMessage(android.content.Context context, String chatId, String body,
+                            Result<JSONObject> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        if (!validId(chatId) || body == null || body.trim().isEmpty()) {
+            callback.onError(0, "Сообщение или идентификатор чата некорректны");
+            return;
+        }
+        api.sendMessage(token, chatId, body, mapped(callback, response -> response));
+    }
+
+    public void logout(android.content.Context context, Result<Boolean> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        api.logout(token, new PaniGramApiClient.Callback() {
+            @Override
+            public void onResult(JSONObject response) {
+                PaniGramSession.clear(context.getApplicationContext());
+                callback.onSuccess(true);
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                callback.onError(statusCode, message);
+            }
+        });
+    }
+
+    private <T> String requireToken(android.content.Context context, Result<T> callback) {
+        String token = PaniGramSession.token(context);
+        if (token == null || token.isEmpty()) {
+            callback.onError(401, "Требуется войти в PaniGram");
+            return null;
+        }
+        return token;
+    }
+
+    private interface Mapper<T> {
+        T map(JSONObject response);
+    }
+
+    private <T> PaniGramApiClient.Callback mapped(Result<T> callback, Mapper<T> mapper) {
+        return new PaniGramApiClient.Callback() {
+            @Override
+            public void onResult(JSONObject response) {
+                try {
+                    T value = mapper.map(response);
+                    if (value == null || (value instanceof String && ((String) value).isEmpty())) {
+                        callback.onError(0, "Сервер вернул неполные данные PaniGram");
+                    } else {
+                        callback.onSuccess(value);
+                    }
+                } catch (Exception e) {
+                    callback.onError(0, e.getMessage() == null
+                            ? "Не удалось обработать ответ PaniGram" : e.getMessage());
+                }
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                callback.onError(statusCode, message);
+            }
+        };
+    }
+
+    private boolean validId(String value) {
+        return value != null && value.matches("[A-Za-z0-9_-]{1,80}");
+    }
+}
