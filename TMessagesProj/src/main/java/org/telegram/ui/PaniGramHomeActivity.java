@@ -371,10 +371,29 @@ public final class PaniGramHomeActivity extends Activity {
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Создать", (dialog, which) -> {
                     String groupTitle = title.getText().toString().trim();
+                    if (groupTitle.isEmpty()) {
+                        Toast.makeText(this, "Укажи название группы", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     String[] names = usernames.getText().toString().split(",");
                     JSONArray members = new JSONArray();
+                    java.util.HashSet<String> uniqueNames = new java.util.HashSet<>();
                     for (String name : names) {
-                        if (!name.trim().isEmpty()) members.put(name.trim());
+                        String normalized = name.trim().replaceFirst("^@", "");
+                        if (!normalized.isEmpty()
+                                && normalized.matches("[A-Za-z0-9_]{3,32}")
+                                && uniqueNames.add(normalized.toLowerCase(java.util.Locale.US))) {
+                            members.put(normalized);
+                        } else if (!normalized.isEmpty()) {
+                            Toast.makeText(this, "Проверь логин: " + name.trim(),
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                    }
+                    if (members.length() == 0) {
+                        Toast.makeText(this, "Добавь хотя бы одного участника",
+                                Toast.LENGTH_SHORT).show();
+                        return;
                     }
                     setBusy(true);
                     PaniGramRepository.getInstance().createGroupChat(
