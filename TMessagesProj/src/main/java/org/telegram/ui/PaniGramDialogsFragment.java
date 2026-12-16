@@ -48,9 +48,13 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         actionBar.setBackgroundColor(color(Theme.key_actionBarDefault, background));
         actionBar.setTitle("PaniGram");
         actionBar.setSubtitle("Независимый мессенджер");
+        org.telegram.ui.ActionBar.ActionBarMenuItem menu = actionBar.createMenu().addItem(9000, "⋮");
+        menu.addSubItem(1, 0, "Обновить чаты");
+        menu.addSubItem(2, 0, "Мой профиль");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
                 if (id == 1) loadChats();
+                else if (id == 2) presentFragment(new PaniGramProfileFragment());
             }
         });
         root.addView(actionBar, new LinearLayout.LayoutParams(
