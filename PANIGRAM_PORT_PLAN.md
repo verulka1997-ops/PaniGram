@@ -73,6 +73,7 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 - Reworked the message composer into a rounded Telegram-style input surface with a compact send control.
 - Added a separate GitHub Actions workflow to build the current universal debug APK and publish it as a downloadable workflow artifact. The APK build is intentionally tied to the exact commit that triggered it; later source commits are built by later workflow runs.
 - The debug APK is a test build, not a release-signed production build. It still needs installation and runtime testing on an Android device.
+- CI checkout now initializes recursive Git submodules, including the native libraries required by the Telegram CMake build. The previous APK attempt failed before compilation because these native submodules were missing; the corrected run is in progress.
 
 ## App entry point
 
@@ -85,6 +86,7 @@ The product target is a full Telegram-Android-style interface, not merely a dark
 
 Recent source changes:
 - The home dialog list uses Telegram's `RecyclerListView` with a PaniGram-only adapter and PaniGram models.
+- Dialog rows now display the latest message/activity time using Telegram's chat-date theme color, with reserved space so the time does not overlap the title or preview.
 - The conversation timeline now uses `RecyclerListView` and a PaniGram-only message adapter; it keeps server cursor polling, incremental appends, bottom-follow behavior and a usable composer during background refresh.
 - The profile now uses Telegram's `AvatarDrawable` and `TextCell` primitives for its identity header and settings rows, with a scrollable content area for smaller screens.
 - Home actions (new chat, group, profile, PaniStars, refresh and logout) are moving into the upstream `ActionBar` overflow submenu instead of a custom row of buttons.
