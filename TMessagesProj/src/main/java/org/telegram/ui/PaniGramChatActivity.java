@@ -1,6 +1,8 @@
 package org.telegram.ui;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -44,6 +46,7 @@ public final class PaniGramChatActivity extends Activity {
     private Button sendButton;
     private TextView statusView;
     private static final String STATE_DRAFT = "panigram_chat_draft";
+    private static final int REQUEST_ATTACHMENT = 7412;
     private long lastServerId;
     private boolean loading;
     private boolean sending;
@@ -160,6 +163,15 @@ public final class PaniGramChatActivity extends Activity {
         }});
         composerRow.addView(composer, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button attachButton = new Button(this);
+        attachButton.setText("＋");
+        attachButton.setTextSize(21);
+        attachButton.setAllCaps(false);
+        attachButton.setMinWidth(dp(42));
+        attachButton.setPadding(0, 0, 0, 0);
+        attachButton.setContentDescription("Прикрепить файл");
+        attachButton.setOnClickListener(v -> chooseAttachment());
+        composerRow.addView(attachButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         sendButton = new Button(this);
         sendButton.setText("➤");
         sendButton.setTextSize(19);
@@ -229,6 +241,55 @@ public final class PaniGramChatActivity extends Activity {
                     statusView.setText("Ошибка загрузки");
                     Toast.makeText(PaniGramChatActivity.this, message, Toast.LENGTH_LONG).show();
                 }
+            }
+        });
+    }
+
+    private void chooseAttachment() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQUEST_ATTACHMENT);
+        } catch (Exception e) {
+            Toast.makeText(this, "Не удалось открыть выбор файлов", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_ATTACHMENT || resultCode != RESULT_OK
+                || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        try {
+            getContentResolver().takePersistableUriPermission(uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (Exception ignored) {
+            // Temporary access from the document picker is sufficient for this upload.
+        }
+        sending = true;
+        setSendingBusy(true);
+        sendButton.setText("…");
+        statusView.setText("Загружаем вложение…");
+        PaniGramRepository.getInstance().uploadAttachment(getApplicationContext(), chatId, uri,
+                new PaniGramRepository.Result<org.json.JSONObject>() {
+            @Override public void onSuccess(org.json.JSONObject response) {
+                sending = false;
+                setSendingBusy(false);
+                sendButton.setText("➤");
+                Toast.makeText(PaniGramChatActivity.this,
+                        "Файл отправлен", Toast.LENGTH_SHORT).show();
+                loadMessages(false);
+            }
+            @Override public void onError(int statusCode, String message) {
+                sending = false;
+                setSendingBusy(false);
+                sendButton.setText("➤");
+                statusView.setText("Не удалось отправить вложение");
+                Toast.makeText(PaniGramChatActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
     }
