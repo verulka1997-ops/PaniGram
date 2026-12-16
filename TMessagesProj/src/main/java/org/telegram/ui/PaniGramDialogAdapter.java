@@ -1,0 +1,194 @@
+package org.telegram.ui;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.PaniGramModels;
+import org.telegram.messenger.PaniGramSession;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.AvatarDrawable;
+import org.telegram.ui.Components.RecyclerListView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * PaniGram-native dialog adapter. It deliberately binds PaniGram models
+ * directly and does not construct Telegram TLRPC users or dialogs.
+ */
+final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
+    interface OnDialogClickListener {
+        void onClick(PaniGramModels.Chat chat, String title);
+    }
+
+    private final Context context;
+    private final ArrayList<PaniGramModels.Chat> items = new ArrayList<>();
+    private final OnDialogClickListener clickListener;
+
+    PaniGramDialogAdapter(Context context, OnDialogClickListener listener) {
+        this.context = context;
+        this.clickListener = listener;
+        setHasStableIds(true);
+    }
+
+    void setItems(List<PaniGramModels.Chat> chats) {
+        items.clear();
+        if (chats != null) items.addAll(chats);
+        notifyDataSetChanged();
+    }
+
+    PaniGramModels.Chat getItem(int position) {
+        return position >= 0 && position < items.size() ? items.get(position) : null;
+    }
+
+    String getTitle(PaniGramModels.Chat chat) {
+        if (chat == null) return "Чат PaniGram";
+        if (chat.title != null && !chat.title.trim().isEmpty()) return chat.title;
+        String ownUsername = PaniGramSession.username(context);
+        if (chat.members != null) {
+            for (PaniGramModels.Member member : chat.members) {
+                if (member == null) continue;
+                if (ownUsername == null || member.username == null
+                        || !member.username.equalsIgnoreCase(ownUsername)) {
+                    if (member.displayName != null && !member.displayName.trim().isEmpty()) {
+                        return member.displayName;
+                    }
+                    if (member.username != null && !member.username.isEmpty()) {
+                        return member.username;
+                    }
+                }
+            }
+        }
+        return "Чат PaniGram";
+    }
+
+    @Override
+    public int getItemCount() {
+        return items.size();
+    }
+
+    @Override
+    public long getItemId(int position) {
+        PaniGramModels.Chat chat = getItem(position);
+        return chat == null || chat.publicId == null ? position : chat.publicId.hashCode();
+    }
+
+    @Override
+    public boolean isEnabled(RecyclerListView.ViewHolder holder) {
+        return holder.getAdapterPosition() != RecyclerListView.NO_POSITION;
+    }
+
+    @Override
+    public RecyclerListView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+        DialogRow row = new DialogRow(context);
+        return new RecyclerListView.Holder(row);
+    }
+
+    @Override
+    public void onBindViewHolder(RecyclerListView.ViewHolder holder, int position) {
+        PaniGramModels.Chat chat = getItem(position);
+        if (chat == null) return;
+        DialogRow row = (DialogRow) holder.itemView;
+        String title = getTitle(chat);
+        row.bind(chat, title);
+        row.setOnClickListener(v -> {
+            if (clickListener != null) clickListener.onClick(chat, title);
+        });
+    }
+
+    private static int dp(float value) {
+        return AndroidUtilities.dp(value);
+    }
+
+    private static int color(int key, int fallback) {
+        try { return Theme.getColor(key); } catch (Throwable ignored) { return fallback; }
+    }
+
+    private static final class DialogRow extends FrameLayout {
+        private final ImageView avatar;
+        private final TextView name;
+        private final TextView preview;
+        private final TextView time;
+        private final View divider;
+        private final AvatarDrawable avatarDrawable = new AvatarDrawable();
+
+        DialogRow(Context context) {
+            super(context);
+            setMinimumHeight(dp(72));
+            setBackground(Theme.createSelectorDrawable(color(Theme.key_listSelector, 0x16000000)));
+
+            avatar = new ImageView(context);
+            avatar.setScaleType(ImageView.ScaleType.CENTER);
+            avatar.setImageDrawable(avatarDrawable);
+            FrameLayout.LayoutParams avatarParams = new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER_VERTICAL | Gravity.LEFT);
+            avatarParams.leftMargin = dp(12);
+            addView(avatar, avatarParams);
+
+            LinearLayout textBlock = new LinearLayout(context);
+            textBlock.setOrientation(LinearLayout.VERTICAL);
+            textBlock.setGravity(Gravity.CENTER_VERTICAL);
+            FrameLayout.LayoutParams textParams = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            textParams.leftMargin = dp(78);
+            textParams.rightMargin = dp(14);
+            addView(textBlock, textParams);
+
+            name = new TextView(context);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            name.setTextSize(16);
+            name.setTypeface(Typeface.DEFAULT, Typeface.MEDIUM);
+            name.setTextColor(color(Theme.key_chats_name, Color.WHITE));
+            textBlock.addView(name, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            preview = new TextView(context);
+            preview.setSingleLine(true);
+            preview.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            preview.setTextSize(14);
+            preview.setTextColor(color(Theme.key_chats_message, 0xff8e8e93));
+            LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            previewParams.topMargin = dp(4);
+            textBlock.addView(preview, previewParams);
+
+            time = new TextView(context);
+            time.setVisibility(GONE);
+            time.setTextSize(11);
+            FrameLayout.LayoutParams timeParams = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.RIGHT | Gravity.TOP);
+            timeParams.rightMargin = dp(14);
+            timeParams.topMargin = dp(13);
+            addView(time, timeParams);
+
+            divider = new View(context);
+            divider.setBackgroundColor(color(Theme.key_divider, 0x22000000));
+            FrameLayout.LayoutParams dividerParams = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(0.5f), Gravity.BOTTOM);
+            dividerParams.leftMargin = dp(78);
+            addView(divider, dividerParams);
+        }
+
+        void bind(PaniGramModels.Chat chat, String title) {
+            name.setText(title);
+            String last = chat.lastMessage == null || chat.lastMessage.isEmpty()
+                    ? ("group".equals(chat.type) ? "Группа" : "Начните переписку")
+                    : chat.lastMessage;
+            preview.setText(last);
+            long stableColorId = chat.publicId == null ? title.hashCode() : chat.publicId.hashCode();
+            avatarDrawable.setInfo(stableColorId, title, "");
+            avatar.invalidate();
+        }
+    }
+}
