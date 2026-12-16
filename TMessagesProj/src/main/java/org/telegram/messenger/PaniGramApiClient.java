@@ -1,6 +1,7 @@
 package org.telegram.messenger;
 
 import android.content.ContentResolver;
+import android.content.res.AssetFileDescriptor;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
@@ -11,7 +12,6 @@ import android.os.Looper;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
-import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -206,6 +206,12 @@ public final class PaniGramApiClient {
                 if (fileName == null || fileName.trim().isEmpty()) fileName = "attachment";
                 String mime = resolver.getType(uri);
                 if (mime == null || mime.trim().isEmpty()) mime = "application/octet-stream";
+                mime = mime.replace("\r", "").replace("\n", "");
+                try (AssetFileDescriptor descriptor = resolver.openAssetFileDescriptor(uri, "r")) {
+                    if (descriptor != null && descriptor.getLength() > 20L * 1024L * 1024L) {
+                        throw new IllegalArgumentException("Максимальный размер файла — 20 МБ");
+                    }
+                }
                 String boundary = "PaniGram-" + UUID.randomUUID().toString().replace("-", "");
                 URL url = new URL(BASE_URL + "/v1/chats/" + pathSegment(chatId) + "/attachments");
                 connection = (HttpURLConnection) url.openConnection();
@@ -213,6 +219,7 @@ public final class PaniGramApiClient {
                 connection.setConnectTimeout(20000);
                 connection.setReadTimeout(60000);
                 connection.setDoOutput(true);
+                connection.setChunkedStreamingMode(8192);
                 connection.setRequestProperty("Authorization", "Bearer " + token);
                 connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
                 connection.setRequestProperty("Accept", "application/json");
@@ -220,9 +227,12 @@ public final class PaniGramApiClient {
                      DataOutputStream output = new DataOutputStream(connection.getOutputStream())) {
                     if (input == null) throw new IllegalStateException("Не удалось открыть файл");
                     output.writeBytes("--" + boundary + "\r\n");
-                    output.writeBytes("Content-Disposition: form-data; name=\"file\"; filename=\""
-                            + fileName.replace("\\", "_").replace("\"", "_").replace("\r", "_").replace("\n", "_") + "\"\r\n");
-                    output.writeBytes("Content-Type: " + mime.replace("\r", "").replace("\n", "") + "\r\n\r\n");
+                    String safeFileName = fileName.replaceAll("[^A-Za-z0-9._ -]", "_")
+                            .replace("\\", "_").replace("\"", "_").replace("\r", "_").replace("\n", "_");
+                    output.write(("Content-Disposition: form-data; name=\"file\"; filename=\""
+                            + safeFileName + "\"\\r\\n").getBytes(StandardCharsets.UTF_8));
+                    output.write(("Content-Type: " + mime + "\\r\\n\\r\\n")
+                            .getBytes(StandardCharsets.UTF_8));
                     byte[] buffer = new byte[8192];
                     int read;
                     long total = 0L;
