@@ -55,7 +55,7 @@ public final class PaniGramRepository {
                     callback.onError(0, "Некорректный ответ сервера PaniGram");
                     return;
                 }
-                String publicId = user.optString("public_id", "");
+                String publicId = user.optString("id", user.optString("public_id", ""));
                 String username = user.optString("username", "");
                 if (publicId.isEmpty() || username.isEmpty()) {
                     callback.onError(0, "Сервер не вернул идентификатор пользователя");
