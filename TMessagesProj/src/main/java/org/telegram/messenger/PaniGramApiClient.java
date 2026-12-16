@@ -71,6 +71,29 @@ public final class PaniGramApiClient {
         request("POST", "/v1/auth/logout", token, new JSONObject(), callback);
     }
 
+    public void getWallet(String token, Callback callback) {
+        request("GET", "/v1/wallet", token, null, callback);
+    }
+
+    public void getGiftCatalog(Callback callback) {
+        request("GET", "/v1/gifts/catalog", null, null, callback);
+    }
+
+    public void getGiftInventory(String token, Callback callback) {
+        request("GET", "/v1/gifts/inventory", token, null, callback);
+    }
+
+    public void purchaseGift(String token, long giftId, Callback callback) {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("giftId", giftId);
+        } catch (Exception e) {
+            deliverError(callback, 0, e.getMessage());
+            return;
+        }
+        request("POST", "/v1/gifts/purchase", token, body, callback);
+    }
+
     public void getMyProfile(String token, Callback callback) {
         request("GET", "/v1/profile/me", token, null, callback);
     }
