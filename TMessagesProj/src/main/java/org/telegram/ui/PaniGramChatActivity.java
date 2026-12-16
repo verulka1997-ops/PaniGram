@@ -50,7 +50,9 @@ public final class PaniGramChatActivity extends Activity {
     private final Runnable refreshRunnable = new Runnable() {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
-            loadMessages(true);
+            if (!loading && !sending) {
+                loadMessages(true);
+            }
             refreshHandler.postDelayed(this, 5000L);
         }
     };
@@ -178,9 +180,11 @@ public final class PaniGramChatActivity extends Activity {
                 if (!incremental && messages.isEmpty()) {
                     showMessage("Пока нет сообщений. Напиши первым.");
                 }
-                statusView.setText(messages.isEmpty()
-                        ? (incremental ? "Новых сообщений нет" : "Пока нет сообщений")
-                        : "Сообщений загружено: " + messages.size());
+                if (!incremental || !messages.isEmpty()) {
+                    statusView.setText(messages.isEmpty()
+                            ? "Пока нет сообщений"
+                            : "Сообщений загружено: " + messages.size());
+                }
                 scrollToBottom();
             }
 
