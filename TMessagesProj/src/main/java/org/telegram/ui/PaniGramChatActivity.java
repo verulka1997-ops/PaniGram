@@ -295,8 +295,11 @@ public final class PaniGramChatActivity extends Activity {
                 sending = false;
                 setSendingBusy(false);
                 sendButton.setText("➤");
-                statusView.setText("Не удалось отправить вложение");
-                Toast.makeText(PaniGramChatActivity.this, message, Toast.LENGTH_LONG).show();
+                String userMessage = statusCode == 404
+                        ? "Сервер PaniGram пока не поддерживает отправку файлов"
+                        : message;
+                statusView.setText(userMessage);
+                Toast.makeText(PaniGramChatActivity.this, userMessage, Toast.LENGTH_LONG).show();
             }
         });
     }
