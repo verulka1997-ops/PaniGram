@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,6 +25,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramModels;
 import org.telegram.messenger.PaniGramRepository;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
 
 import java.util.List;
@@ -41,7 +41,6 @@ public final class PaniGramHomeActivity extends Activity {
     private PaniGramDialogAdapter chatAdapter;
     private TextView emptyView;
     private TextView statusView;
-    private Button refreshButton;
     private boolean loading;
     private boolean firstResume = true;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
@@ -100,45 +99,27 @@ public final class PaniGramHomeActivity extends Activity {
         actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
         actionBar.setSubtitle("Независимый мессенджер");
         actionBar.setSubtitleColor(color(Theme.key_actionBarDefaultSubtitle, Color.LTGRAY));
+        ActionBarMenuItem menu = actionBar.createMenu().addItem(9001, "⋮");
+        menu.addSubItem(1, 0, "Новый чат");
+        menu.addSubItem(2, 0, "Новая группа");
+        menu.addSubItem(3, 0, "Мой профиль");
+        menu.addSubItem(4, 0, "PaniStars и подарки");
+        menu.addSubItem(5, 0, "Обновить список");
+        menu.addSubItem(6, 0, "Выйти");
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override public void onItemClick(int id) {
+                if (id == 1) showDirectChatDialog();
+                else if (id == 2) showGroupDialog();
+                else if (id == 3) startActivity(new Intent(PaniGramHomeActivity.this,
+                        PaniGramProfileActivity.class));
+                else if (id == 4) startActivity(new Intent(PaniGramHomeActivity.this,
+                        PaniGramWalletActivity.class));
+                else if (id == 5) loadChats();
+                else if (id == 6) logout();
+            }
+        });
         root.addView(actionBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setPadding(dp(12), dp(10), dp(12), dp(8));
-        actions.setGravity(Gravity.CENTER_VERTICAL);
-
-        Button newChat = actionButton("Новый чат");
-        newChat.setOnClickListener(v -> showDirectChatDialog());
-        actions.addView(newChat, weightedButtonParams());
-
-        Button newGroup = actionButton("Группа");
-        newGroup.setOnClickListener(v -> showGroupDialog());
-        LinearLayout.LayoutParams groupParams = weightedButtonParams();
-        groupParams.leftMargin = dp(8);
-        actions.addView(newGroup, groupParams);
-
-        Button profile = actionButton("Профиль");
-        profile.setOnClickListener(v -> startActivity(
-                new Intent(this, PaniGramProfileActivity.class)));
-        LinearLayout.LayoutParams profileParams = weightedButtonParams();
-        profileParams.leftMargin = dp(8);
-        actions.addView(profile, profileParams);
-
-        Button logout = actionButton("Выйти");
-        logout.setOnClickListener(v -> logout());
-        LinearLayout.LayoutParams logoutParams = weightedButtonParams();
-        logoutParams.leftMargin = dp(8);
-        actions.addView(logout, logoutParams);
-        root.addView(actions);
-
-        Button wallet = actionButton("PaniStars и подарки");
-        wallet.setOnClickListener(v -> startActivity(
-                new Intent(this, PaniGramWalletActivity.class)));
-        LinearLayout.LayoutParams walletParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
-        walletParams.setMargins(dp(12), dp(0), dp(12), dp(8));
-        root.addView(wallet, walletParams);
 
         statusView = new TextView(this);
         statusView.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
@@ -146,13 +127,6 @@ public final class PaniGramHomeActivity extends Activity {
         statusView.setPadding(dp(18), dp(8), dp(18), dp(8));
         root.addView(statusView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        refreshButton = actionButton("Обновить список");
-        refreshButton.setOnClickListener(v -> loadChats());
-        LinearLayout.LayoutParams refreshParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
-        refreshParams.setMargins(dp(14), dp(2), dp(14), dp(8));
-        root.addView(refreshButton, refreshParams);
 
         FrameLayout listContainer = new FrameLayout(this);
         chatRecycler = new RecyclerListView(this);
@@ -335,8 +309,7 @@ public final class PaniGramHomeActivity extends Activity {
     }
 
     private void setBusy(boolean busy) {
-        refreshButton.setEnabled(!busy);
-        refreshButton.setText(busy ? "Загрузка…" : "Обновить список");
+        if (statusView != null && busy) statusView.setText("Загрузка…");
     }
 
     private void showEmpty(String message) {
@@ -354,25 +327,6 @@ public final class PaniGramHomeActivity extends Activity {
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setPadding(dp(12), 0, dp(12), 0);
         return input;
-    }
-
-    private Button actionButton(String text) {
-        Button button = new Button(this);
-        button.setText(text);
-        button.setTextSize(12);
-        button.setAllCaps(false);
-        return button;
-    }
-
-    private LinearLayout.LayoutParams weightedButtonParams() {
-        return new LinearLayout.LayoutParams(0, dp(42), 1f);
-    }
-
-    private GradientDrawable selectableBackground() {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color(Theme.key_windowBackgroundWhite, Color.DKGRAY));
-        drawable.setCornerRadius(dp(12));
-        return drawable;
     }
 
     private int color(int key, int fallback) {
