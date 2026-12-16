@@ -1,0 +1,283 @@
+package org.telegram.ui;
+
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.PaniGramModels;
+import org.telegram.messenger.PaniGramRepository;
+import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.RecyclerListView;
+
+import java.util.List;
+
+/**
+ * Conversation screen hosted by Telegram's native ActionBarLayout stack.
+ * It uses PaniGram models and APIs only; no Telegram account or MTProto state.
+ */
+public final class PaniGramChatFragment extends PaniGramBaseFragment {
+    private static final String ARG_CHAT_ID = "panigram_chat_id";
+    private static final String ARG_CHAT_TITLE = "panigram_chat_title";
+    private static final long REFRESH_INTERVAL_MS = 5000L;
+
+    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private final Runnable refreshRunnable = new Runnable() {
+        @Override public void run() {
+            if (!isFinished && getParentActivity() != null && !loading && !sending) {
+                loadMessages(true);
+            }
+            if (!isFinished) refreshHandler.postDelayed(this, REFRESH_INTERVAL_MS);
+        }
+    };
+
+    private String chatId;
+    private String chatTitle;
+    private RecyclerListView messagesList;
+    private PaniGramMessageAdapter messagesAdapter;
+    private TextView emptyView;
+    private TextView statusView;
+    private EditText composer;
+    private Button sendButton;
+    private long lastServerId;
+    private boolean loading;
+    private boolean sending;
+
+    public PaniGramChatFragment(String chatId, String chatTitle) {
+        super(arguments(chatId, chatTitle));
+    }
+
+    private static Bundle arguments(String chatId, String chatTitle) {
+        Bundle args = new Bundle();
+        args.putString(ARG_CHAT_ID, chatId);
+        args.putString(ARG_CHAT_TITLE, chatTitle);
+        return args;
+    }
+
+    @Override
+    protected View createView(android.content.Context context) {
+        Bundle args = getArguments();
+        chatId = args == null ? null : args.getString(ARG_CHAT_ID);
+        chatTitle = args == null ? null : args.getString(ARG_CHAT_TITLE);
+        if (chatId == null || !chatId.matches("[A-Za-z0-9_-]{1,80}")) {
+            chatId = null;
+        }
+        if (chatTitle == null || chatTitle.trim().isEmpty()) chatTitle = "Чат PaniGram";
+
+        int background = color(Theme.key_windowBackgroundWhite, 0xff111117);
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(background);
+
+        actionBar = new ActionBar(context);
+        actionBar.setBackgroundColor(color(Theme.key_actionBarDefault, background));
+        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setTitle(chatTitle);
+        actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override public void onItemClick(int id) {
+                if (id == -1) finishFragment();
+            }
+        });
+        root.addView(actionBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+
+        statusView = new TextView(context);
+        statusView.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        statusView.setTextSize(11);
+        statusView.setPadding(dp(16), dp(4), dp(16), dp(4));
+        root.addView(statusView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        FrameLayout messagesContainer = new FrameLayout(context);
+        messagesList = new RecyclerListView(context);
+        messagesList.setLayoutManager(new LinearLayoutManager(context));
+        messagesList.setVerticalScrollBarEnabled(false);
+        messagesAdapter = new PaniGramMessageAdapter(context);
+        messagesList.setAdapter(messagesAdapter);
+        messagesContainer.addView(messagesList, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        emptyView = new TextView(context);
+        emptyView.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        emptyView.setGravity(Gravity.CENTER);
+        emptyView.setPadding(dp(20), dp(30), dp(20), dp(30));
+        emptyView.setText("Загружаем сообщения…");
+        messagesContainer.addView(emptyView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(messagesContainer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout composerRow = new LinearLayout(context);
+        composerRow.setGravity(Gravity.CENTER_VERTICAL);
+        composerRow.setPadding(dp(10), dp(7), dp(10), dp(7));
+        composerRow.setBackgroundColor(color(Theme.key_chat_messagePanelBackground, background));
+
+        composer = new EditText(context);
+        composer.setSingleLine(false);
+        composer.setMinLines(1);
+        composer.setMaxLines(4);
+        composer.setTextSize(15);
+        composer.setHint("Сообщение");
+        composer.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        composer.setPadding(dp(15), dp(9), dp(15), dp(9));
+        composer.setBackground(roundBackground(color(Theme.key_chat_messagePanelText, 0x33222222),
+                color(Theme.key_chat_messagePanelBackground, 0xff25252d), dp(22)));
+        composerRow.addView(composer, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        sendButton = new Button(context);
+        sendButton.setText("➤");
+        sendButton.setTextSize(19);
+        sendButton.setTextColor(Color.WHITE);
+        sendButton.setAllCaps(false);
+        sendButton.setMinWidth(dp(46));
+        sendButton.setMinHeight(dp(46));
+        sendButton.setPadding(0, 0, 0, 0);
+        sendButton.setBackground(roundBackground(0, color(Theme.key_chat_outBubble, 0xff7655c8), dp(24)));
+        sendButton.setOnClickListener(v -> sendMessage());
+        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(dp(46), dp(46));
+        sendParams.leftMargin = dp(8);
+        composerRow.addView(sendButton, sendParams);
+        root.addView(composerRow);
+
+        composer.setOnEditorActionListener((view, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
+                sendMessage();
+                return true;
+            }
+            return false;
+        });
+
+        if (chatId == null) {
+            statusView.setText("Некорректный идентификатор чата");
+            sendButton.setEnabled(false);
+            composer.setEnabled(false);
+        } else {
+            loadMessages(false);
+        }
+        return root;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshHandler.removeCallbacks(refreshRunnable);
+        if (chatId != null) refreshHandler.postDelayed(refreshRunnable, REFRESH_INTERVAL_MS);
+    }
+
+    @Override
+    public void onPause() {
+        refreshHandler.removeCallbacks(refreshRunnable);
+        super.onPause();
+    }
+
+    @Override
+    public void onFragmentDestroy() {
+        refreshHandler.removeCallbacks(refreshRunnable);
+        super.onFragmentDestroy();
+    }
+
+    private void loadMessages(boolean incremental) {
+        if (loading || sending || chatId == null || getParentActivity() == null) return;
+        loading = true;
+        statusView.setText("Обновляем сообщения…");
+        long cursor = incremental ? lastServerId : 0L;
+        PaniGramRepository.getInstance().loadMessages(getParentActivity(), chatId, cursor,
+                new PaniGramRepository.Result<List<PaniGramModels.Message>>() {
+            @Override public void onSuccess(List<PaniGramModels.Message> messages) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                boolean keepAtBottom = !incremental || !messagesList.canScrollVertically(1);
+                loading = false;
+                if (!incremental) {
+                    messagesAdapter.replace(messages);
+                    lastServerId = 0L;
+                } else {
+                    messagesAdapter.append(messages);
+                }
+                if (messages != null) {
+                    for (PaniGramModels.Message message : messages) {
+                        if (message.serverId > lastServerId) lastServerId = message.serverId;
+                    }
+                }
+                int count = messagesAdapter.getItemCount();
+                emptyView.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
+                emptyView.setText("Пока нет сообщений. Напиши первым.");
+                statusView.setText(count == 0 ? "Пока нет сообщений" : " ");
+                if (keepAtBottom) scrollToBottom();
+            }
+
+            @Override public void onError(int statusCode, String message) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                statusView.setText(statusCode == 401
+                        ? "Сессия PaniGram завершилась" : "Не удалось загрузить сообщения");
+                if (statusCode == 401) finishFragment();
+            }
+        });
+    }
+
+    private void sendMessage() {
+        if (sending || chatId == null || composer == null) return;
+        String body = composer.getText().toString().trim();
+        if (body.isEmpty()) return;
+        sending = true;
+        sendButton.setEnabled(false);
+        sendButton.setText("…");
+        PaniGramRepository.getInstance().sendMessage(getParentActivity(), chatId, body,
+                new PaniGramRepository.Result<org.json.JSONObject>() {
+            @Override public void onSuccess(org.json.JSONObject response) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                sending = false;
+                sendButton.setEnabled(true);
+                sendButton.setText("➤");
+                composer.setText("");
+                loadMessages(true);
+            }
+
+            @Override public void onError(int statusCode, String message) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                sending = false;
+                sendButton.setEnabled(true);
+                sendButton.setText("➤");
+                statusView.setText(message == null ? "Не удалось отправить сообщение" : message);
+            }
+        });
+    }
+
+    private void scrollToBottom() {
+        messagesList.post(() -> {
+            int count = messagesAdapter.getItemCount();
+            if (count > 0) messagesList.scrollToPosition(count - 1);
+        });
+    }
+
+    private GradientDrawable roundBackground(int stroke, int fill, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fill);
+        drawable.setCornerRadius(radius);
+        if (stroke != 0) drawable.setStroke(dp(1), stroke);
+        return drawable;
+    }
+
+    private int color(int key, int fallback) {
+        try { return Theme.getColor(key); } catch (Throwable ignored) { return fallback; }
+    }
+
+    private int dp(float value) { return AndroidUtilities.dp(value); }
+}
