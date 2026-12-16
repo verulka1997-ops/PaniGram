@@ -91,8 +91,32 @@ public final class PaniGramRepository {
                     callback.onError(0, "Сервер не вернул идентификатор пользователя");
                     return;
                 }
-                PaniGramSession.save(context.getApplicationContext(), token, publicId, username);
-                callback.onSuccess(PaniGramModels.Profile.fromResponse(response));
+
+                // Do not persist a newly issued bearer token until the server
+                // independently confirms that it resolves to the same account.
+                api.me(token, new PaniGramApiClient.Callback() {
+                    @Override
+                    public void onResult(JSONObject sessionResponse) {
+                        JSONObject verifiedUser = sessionResponse.optJSONObject("user");
+                        if (verifiedUser == null
+                                || !publicId.equals(verifiedUser.optString("id",
+                                        verifiedUser.optString("public_id", "")))
+                                || !username.equalsIgnoreCase(
+                                        verifiedUser.optString("username", ""))) {
+                            callback.onError(0,
+                                    "Сервер не подтвердил созданную сессию PaniGram");
+                            return;
+                        }
+                        PaniGramSession.save(context.getApplicationContext(),
+                                token, publicId, username);
+                        callback.onSuccess(PaniGramModels.Profile.fromResponse(sessionResponse));
+                    }
+
+                    @Override
+                    public void onError(int statusCode, String message) {
+                        callback.onError(statusCode, message);
+                    }
+                });
             }
 
             @Override
