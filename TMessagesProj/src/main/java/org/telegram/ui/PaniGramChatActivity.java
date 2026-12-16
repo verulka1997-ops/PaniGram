@@ -2,6 +2,7 @@ package org.telegram.ui;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -23,6 +24,7 @@ import org.telegram.messenger.PaniGramModels;
 import org.telegram.messenger.PaniGramRepository;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.RecyclerListView;
 
@@ -40,7 +42,6 @@ public final class PaniGramChatActivity extends Activity {
     private TextView emptyView;
     private EditText composer;
     private Button sendButton;
-    private Button refreshButton;
     private TextView statusView;
     private long lastServerId;
     private boolean loading;
@@ -95,23 +96,22 @@ public final class PaniGramChatActivity extends Activity {
         actionBar.setTitle(chatTitle);
         actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
         actionBar.getBackButton().setOnClickListener(v -> finish());
+        ActionBarMenuItem menu = actionBar.createMenu().addItem(9100, "⋮");
+        menu.addSubItem(9101, 0, "Обновить сообщения");
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override public void onItemClick(int id) {
+                if (id == 9101) loadMessages(true);
+            }
+        });
         root.addView(actionBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
 
-        LinearLayout refreshRow = new LinearLayout(this);
-        refreshRow.setGravity(Gravity.CENTER_VERTICAL);
-        refreshRow.setPadding(dp(12), dp(4), dp(12), dp(4));
         statusView = new TextView(this);
         statusView.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
-        statusView.setTextSize(12);
-        refreshRow.addView(statusView, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        refreshButton = new Button(this);
-        refreshButton.setText("Обновить");
-        refreshButton.setAllCaps(false);
-        refreshButton.setOnClickListener(v -> loadMessages(true));
-        refreshRow.addView(refreshButton);
-        root.addView(refreshRow);
+        statusView.setTextSize(11);
+        statusView.setPadding(dp(18), dp(5), dp(18), dp(5));
+        root.addView(statusView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout messagesContainer = new FrameLayout(this);
         messagesList = new RecyclerListView(this);
@@ -132,7 +132,8 @@ public final class PaniGramChatActivity extends Activity {
 
         LinearLayout composerRow = new LinearLayout(this);
         composerRow.setGravity(Gravity.CENTER_VERTICAL);
-        composerRow.setPadding(dp(10), dp(8), dp(10), dp(8));
+        composerRow.setPadding(dp(10), dp(7), dp(10), dp(7));
+        composerRow.setBackgroundColor(color(Theme.key_windowBackgroundWhite, background));
         composer = new EditText(this);
         composer.setSingleLine(false);
         composer.setMinLines(1);
@@ -140,13 +141,30 @@ public final class PaniGramChatActivity extends Activity {
         composer.setTextSize(15);
         composer.setHint("Сообщение");
         composer.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        composer.setPadding(dp(15), dp(9), dp(15), dp(9));
+        composer.setBackground(new GradientDrawable() {{
+            setColor(color(Theme.key_chat_messagePanelBackground, 0xFF25252D));
+            setCornerRadius(dp(22));
+            setStroke(dp(1), color(Theme.key_chat_messagePanelText, 0x33222222));
+        }});
         composerRow.addView(composer, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         sendButton = new Button(this);
-        sendButton.setText("Отправить");
+        sendButton.setText("➤");
+        sendButton.setTextSize(19);
+        sendButton.setTextColor(Color.WHITE);
         sendButton.setAllCaps(false);
+        sendButton.setMinWidth(dp(46));
+        sendButton.setMinHeight(dp(46));
+        sendButton.setPadding(0, 0, 0, 0);
+        GradientDrawable sendBackground = new GradientDrawable();
+        sendBackground.setColor(color(Theme.key_chat_outBubble, 0xFF7655C8));
+        sendBackground.setShape(GradientDrawable.OVAL);
+        sendButton.setBackground(sendBackground);
         sendButton.setOnClickListener(v -> sendMessage());
-        composerRow.addView(sendButton);
+        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(dp(46), dp(46));
+        sendParams.leftMargin = dp(8);
+        composerRow.addView(sendButton, sendParams);
         root.addView(composerRow);
         composer.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND) {
@@ -217,13 +235,13 @@ public final class PaniGramChatActivity extends Activity {
                 sending = false;
                 setSendingBusy(false);
                 composer.setText("");
-                sendButton.setText("Отправить");
+                sendButton.setText("➤");
                 loadMessages(true);
             }
             @Override public void onError(int statusCode, String message) {
                 sending = false;
                 setSendingBusy(false);
-                sendButton.setText("Отправить");
+                sendButton.setText("➤");
                 Toast.makeText(PaniGramChatActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
@@ -242,8 +260,7 @@ public final class PaniGramChatActivity extends Activity {
     }
 
     private void setLoadingBusy(boolean busy) {
-        refreshButton.setEnabled(!busy);
-        refreshButton.setAlpha(busy ? 0.6f : 1f);
+        statusView.setText(busy ? "Обновляем сообщения…" : " ");
     }
 
     private void setSendingBusy(boolean busy) {
