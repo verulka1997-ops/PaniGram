@@ -142,6 +142,22 @@ public final class PaniGramProfileActivity extends Activity {
         content.addView(idCell, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
 
+        TextCell usernameCell = new TextCell(this);
+        usernameCell.setTextAndValue("Имя пользователя",
+                "@" + emptyFallback(profile.username, "unknown"), false);
+        usernameCell.setOnClickListener(v -> {
+            String value = emptyFallback(profile.username, "");
+            if (!value.isEmpty()) {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText("PaniGram username", "@" + value));
+                    Toast.makeText(this, "Имя пользователя скопировано", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        content.addView(usernameCell, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
+
         TextView bioLabel = new TextView(this);
         bioLabel.setText("О себе");
         bioLabel.setTextSize(13);
@@ -173,7 +189,7 @@ public final class PaniGramProfileActivity extends Activity {
 
         TextCell avatarCell = new TextCell(this);
         avatarCell.setTextAndValue("Аватар", profile.avatarUrl == null || profile.avatarUrl.isEmpty()
-                ? "Не установлен" : "Установлен", false);
+                ? "Не установлен" : "Ссылка сохранена, предпросмотр пока не подключён", false);
         content.addView(avatarCell, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
     }
