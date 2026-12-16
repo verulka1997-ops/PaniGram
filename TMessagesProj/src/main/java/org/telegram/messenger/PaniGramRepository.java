@@ -249,6 +249,18 @@ public final class PaniGramRepository {
                 mapped(callback, PaniGramModels.Message::listFromResponse));
     }
 
+    public void uploadAttachment(android.content.Context context, String chatId,
+                                 android.net.Uri uri, Result<JSONObject> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        if (!validId(chatId) || uri == null) {
+            callback.onError(0, "Некорректный чат или файл");
+            return;
+        }
+        api.uploadAttachment(context.getApplicationContext(), token, chatId, uri,
+                mapped(callback, response -> response));
+    }
+
     public void sendMessage(android.content.Context context, String chatId, String body,
                             Result<JSONObject> callback) {
         String token = requireToken(context, callback);
