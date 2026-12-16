@@ -314,6 +314,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 loading = false;
                 if (statusCode == 401) {
+                    PaniGramSession.clear(getParentActivity().getApplicationContext());
                     authRequested = false;
                     onResume();
                 } else {
@@ -340,7 +341,15 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                             loadChats(); presentFragment(new PaniGramChatFragment(id, "@" + value));
                         }
                         @Override public void onError(int code, String message) {
-                            if (!isFinished && getParentActivity() != null && fragmentView != null) statusView.setText(message == null ? "Не удалось создать чат" : message);
+                            if (!isFinished && getParentActivity() != null && fragmentView != null) {
+                                if (code == 401) {
+                                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                                    authRequested = false;
+                                    onResume();
+                                } else {
+                                    statusView.setText(message == null ? "Не удалось создать чат" : message);
+                                }
+                            }
                         }
                     });
                 }).show();
@@ -388,7 +397,15 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                             loadChats(); presentFragment(new PaniGramChatFragment(id, groupTitle));
                         }
                         @Override public void onError(int code, String message) {
-                            if (!isFinished && getParentActivity() != null && fragmentView != null) statusView.setText(message == null ? "Не удалось создать группу" : message);
+                            if (!isFinished && getParentActivity() != null && fragmentView != null) {
+                                if (code == 401) {
+                                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                                    authRequested = false;
+                                    onResume();
+                                } else {
+                                    statusView.setText(message == null ? "Не удалось создать группу" : message);
+                                }
+                            }
                         }
                     });
                 }).show();
