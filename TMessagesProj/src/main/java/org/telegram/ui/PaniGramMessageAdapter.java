@@ -69,9 +69,15 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
     @Override public long getItemId(int position) {
         PaniGramModels.Message item = items.get(position);
         if (item.serverId > 0L) return item.serverId;
-        // Some older/offline message records may not have a public ID yet.
-        // Derive a stable fallback instead of dereferencing a nullable field.
-        return messageKey(item).hashCode();
+        // Some older/offline records have no server ID. Use a 64-bit stable
+        // hash so RecyclerView is less likely to see colliding fallback IDs.
+        String key = messageKey(item);
+        long hash = 0xcbf29ce484222325L;
+        for (int i = 0; i < key.length(); i++) {
+            hash ^= key.charAt(i);
+            hash *= 0x100000001b3L;
+        }
+        return hash == -1L ? Long.MIN_VALUE : hash;
     }
 
     @Override public boolean isEnabled(RecyclerListView.ViewHolder holder) { return false; }
