@@ -89,7 +89,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             notifyItemRangeInserted(oldSize, added.size());
         } else {
             items.addAll(added);
-            items.sort(chronologicalOrder);
+            Collections.sort(items, chronologicalOrder);
             notifyDataSetChanged();
         }
     }
@@ -125,7 +125,9 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
 
     @Override
     public void onBindViewHolder(RecyclerListView.ViewHolder holder, int position) {
-        ((MessageRow) holder.itemView).bind(items.get(position));
+        PaniGramModels.Message previous = position > 0 ? items.get(position - 1) : null;
+        PaniGramModels.Message next = position + 1 < items.size() ? items.get(position + 1) : null;
+        ((MessageRow) holder.itemView).bind(items.get(position), previous, next);
     }
 
     private static int dp(float value) { return AndroidUtilities.dp(value); }
@@ -167,10 +169,21 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             addView(bubble);
         }
 
-        void bind(PaniGramModels.Message message) {
+        private boolean sameSender(PaniGramModels.Message current,
+                                   PaniGramModels.Message other) {
+            if (current == null || other == null || current.senderUsername == null
+                    || other.senderUsername == null) return false;
+            return current.senderUsername.equalsIgnoreCase(other.senderUsername)
+                    && Math.abs(current.createdAt - other.createdAt) <= 300L;
+        }
+
+        void bind(PaniGramModels.Message message, PaniGramModels.Message previous,
+                  PaniGramModels.Message next) {
             String ownUsername = PaniGramSession.username(context);
             boolean outgoing = ownUsername != null
                     && ownUsername.equalsIgnoreCase(message.senderUsername);
+            boolean sameAsPrevious = sameSender(message, previous);
+            boolean sameAsNext = sameSender(message, next);
             sender.setVisibility(outgoing ? GONE : VISIBLE);
             sender.setText(message.senderName == null || message.senderName.isEmpty()
                     ? message.senderUsername : message.senderName);
@@ -203,11 +216,15 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             float radius = dp(16);
             float smallRadius = dp(5);
             if (outgoing) {
-                background.setCornerRadii(new float[]{radius, radius, radius, radius,
-                        radius, radius, smallRadius, smallRadius});
+                float topLeft = sameAsPrevious ? smallRadius : radius;
+                float bottomLeft = sameAsNext ? smallRadius : radius;
+                background.setCornerRadii(new float[]{topLeft, topLeft, radius, radius,
+                        radius, radius, bottomLeft, bottomLeft});
             } else {
-                background.setCornerRadii(new float[]{radius, radius, radius, radius,
-                        smallRadius, smallRadius, radius, radius});
+                float topRight = sameAsPrevious ? smallRadius : radius;
+                float bottomRight = sameAsNext ? smallRadius : radius;
+                background.setCornerRadii(new float[]{radius, radius, topRight, topRight,
+                        bottomRight, bottomRight, radius, radius});
             }
             bubble.setBackground(background);
             bubble.setOnLongClickListener(v -> {
