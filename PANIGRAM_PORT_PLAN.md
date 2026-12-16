@@ -58,3 +58,8 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 - The PaniGram home/chat/profile/wallet activities are registered but the launcher still points to upstream `LaunchActivity`. Do not switch launch routing until a PaniGram-native host and navigation flow have been verified; Telegram account bootstrap must not be used as a shortcut.
 - Text chat works at the API/repository/UI layer in source, but has not yet been device-tested. File upload/storage, push notifications, read receipts, and an admin interface remain unfinished.
 - Gift purchase/transfer/upgrade actions call the independent PaniGram backend. The visible catalog depends on records imported into the backend and is intentionally empty until real catalog data is added.
+
+
+## App entry point
+
+- The default and alternate launcher icon aliases now target `PaniGramHomeActivity`, so the app entry point no longer opens Telegram's phone-login flow. The independent PaniGram auth screen is launched by the PaniGram home host when no valid PaniGram session exists.
