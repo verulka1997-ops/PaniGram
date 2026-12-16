@@ -4,6 +4,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.List;
+import java.util.LinkedHashSet;
 
 /**
  * Typed application boundary for the independent PaniGram backend.
@@ -125,8 +126,30 @@ public final class PaniGramRepository {
                                 Result<String> callback) {
         String token = requireToken(context, callback);
         if (token == null) return;
-        JSONArray safeUsernames = usernames == null ? new JSONArray() : usernames;
-        api.createGroupChat(token, title, safeUsernames, mapped(callback,
+        if (title == null || title.trim().isEmpty()) {
+            callback.onError(0, "Укажите название группы");
+            return;
+        }
+        // The backend adds the current account as owner. Sending it again in
+        // the member list would create a duplicate membership row.
+        String ownUsername = PaniGramSession.username(context);
+        LinkedHashSet<String> uniqueMembers = new LinkedHashSet<>();
+        if (usernames != null) {
+            for (int i = 0; i < usernames.length(); i++) {
+                String candidate = usernames.optString(i, "").trim();
+                if (!candidate.isEmpty() && (ownUsername == null
+                        || !candidate.equalsIgnoreCase(ownUsername))) {
+                    uniqueMembers.add(candidate);
+                }
+            }
+        }
+        if (uniqueMembers.isEmpty()) {
+            callback.onError(0, "Добавьте хотя бы одного участника");
+            return;
+        }
+        JSONArray safeUsernames = new JSONArray();
+        for (String member : uniqueMembers) safeUsernames.put(member);
+        api.createGroupChat(token, title.trim(), safeUsernames, mapped(callback,
                 response -> response.optString("id", "")));
     }
 
