@@ -344,8 +344,13 @@ public final class PaniGramHomeActivity extends Activity {
                     setBusy(true);
                     PaniGramRepository.getInstance().logout(getApplicationContext(),
                             new PaniGramRepository.Result<Boolean>() {
-                        @Override public void onSuccess(Boolean ignored) {
+                        @Override public void onSuccess(Boolean serverRevoked) {
                             setBusy(false);
+                            if (Boolean.FALSE.equals(serverRevoked)) {
+                                Toast.makeText(PaniGramHomeActivity.this,
+                                        "Вы вышли на этом устройстве. Сервер не подтвердил отзыв сеанса; он завершится по сроку действия.",
+                                        Toast.LENGTH_LONG).show();
+                            }
                             openAuth();
                         }
                         @Override public void onError(int code, String message) {
