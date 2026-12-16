@@ -20,7 +20,7 @@ The application is based on the upstream Telegram Android source, but the indepe
 
 ## Current gaps
 
-- The dialog list is now hosted by `PaniGramDialogsFragment` inside the native `ActionBarLayout` navigation stack. The conversation, profile, wallet, and auth screens are still separate Activities and have not yet been ported.
+- The dialog list and text conversation are now hosted by `PaniGramDialogsFragment` and `PaniGramChatFragment` inside the native `ActionBarLayout` navigation stack. The chat fragment uses the independent PaniGram repository and message models. Profile, wallet, and auth screens are still separate Activities and have not yet been ported.
 - `BaseFragment` now has an explicit backend-isolation constructor. `PaniGramBaseFragment` uses it to avoid reading `UserConfig.selectedAccount`, generating IDs through Telegram's `ConnectionsManager`, or invoking Telegram request/storage cancellation during fragment destruction. It also throws if a PaniGram screen attempts to obtain `AccountInstance`. This is the first safe migration seam; existing PaniGram Activities have not yet been ported to it.
 - The upstream Telegram launcher/deep-link activity still exists and needs an explicit route audit.
 - File attachment upload is called by Android but is not implemented by the deployed Worker.
