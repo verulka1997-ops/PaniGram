@@ -100,72 +100,41 @@ public final class PaniGramWalletActivity extends Activity {
         statusView.setText("Обновляем данные…");
         content.removeAllViews();
         final boolean[] done = {false, false, false};
+        final JSONObject[] responses = new JSONObject[3];
         PaniGramRepository.Result<JSONObject> walletCallback = new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
-                balanceView.setText(response.optLong("balance", 0L) + " PaniStars");
-                addSection("История операций");
-                JSONArray transactions = response.optJSONArray("transactions");
-                if (transactions == null || transactions.length() == 0) {
-                    addText("Операций пока нет.");
-                } else {
-                    for (int i = 0; i < transactions.length(); i++) {
-                        JSONObject tx = transactions.optJSONObject(i);
-                        if (tx == null) continue;
-                        long amount = tx.optLong("amount", 0L);
-                        String description = tx.optString("description", tx.optString("type", "Операция"));
-                        addText(description + " · " + (amount > 0 ? "+" : "") + amount);
-                    }
-                }
+                responses[0] = response;
                 done[0] = true;
-                finishIfReady(done);
+                finishIfReady(done, responses);
             }
             @Override public void onError(int code, String message) {
                 done[0] = true;
                 showLoadError(message);
-                finishIfReady(done);
+                finishIfReady(done, responses);
             }
         };
         PaniGramRepository.Result<JSONObject> catalogCallback = new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
-                addSection("Каталог подарков");
-                JSONArray items = response.optJSONArray("items");
-                if (items == null || items.length() == 0) {
-                    addText("Каталог пока пуст. Подарки появятся после загрузки проверенных карточек в каталог PaniGram.");
-                } else {
-                    for (int i = 0; i < items.length(); i++) {
-                        JSONObject item = items.optJSONObject(i);
-                        if (item != null) addCatalogItem(item);
-                    }
-                }
+                responses[1] = response;
                 done[1] = true;
-                finishIfReady(done);
+                finishIfReady(done, responses);
             }
             @Override public void onError(int code, String message) {
                 done[1] = true;
                 showLoadError(message);
-                finishIfReady(done);
+                finishIfReady(done, responses);
             }
         };
         PaniGramRepository.Result<JSONObject> inventoryCallback = new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
-                addSection("Мои подарки");
-                JSONArray gifts = response.optJSONArray("gifts");
-                if (gifts == null || gifts.length() == 0) {
-                    addText("У тебя пока нет подарков.");
-                } else {
-                    for (int i = 0; i < gifts.length(); i++) {
-                        JSONObject gift = gifts.optJSONObject(i);
-                        if (gift == null) continue;
-                        addInventoryItem(gift);
-                    }
-                }
+                responses[2] = response;
                 done[2] = true;
-                finishIfReady(done);
+                finishIfReady(done, responses);
             }
             @Override public void onError(int code, String message) {
                 done[2] = true;
                 showLoadError(message);
-                finishIfReady(done);
+                finishIfReady(done, responses);
             }
         };
 
@@ -327,13 +296,61 @@ public final class PaniGramWalletActivity extends Activity {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
-    private void finishIfReady(boolean[] done) {
+    private void finishIfReady(boolean[] done, JSONObject[] responses) {
         if (done[0] && done[1] && done[2]) {
+            content.removeAllViews();
+            if (responses[0] != null) renderWallet(responses[0]);
+            else balanceView.setText("Баланс недоступен");
+            if (responses[1] != null) renderCatalog(responses[1]);
+            if (responses[2] != null) renderInventory(responses[2]);
             loading = false;
             refreshButton.setEnabled(true);
             statusView.setText(loadHadError
                     ? "Не все данные удалось загрузить"
                     : "Данные PaniGram обновлены");
+        }
+    }
+
+    private void renderWallet(JSONObject response) {
+        balanceView.setText(response.optLong("balance", 0L) + " PaniStars");
+        addSection("История операций");
+        JSONArray transactions = response.optJSONArray("transactions");
+        if (transactions == null || transactions.length() == 0) {
+            addText("Операций пока нет.");
+            return;
+        }
+        for (int i = 0; i < transactions.length(); i++) {
+            JSONObject tx = transactions.optJSONObject(i);
+            if (tx == null) continue;
+            long amount = tx.optLong("amount", 0L);
+            String description = tx.optString("description", tx.optString("type", "Операция"));
+            addText(description + " · " + (amount > 0 ? "+" : "") + amount);
+        }
+    }
+
+    private void renderCatalog(JSONObject response) {
+        addSection("Каталог подарков");
+        JSONArray items = response.optJSONArray("items");
+        if (items == null || items.length() == 0) {
+            addText("Каталог пока пуст. Подарки появятся после загрузки проверенных карточек в каталог PaniGram.");
+            return;
+        }
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item != null) addCatalogItem(item);
+        }
+    }
+
+    private void renderInventory(JSONObject response) {
+        addSection("Мои подарки");
+        JSONArray gifts = response.optJSONArray("gifts");
+        if (gifts == null || gifts.length() == 0) {
+            addText("У тебя пока нет подарков.");
+            return;
+        }
+        for (int i = 0; i < gifts.length(); i++) {
+            JSONObject gift = gifts.optJSONObject(i);
+            if (gift != null) addInventoryItem(gift);
         }
     }
 
