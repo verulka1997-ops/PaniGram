@@ -361,8 +361,14 @@ public final class PaniGramHomeActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_AUTH && resultCode != RESULT_OK) {
-            finish();
+        if (requestCode == REQUEST_AUTH) {
+            if (resultCode == RESULT_OK) {
+                // Authentication completes in a separate Activity. Resume the
+                // PaniGram data flow here; never fall through into Telegram login.
+                loadChats();
+            } else {
+                finish();
+            }
         }
     }
 
