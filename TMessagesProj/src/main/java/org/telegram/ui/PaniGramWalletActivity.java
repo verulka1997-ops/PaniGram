@@ -175,6 +175,80 @@ public final class PaniGramWalletActivity extends Activity {
         PaniGramRepository.getInstance().loadGiftInventory(getApplicationContext(), inventoryCallback);
     }
 
+    private void addInventoryItem(JSONObject gift) {
+        String title = gift.optString("name", "Подарок");
+        String serial = gift.optString("uniqueNumber", "");
+        long instanceId = gift.optLong("instanceId", 0L);
+        boolean collectible = gift.optBoolean("isCollectible", false);
+        addSection(title + (serial.isEmpty() ? "" : " · " + serial));
+        addText("PaniGram ID подарка: " + gift.optString("publicId", ""));
+        Button action = new Button(this);
+        action.setAllCaps(false);
+        if (collectible) {
+            action.setText("Передать");
+            action.setOnClickListener(v -> showTransferDialog(instanceId));
+        } else {
+            action.setText("Улучшить");
+            action.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("Улучшить подарок?")
+                    .setMessage("Сервер проверит доступный рецепт и стоимость улучшения.")
+                    .setNegativeButton("Отмена", null)
+                    .setPositiveButton("Улучшить", (dialog, which) -> upgrade(instanceId))
+                    .show());
+        }
+        content.addView(action, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+    }
+
+    private void showTransferDialog(long instanceId) {
+        android.widget.EditText recipient = new android.widget.EditText(this);
+        recipient.setSingleLine(true);
+        recipient.setHint("PaniGram ID получателя");
+        new AlertDialog.Builder(this)
+                .setTitle("Передать коллекционный подарок")
+                .setView(recipient)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Передать", (dialog, which) -> {
+                    String publicId = recipient.getText().toString().trim();
+                    new AlertDialog.Builder(this)
+                            .setTitle("Подтвердить передачу?")
+                            .setMessage("Подарок будет передан аккаунту " + publicId + ". Отменить передачу после выполнения нельзя.")
+                            .setNegativeButton("Назад", null)
+                            .setPositiveButton("Подтвердить", (d, w) -> transfer(instanceId, publicId))
+                            .show();
+                }).show();
+    }
+
+    private void transfer(long instanceId, String recipientPublicId) {
+        refreshButton.setEnabled(false);
+        PaniGramRepository.getInstance().transferGift(getApplicationContext(),
+                instanceId, recipientPublicId, new PaniGramRepository.Result<JSONObject>() {
+            @Override public void onSuccess(JSONObject response) {
+                Toast.makeText(PaniGramWalletActivity.this, "Подарок передан", Toast.LENGTH_LONG).show();
+                loadAll();
+            }
+            @Override public void onError(int code, String message) {
+                refreshButton.setEnabled(true);
+                Toast.makeText(PaniGramWalletActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void upgrade(long instanceId) {
+        refreshButton.setEnabled(false);
+        PaniGramRepository.getInstance().upgradeGift(getApplicationContext(),
+                instanceId, new PaniGramRepository.Result<JSONObject>() {
+            @Override public void onSuccess(JSONObject response) {
+                Toast.makeText(PaniGramWalletActivity.this, "Подарок улучшен", Toast.LENGTH_LONG).show();
+                loadAll();
+            }
+            @Override public void onError(int code, String message) {
+                refreshButton.setEnabled(true);
+                Toast.makeText(PaniGramWalletActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     private void addCatalogItem(JSONObject item) {
         String name = item.optString("name", "Подарок");
         String description = item.optString("description", "");
