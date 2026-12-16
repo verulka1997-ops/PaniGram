@@ -113,6 +113,10 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         statusView.setPadding(dp(16), dp(4), dp(16), dp(4));
         root.addView(statusView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // A failed refresh must remain recoverable without leaving the conversation.
+        statusView.setOnClickListener(v -> {
+            if (!loading && !sending && chatId != null) loadMessages(false);
+        });
 
         FrameLayout messagesContainer = new FrameLayout(context);
         messagesList = new RecyclerListView(context);
@@ -249,7 +253,12 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 loading = false;
                 statusView.setText(statusCode == 401
-                        ? "Сессия PaniGram завершилась" : "Не удалось загрузить сообщения");
+                        ? "Сессия PaniGram завершилась"
+                        : "Не удалось загрузить сообщения · нажми, чтобы повторить");
+                if (statusCode != 401 && messagesAdapter.getItemCount() == 0) {
+                    emptyView.setText("Не удалось загрузить сообщения. Нажми на строку статуса выше, чтобы повторить.");
+                    emptyView.setVisibility(View.VISIBLE);
+                }
                 if (statusCode == 401) {
                     clearExpiredSession();
                     finishFragment();
