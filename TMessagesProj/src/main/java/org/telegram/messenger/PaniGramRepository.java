@@ -107,8 +107,14 @@ public final class PaniGramRepository {
                                     "Сервер не подтвердил созданную сессию PaniGram");
                             return;
                         }
-                        PaniGramSession.save(context.getApplicationContext(),
-                                token, publicId, username);
+                        try {
+                            PaniGramSession.save(context.getApplicationContext(),
+                                    token, publicId, username);
+                        } catch (RuntimeException storageError) {
+                            callback.onError(0,
+                                    "Не удалось безопасно сохранить сессию на этом устройстве");
+                            return;
+                        }
                         callback.onSuccess(PaniGramModels.Profile.fromResponse(sessionResponse));
                     }
 
