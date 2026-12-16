@@ -211,10 +211,10 @@ public final class PaniGramChatActivity extends Activity {
                 boolean isEmpty = messagesAdapter.getItemCount() == 0;
                 emptyView.setText("Пока нет сообщений. Напиши первым.");
                 emptyView.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-                if (!incremental || !messages.isEmpty()) {
-                    statusView.setText(isEmpty ? "Пока нет сообщений"
-                            : "Сообщений загружено: " + messagesAdapter.getItemCount());
-                }
+                // Keep the conversation status stable even when a background
+                // poll succeeds but returns no new messages.
+                statusView.setText(isEmpty ? "Пока нет сообщений"
+                        : "Сообщений загружено: " + messagesAdapter.getItemCount());
                 if (keepAtBottom) scrollToBottom();
             }
 
