@@ -1,0 +1,57 @@
+package org.telegram.ui;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.ui.ActionBar.INavigationLayout;
+
+/** PaniGram entry point using Telegram's native fragment navigation container. */
+public final class PaniGramNavigationActivity extends Activity {
+    private INavigationLayout navigationLayout;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        FrameLayout root = new FrameLayout(this);
+        navigationLayout = INavigationLayout.newLayout(this, true);
+        root.addView((ViewGroup) navigationLayout, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        if (savedInstanceState == null) {
+            navigationLayout.presentFragment(new PaniGramDialogsFragment());
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (navigationLayout != null) navigationLayout.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (navigationLayout != null) navigationLayout.onPause();
+        super.onPause();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (navigationLayout != null && navigationLayout.getFragmentStack().size() > 1) {
+            navigationLayout.onBackPressed();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (navigationLayout != null) {
+            org.telegram.ui.ActionBar.BaseFragment fragment = navigationLayout.getLastFragment();
+            if (fragment != null) fragment.onActivityResultFragment(requestCode, resultCode, data);
+        }
+    }
+}
