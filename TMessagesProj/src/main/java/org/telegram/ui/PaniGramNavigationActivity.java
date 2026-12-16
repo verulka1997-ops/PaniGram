@@ -192,6 +192,11 @@ public final class PaniGramNavigationActivity extends Activity {
         }
     }
 
+    /** Open one of the four persistent root tabs from a secondary PaniGram screen. */
+    public void openMainTab(int tab) {
+        selectTab(tab, true);
+    }
+
     /** Hide the main tabs while a conversation or a secondary screen is open. */
     public void setBottomNavigationVisible(boolean visible) {
         if (bottomBar != null) {
