@@ -30,10 +30,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Check out source and submodules
+      - name: Check out source
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+          fetch-depth: 1
+
+      # The Java compile only needs these two Gradle modules. Fetching every
+      # native/codec/VoIP submodule recursively made the previous CI checkout
+      # stall before Java setup. Keep the checkout shallow and scoped.
+      - name: Fetch Gradle submodules only
+        run: |
+          git submodule update --init --depth 1 -- TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath
+          test -f TMessagesProj_Modules/media/build-logic-settings/settings.gradle
+          test -f TMessagesProj_Modules/jlatexmath/jlatexmath/build.gradle
 
       - name: Set up Java
         uses: actions/setup-java@v4
