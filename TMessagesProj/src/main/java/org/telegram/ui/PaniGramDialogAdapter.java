@@ -35,6 +35,7 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
 
     private final Context context;
     private final ArrayList<PaniGramModels.Chat> items = new ArrayList<>();
+    private final ArrayList<PaniGramModels.Chat> allItems = new ArrayList<>();
     private final OnDialogClickListener clickListener;
 
     PaniGramDialogAdapter(Context context, OnDialogClickListener listener) {
@@ -44,8 +45,23 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
     }
 
     void setItems(List<PaniGramModels.Chat> chats) {
+        allItems.clear();
+        if (chats != null) allItems.addAll(chats);
+        filter("");
+    }
+
+    void filter(String query) {
         items.clear();
-        if (chats != null) items.addAll(chats);
+        String needle = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        for (PaniGramModels.Chat chat : allItems) {
+            if (chat == null) continue;
+            String title = getTitle(chat);
+            String preview = chat.lastMessage == null ? "" : chat.lastMessage;
+            if (needle.isEmpty() || title.toLowerCase(java.util.Locale.ROOT).contains(needle)
+                    || preview.toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                items.add(chat);
+            }
+        }
         notifyDataSetChanged();
     }
 
