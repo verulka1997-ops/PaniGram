@@ -230,8 +230,8 @@ public final class PaniGramApiClient {
                     String safeFileName = fileName.replaceAll("[^A-Za-z0-9._ -]", "_")
                             .replace("\\", "_").replace("\"", "_").replace("\r", "_").replace("\n", "_");
                     output.write(("Content-Disposition: form-data; name=\"file\"; filename=\""
-                            + safeFileName + "\"\\r\\n").getBytes(StandardCharsets.UTF_8));
-                    output.write(("Content-Type: " + mime + "\\r\\n\\r\\n")
+                            + safeFileName + "\"\r\n").getBytes(StandardCharsets.UTF_8));
+                    output.write(("Content-Type: " + mime + "\r\n\r\n")
                             .getBytes(StandardCharsets.UTF_8));
                     byte[] buffer = new byte[8192];
                     int read;
