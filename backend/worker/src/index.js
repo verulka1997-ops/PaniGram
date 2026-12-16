@@ -118,6 +118,8 @@ async function handleDatabaseHealth(env) {
 }
 
 async function handleRegister(request, env) {
+  let stage = "register_parse";
+  try {
   const body = await readJson(request);
   if (!body || !validUsername(body.username) || !validPassword(body.password)) {
     return json({
@@ -131,6 +133,7 @@ async function handleRegister(request, env) {
     ? body.displayName.trim().slice(0, 40)
     : username;
 
+  stage = "register_password_hash";
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const passwordHash = await derivePassword(body.password, salt);
   const saltText = base64url(salt);
@@ -142,6 +145,7 @@ async function handleRegister(request, env) {
   for (let attempt = 0; attempt < 5; attempt++) {
     publicId = randomToken(9).replace(/[-_]/g, "").slice(0, 12).toUpperCase();
     try {
+      stage = "register_insert_user";
       inserted = await env.DB.prepare(
         `INSERT INTO users (public_id, username, password_hash, password_salt, display_name, created_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
@@ -162,6 +166,7 @@ async function handleRegister(request, env) {
     return json({ error: "registration_failed", message: "Не удалось создать аккаунт." }, 500);
   }
 
+  stage = "register_wallet_batch";
   await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO wallets (user_id, balance, created_at, updated_at) VALUES (?, 0, ?, ?)")
       .bind(inserted.meta.last_row_id, now, now),
@@ -169,6 +174,7 @@ async function handleRegister(request, env) {
       .bind(inserted.meta.last_row_id, now),
   ]);
 
+  stage = "register_create_session";
   const token = await createSession(env.DB, inserted.meta.last_row_id);
   return json({
     token,
@@ -179,9 +185,15 @@ async function handleRegister(request, env) {
       avatarUrl: null,
     },
   }, 201);
+  } catch (error) {
+    error.panigramStage = stage;
+    throw error;
+  }
 }
 
 async function handleLogin(request, env) {
+  let stage = "login_parse";
+  try {
   const body = await readJson(request);
   if (!body || typeof body.username !== "string" ||
       typeof body.password !== "string" || body.password.length > 128) {
@@ -189,6 +201,7 @@ async function handleLogin(request, env) {
   }
 
   const username = body.username.toLowerCase();
+  stage = "login_select_user";
   const user = await env.DB.prepare(
     "SELECT id, public_id, username, password_hash, password_salt, display_name, avatar_url FROM users WHERE username = ?",
   ).bind(username).first();
@@ -199,11 +212,13 @@ async function handleLogin(request, env) {
     return json({ error: "invalid_credentials", message: "Неверный логин или пароль." }, 401);
   }
 
+  stage = "login_verify_password";
   const candidate = await derivePassword(body.password, decodeBase64url(user.password_salt));
   if (candidate !== user.password_hash) {
     return json({ error: "invalid_credentials", message: "Неверный логин или пароль." }, 401);
   }
 
+  stage = "login_create_session";
   const token = await createSession(env.DB, user.id);
   return json({
     token,
@@ -214,6 +229,10 @@ async function handleLogin(request, env) {
       avatarUrl: user.avatar_url,
     },
   });
+  } catch (error) {
+    error.panigramStage = stage;
+    throw error;
+  }
 }
 
 async function handleMe(request, env) {
@@ -269,7 +288,11 @@ export default {
       return json({ error: "not_found" }, 404);
     } catch (error) {
       console.error("PaniGram API error:", error);
-      return json({ error: "internal_error", message: "Внутренняя ошибка сервера." }, 500);
+      return json({
+        error: "internal_error",
+        message: "Внутренняя ошибка сервера.",
+        stage: error?.panigramStage || "request_handler",
+      }, 500);
     }
   },
 };
