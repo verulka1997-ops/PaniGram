@@ -147,7 +147,7 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             name.setTextSize(16);
-            name.setTypeface(Typeface.DEFAULT, Typeface.MEDIUM);
+            name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             name.setTextColor(color(Theme.key_chats_name, Color.WHITE));
             textBlock.addView(name, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
