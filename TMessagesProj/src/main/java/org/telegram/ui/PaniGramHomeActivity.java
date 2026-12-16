@@ -38,6 +38,7 @@ public final class PaniGramHomeActivity extends Activity {
     private TextView statusView;
     private Button refreshButton;
     private boolean loading;
+    private boolean firstResume = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,6 +51,16 @@ public final class PaniGramHomeActivity extends Activity {
             loadChats();
         } else {
             openAuth();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (firstResume) {
+            firstResume = false;
+        } else if (PaniGramRepository.getInstance().hasSession(getApplicationContext())) {
+            loadChats();
         }
     }
 
@@ -306,9 +317,8 @@ public final class PaniGramHomeActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_AUTH) {
-            if (resultCode == RESULT_OK) loadChats();
-            else finish();
+        if (requestCode == REQUEST_AUTH && resultCode != RESULT_OK) {
+            finish();
         }
     }
 
