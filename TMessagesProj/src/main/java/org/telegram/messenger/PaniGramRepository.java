@@ -114,6 +114,33 @@ public final class PaniGramRepository {
         api.getChats(token, mapped(callback, PaniGramModels.Chat::listFromResponse));
     }
 
+    public void loadWallet(android.content.Context context, Result<JSONObject> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        api.getWallet(token, mapped(callback, response -> response));
+    }
+
+    public void loadGiftCatalog(Result<JSONObject> callback) {
+        api.getGiftCatalog(mapped(callback, response -> response));
+    }
+
+    public void loadGiftInventory(android.content.Context context, Result<JSONObject> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        api.getGiftInventory(token, mapped(callback, response -> response));
+    }
+
+    public void purchaseGift(android.content.Context context, long giftId,
+                             Result<JSONObject> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        if (giftId <= 0L) {
+            callback.onError(0, "Некорректный идентификатор подарка");
+            return;
+        }
+        api.purchaseGift(token, giftId, mapped(callback, response -> response));
+    }
+
     public void createDirectChat(android.content.Context context, String username,
                                  Result<String> callback) {
         String token = requireToken(context, callback);
