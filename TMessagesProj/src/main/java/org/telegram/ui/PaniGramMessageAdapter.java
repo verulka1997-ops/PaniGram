@@ -34,6 +34,7 @@ import java.util.Collections;
 final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
     private final Context context;
     private final ArrayList<PaniGramModels.Message> items = new ArrayList<>();
+    private int highlightedPosition = RecyclerListView.NO_POSITION;
 
     PaniGramMessageAdapter(Context context) {
         this.context = context;
@@ -101,6 +102,13 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
         return "fallback:" + message.createdAt + ":" + message.senderId + ":" + message.body;
     }
 
+    void highlightPosition(int position) {
+        int previous = highlightedPosition;
+        highlightedPosition = position >= 0 && position < items.size() ? position : RecyclerListView.NO_POSITION;
+        if (previous != RecyclerListView.NO_POSITION) notifyItemChanged(previous);
+        if (highlightedPosition != RecyclerListView.NO_POSITION) notifyItemChanged(highlightedPosition);
+    }
+
     int findFirstContaining(String query) {
         if (query == null || query.trim().isEmpty()) return RecyclerListView.NO_POSITION;
         String needle = query.trim().toLowerCase(java.util.Locale.ROOT);
@@ -147,7 +155,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
     public void onBindViewHolder(RecyclerListView.ViewHolder holder, int position) {
         PaniGramModels.Message previous = position > 0 ? items.get(position - 1) : null;
         PaniGramModels.Message next = position + 1 < items.size() ? items.get(position + 1) : null;
-        ((MessageRow) holder.itemView).bind(items.get(position), previous, next);
+        ((MessageRow) holder.itemView).bind(items.get(position), previous, next, position == highlightedPosition);
     }
 
     private static int dp(float value) { return AndroidUtilities.dp(value); }
@@ -198,7 +206,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
         }
 
         void bind(PaniGramModels.Message message, PaniGramModels.Message previous,
-                  PaniGramModels.Message next) {
+                  PaniGramModels.Message next, boolean highlighted) {
             String ownUsername = PaniGramSession.username(context);
             boolean outgoing = ownUsername != null
                     && ownUsername.equalsIgnoreCase(message.senderUsername);
@@ -256,6 +264,8 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                 bubble.setBackground(background);
                 bubble.setPadding(dp(12), dp(8), dp(12), dp(7));
             }
+            bubble.setElevation(highlighted ? dp(4) : 0);
+            bubble.setAlpha(highlighted ? 0.78f : 1.0f);
             bubble.setOnLongClickListener(v -> {
                 String selectedText = body.getText().toString();
                 if (selectedText.isEmpty()) return true;
