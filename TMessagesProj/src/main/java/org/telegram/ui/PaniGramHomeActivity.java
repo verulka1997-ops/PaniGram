@@ -95,6 +95,13 @@ public final class PaniGramHomeActivity extends Activity {
         groupParams.leftMargin = dp(8);
         actions.addView(newGroup, groupParams);
 
+        Button profile = actionButton("Профиль");
+        profile.setOnClickListener(v -> startActivity(
+                new Intent(this, PaniGramProfileActivity.class)));
+        LinearLayout.LayoutParams profileParams = weightedButtonParams();
+        profileParams.leftMargin = dp(8);
+        actions.addView(profile, profileParams);
+
         Button logout = actionButton("Выйти");
         logout.setOnClickListener(v -> logout());
         LinearLayout.LayoutParams logoutParams = weightedButtonParams();
@@ -241,6 +248,7 @@ public final class PaniGramHomeActivity extends Activity {
                             new PaniGramRepository.Result<String>() {
                         @Override public void onSuccess(String id) {
                             setBusy(false);
+                            openConversation(id, username);
                             loadChats();
                         }
                         @Override public void onError(int code, String message) {
@@ -277,6 +285,7 @@ public final class PaniGramHomeActivity extends Activity {
                             new PaniGramRepository.Result<String>() {
                         @Override public void onSuccess(String id) {
                             setBusy(false);
+                            openConversation(id, groupTitle);
                             loadChats();
                         }
                         @Override public void onError(int code, String message) {
@@ -285,6 +294,13 @@ public final class PaniGramHomeActivity extends Activity {
                         }
                     });
                 }).show();
+    }
+
+    private void openConversation(String id, String title) {
+        Intent intent = new Intent(this, PaniGramChatActivity.class);
+        intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_ID, id);
+        intent.putExtra(PaniGramChatActivity.EXTRA_CHAT_TITLE, title);
+        startActivity(intent);
     }
 
     private void logout() {
