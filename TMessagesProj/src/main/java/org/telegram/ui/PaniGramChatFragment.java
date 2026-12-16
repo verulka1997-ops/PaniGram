@@ -5,6 +5,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.content.Intent;
+import android.net.Uri;
+import android.widget.Toast;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -54,6 +57,8 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
     private TextView statusView;
     private EditText composer;
     private Button sendButton;
+    private Button attachButton;
+    private static final int REQUEST_ATTACHMENT = 7412;
     private long lastServerId;
     private boolean loading;
     private boolean sending;
@@ -140,6 +145,16 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 color(Theme.key_chat_messagePanelBackground, 0xff25252d), dp(22)));
         composerRow.addView(composer, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        attachButton = new Button(context);
+        attachButton.setText("＋");
+        attachButton.setTextSize(21);
+        attachButton.setAllCaps(false);
+        attachButton.setMinWidth(dp(42));
+        attachButton.setPadding(0, 0, 0, 0);
+        attachButton.setContentDescription("Прикрепить файл");
+        attachButton.setOnClickListener(v -> chooseAttachment());
+        composerRow.addView(attachButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
 
         sendButton = new Button(context);
         sendButton.setText("➤");
@@ -232,12 +247,72 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         });
     }
 
+    private void chooseAttachment() {
+        if (sending || loading || chatId == null || getParentActivity() == null) return;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQUEST_ATTACHMENT);
+        } catch (Exception e) {
+            Toast.makeText(getParentActivity(), "Не удалось открыть выбор файлов", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_ATTACHMENT || resultCode != android.app.Activity.RESULT_OK
+                || data == null || data.getData() == null || getParentActivity() == null) return;
+        Uri uri = data.getData();
+        try {
+            getParentActivity().getContentResolver().takePersistableUriPermission(uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (Exception ignored) {
+            // The picker may provide temporary read access only.
+        }
+        sending = true;
+        if (sendButton != null) {
+            sendButton.setEnabled(false);
+            sendButton.setText("…");
+        }
+        if (attachButton != null) attachButton.setEnabled(false);
+        statusView.setText("Загружаем вложение…");
+        PaniGramRepository.getInstance().uploadAttachment(getParentActivity(), chatId, uri,
+                new PaniGramRepository.Result<org.json.JSONObject>() {
+            @Override public void onSuccess(org.json.JSONObject response) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                sending = false;
+                sendButton.setEnabled(true);
+                if (attachButton != null) attachButton.setEnabled(true);
+                sendButton.setText("➤");
+                attachButton.setEnabled(true);
+                statusView.setText("Файл отправлен");
+                loadMessages(false);
+            }
+            @Override public void onError(int statusCode, String message) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                sending = false;
+                sendButton.setEnabled(true);
+                sendButton.setText("➤");
+                attachButton.setEnabled(true);
+                String detail = statusCode == 404
+                        ? "Сервер PaniGram пока не поддерживает отправку файлов"
+                        : (message == null ? "Не удалось загрузить файл" : message);
+                statusView.setText(detail);
+                Toast.makeText(getParentActivity(), detail, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     private void sendMessage() {
-        if (sending || chatId == null || composer == null) return;
+        if (sending || chatId == null || composer == null || getParentActivity() == null) return;
         String body = composer.getText().toString().trim();
         if (body.isEmpty()) return;
         sending = true;
         sendButton.setEnabled(false);
+        if (attachButton != null) attachButton.setEnabled(false);
         sendButton.setText("…");
         PaniGramRepository.getInstance().sendMessage(getParentActivity(), chatId, body,
                 new PaniGramRepository.Result<org.json.JSONObject>() {
