@@ -51,6 +51,7 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 - The chat list now preserves its vertical reading position when periodic refresh rebuilds the rows.
 - Background message polling no longer disables the composer; only the refresh control is disabled during a load, while the composer is disabled only during an outgoing send.
 - Local logout clears the device's stored PaniGram token even when the network is unavailable; server-side revocation is attempted first and may be deferred until token expiry if offline.
+- The home screen now tells the user when local logout succeeded but the server could not confirm remote session revocation.
 - Attachments are currently display metadata only; upload/download UI and storage are not implemented. Push notifications are not implemented.
 - The launcher now enters the PaniGram-native host instead of Telegram's account bootstrap. These activities still require successful compilation and device runtime testing.
 
