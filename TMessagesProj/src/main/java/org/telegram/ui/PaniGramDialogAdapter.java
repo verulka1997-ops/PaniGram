@@ -11,6 +11,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.text.format.DateFormat;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramModels;
@@ -20,6 +21,7 @@ import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.RecyclerListView;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -140,7 +142,7 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             FrameLayout.LayoutParams textParams = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             textParams.leftMargin = dp(78);
-            textParams.rightMargin = dp(14);
+            textParams.rightMargin = dp(68);
             addView(textBlock, textParams);
 
             name = new TextView(context);
@@ -186,6 +188,15 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
                     ? ("group".equals(chat.type) ? "Группа" : "Начните переписку")
                     : chat.lastMessage;
             preview.setText(last);
+            long timestamp = chat.lastMessageAt > 0 ? chat.lastMessageAt : chat.updatedAt;
+            if (timestamp > 0) {
+                time.setText(DateFormat.getTimeFormat(getContext()).format(new Date(timestamp * 1000L)));
+                time.setVisibility(VISIBLE);
+                time.setTextColor(color(Theme.key_chats_date, 0xff8e8e93));
+            } else {
+                time.setText("");
+                time.setVisibility(GONE);
+            }
             long stableColorId = chat.publicId == null ? title.hashCode() : chat.publicId.hashCode();
             avatarDrawable.setInfo(stableColorId, title, "");
             avatar.invalidate();
