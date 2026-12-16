@@ -219,6 +219,8 @@ public class PaniGramActivity extends Activity {
         panel.setPadding(dp(8),dp(8),dp(8),dp(16));
         scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        message = text("",13,Color.rgb(255,135,135),false);
+        panel.addView(message,new LinearLayout.LayoutParams(-1,-2));
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
@@ -285,7 +287,7 @@ public class PaniGramActivity extends Activity {
             }).show();
     }
     private void showChat(String chatId,String title) {
-        base(title);
+        baseMain(title);
         LinearLayout messages=new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll=new ScrollView(this); scroll.addView(messages);
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,0,1); panel.addView(scroll,sp);
@@ -318,7 +320,7 @@ public class PaniGramActivity extends Activity {
     }
 
     private void showWallet() {
-        base("Твой кошелёк PaniGram");
+        baseMain("PaniStars");
         message.setText("Загружаем баланс...");
         request("GET","/v1/wallet",null,token,data -> {
             panel.removeAllViews();
@@ -338,7 +340,7 @@ public class PaniGramActivity extends Activity {
     }
 
     private void showGiftCatalog() {
-        base("Подарки PaniGram");
+        baseMain("Подарки");
         message.setText("Загружаем каталог...");
         request("GET","/v1/gifts/catalog",null,null,data -> {
             panel.removeAllViews();
@@ -367,7 +369,7 @@ public class PaniGramActivity extends Activity {
     }
 
     private void showInventory() {
-        base("Моя коллекция");
+        baseMain("Коллекция");
         message.setText("Загружаем подарки...");
         request("GET","/v1/gifts/inventory",null,token,data -> {
             panel.removeAllViews();
