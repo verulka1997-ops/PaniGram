@@ -100,6 +100,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         });
         root.addView(statusView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        statusView.setVisibility(View.GONE);
 
         searchView = new EditText(context);
         searchView.setSingleLine(true);
@@ -277,7 +278,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                     if (anchor != null) anchorTop = anchor.getTop();
                 }
                 loading = false;
-                statusView.setText(chatCountLabel(chats == null ? 0 : chats.size()));
+                statusView.setVisibility(View.GONE);
                 adapter.setItems(chats);
                 updateEmpty();
                 int restoredAnchor = adapter.findPositionByPublicId(anchorPublicId);
@@ -302,6 +303,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                     onResume();
                 } else {
                     statusView.setText("Не удалось обновить чаты · нажми здесь, чтобы повторить");
+                    statusView.setVisibility(View.VISIBLE);
                     if (adapter == null || adapter.getTotalCount() == 0) {
                         showEmpty("Не удалось загрузить чаты");
                     }
@@ -320,6 +322,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                     String value = username.getText().toString().trim().replaceFirst("^@", "");
                     if (!value.matches("[A-Za-z0-9_]{3,24}")) { statusView.setText("Некорректное имя пользователя"); return; }
                     statusView.setText("Создаём личный чат…");
+                    statusView.setVisibility(View.VISIBLE);
                     PaniGramRepository.getInstance().createDirectChat(getParentActivity(), value, new PaniGramRepository.Result<String>() {
                         @Override public void onSuccess(String id) {
                             if (isFinished || getParentActivity() == null || fragmentView == null) return;
@@ -337,6 +340,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                                     onResume();
                                 } else {
                                     statusView.setText(message == null ? "Не удалось создать чат" : message);
+                                    statusView.setVisibility(View.VISIBLE);
                                 }
                             }
                         }
@@ -380,6 +384,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                         return;
                     }
                     statusView.setText("Создаём группу…");
+                    statusView.setVisibility(View.VISIBLE);
                     PaniGramRepository.getInstance().createGroupChat(getParentActivity(), groupTitle, usernames, new PaniGramRepository.Result<String>() {
                         @Override public void onSuccess(String id) {
                             if (isFinished || getParentActivity() == null || fragmentView == null) return;
@@ -397,6 +402,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
                                     onResume();
                                 } else {
                                     statusView.setText(message == null ? "Не удалось создать группу" : message);
+                                    statusView.setVisibility(View.VISIBLE);
                                 }
                             }
                         }
