@@ -191,6 +191,10 @@ public final class PaniGramApiClient {
     }
 
     public void getMessages(String token, String chatId, long afterServerId, Callback callback) {
+        if (!isValidResourceId(chatId)) {
+            deliverError(callback, 0, "Некорректный идентификатор чата");
+            return;
+        }
         if (afterServerId < 0L) {
             deliverError(callback, 0, "Invalid message cursor");
             return;
@@ -206,7 +210,7 @@ public final class PaniGramApiClient {
     public void uploadAttachment(Context context, String token, String chatId,
                                  Uri uri, Callback callback) {
         if (context == null || uri == null || token == null || token.isEmpty()
-                || chatId == null || !chatId.matches("[A-Za-z0-9_-]{1,80}")) {
+                || !isValidResourceId(chatId)) {
             deliverError(callback, 0, "Некорректные данные вложения");
             return;
         }
@@ -282,6 +286,14 @@ public final class PaniGramApiClient {
     }
 
     public void sendMessage(String token, String chatId, String message, Callback callback) {
+        if (!isValidResourceId(chatId)) {
+            deliverError(callback, 0, "Некорректный идентификатор чата");
+            return;
+        }
+        if (token == null || token.isEmpty()) {
+            deliverError(callback, 0, "Требуется авторизация PaniGram");
+            return;
+        }
         JSONObject body = new JSONObject();
         try {
             body.put("body", message);
@@ -292,8 +304,12 @@ public final class PaniGramApiClient {
         request("POST", "/v1/chats/" + pathSegment(chatId) + "/messages", token, body, callback);
     }
 
+    private boolean isValidResourceId(String value) {
+        return value != null && value.matches("[A-Za-z0-9_-]{1,80}");
+    }
+
     private String pathSegment(String value) {
-        if (value == null || !value.matches("[A-Za-z0-9_-]{1,80}")) {
+        if (!isValidResourceId(value)) {
             throw new IllegalArgumentException("Invalid PaniGram resource ID");
         }
         return value;
