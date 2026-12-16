@@ -21,6 +21,7 @@ The application is based on the upstream Telegram Android source, but the indepe
 ## Current gaps
 
 - Main dialog and conversation screens are custom Activity layouts, not the original Telegram fragment screens.
+- `BaseFragment` is not currently a safe drop-in: its constructor generates a class GUID through `ConnectionsManager`, so a naive migration would cross the independent-backend boundary before a screen is even displayed.
 - The upstream Telegram launcher/deep-link activity still exists and needs an explicit route audit.
 - File attachment upload is called by Android but is not implemented by the deployed Worker.
 - Profile editing currently saves only biography; avatar upload/preview and other account settings are not complete.
