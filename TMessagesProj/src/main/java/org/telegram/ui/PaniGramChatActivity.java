@@ -152,6 +152,9 @@ public final class PaniGramChatActivity extends Activity {
                     addMessage(message);
                     if (message.serverId > lastServerId) lastServerId = message.serverId;
                 }
+                if (!incremental && messages.isEmpty()) {
+                    showMessage("Пока нет сообщений. Напиши первым.");
+                }
                 statusView.setText(messages.isEmpty()
                         ? (incremental ? "Новых сообщений нет" : "Пока нет сообщений")
                         : "Сообщений загружено: " + messages.size());
