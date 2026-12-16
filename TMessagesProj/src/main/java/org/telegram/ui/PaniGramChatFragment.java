@@ -363,7 +363,13 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                     if (position == RecyclerView.NO_POSITION) {
                         Toast.makeText(getParentActivity(), "Сообщение не найдено", Toast.LENGTH_SHORT).show();
                     } else {
+                        messagesAdapter.highlightPosition(position);
                         messagesList.smoothScrollToPosition(position);
+                        messagesList.postDelayed(() -> {
+                            if (messagesAdapter != null) {
+                                messagesAdapter.highlightPosition(RecyclerView.NO_POSITION);
+                            }
+                        }, 1800L);
                     }
                 }).show();
     }
