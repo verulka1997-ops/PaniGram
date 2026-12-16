@@ -355,9 +355,32 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         new AlertDialog.Builder(getParentActivity()).setTitle("Новая группа").setView(form)
                 .setNegativeButton("Отмена", null).setPositiveButton("Создать", (dialog, which) -> {
                     String groupTitle = title.getText().toString().trim();
-                    String raw = members.getText().toString().trim(); JSONArray usernames = new JSONArray();
-                    for (String item : raw.split("[,\\n;]+")) { String value = item.trim().replaceFirst("^@", ""); if (value.matches("[A-Za-z0-9_]{3,24}")) usernames.put(value); }
-                    if (groupTitle.isEmpty() || groupTitle.length() > 64 || usernames.length() == 0) { statusView.setText("Укажи название и хотя бы одного участника PaniGram"); return; }
+                    String raw = members.getText().toString().trim();
+                    JSONArray usernames = new JSONArray();
+                    java.util.LinkedHashMap<String, String> unique = new java.util.LinkedHashMap<>();
+                    boolean invalidUsername = false;
+                    for (String item : raw.split("[,\\n;]+")) {
+                        String value = item.trim().replaceFirst("^@", "");
+                        if (value.isEmpty()) continue;
+                        if (!value.matches("[A-Za-z0-9_]{3,24}")) {
+                            invalidUsername = true;
+                            break;
+                        }
+                        unique.put(value.toLowerCase(java.util.Locale.ROOT), value);
+                    }
+                    if (groupTitle.isEmpty() || groupTitle.length() > 64) {
+                        statusView.setText("Название группы должно содержать от 1 до 64 символов");
+                        return;
+                    }
+                    if (invalidUsername) {
+                        statusView.setText("Проверь имена участников: допустимы 3–24 латинских символа, цифры и _");
+                        return;
+                    }
+                    for (String value : unique.values()) usernames.put(value);
+                    if (usernames.length() == 0) {
+                        statusView.setText("Добавь хотя бы одного участника PaniGram");
+                        return;
+                    }
                     statusView.setText("Создаём группу…");
                     PaniGramRepository.getInstance().createGroupChat(getParentActivity(), groupTitle, usernames, new PaniGramRepository.Result<String>() {
                         @Override public void onSuccess(String id) {
