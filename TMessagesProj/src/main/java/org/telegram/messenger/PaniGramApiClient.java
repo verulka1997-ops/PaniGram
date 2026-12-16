@@ -71,8 +71,35 @@ public final class PaniGramApiClient {
         request("POST", "/v1/auth/logout", token, new JSONObject(), callback);
     }
 
+    public void getMyProfile(String token, Callback callback) {
+        request("GET", "/v1/profile/me", token, null, callback);
+    }
+
+    public void updateMyProfile(String token, String bio, Callback callback) {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("bio", bio == null ? "" : bio);
+        } catch (Exception e) {
+            deliverError(callback, 0, e.getMessage());
+            return;
+        }
+        request("PATCH", "/v1/profile/me", token, body, callback);
+    }
+
     public void getChats(String token, Callback callback) {
         request("GET", "/v1/chats", token, null, callback);
+    }
+
+    public void createGroupChat(String token, String title, org.json.JSONArray usernames, Callback callback) {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("title", title);
+            body.put("usernames", usernames == null ? new org.json.JSONArray() : usernames);
+        } catch (Exception e) {
+            deliverError(callback, 0, e.getMessage());
+            return;
+        }
+        request("POST", "/v1/chats/group", token, body, callback);
     }
 
     public void createDirectChat(String token, String username, Callback callback) {
