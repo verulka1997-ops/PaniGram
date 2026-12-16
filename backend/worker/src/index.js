@@ -98,18 +98,25 @@ async function currentUser(request, db) {
 async function handleDatabaseHealth(env) {
   try {
     if (!env.DB) return json({ ok: false, database: false, reason: "binding_missing" }, 503);
-    const required = ["users", "sessions", "wallets", "wallet_transactions"];
-    const result = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?)",
-    ).bind(...required).all();
-    const found = new Set((result.results || []).map((row) => row.name));
-    const tables = Object.fromEntries(required.map((name) => [name, found.has(name)]));
-    const allPresent = required.every((name) => tables[name]);
-    return json({ ok: allPresent, database: true, tables }, allPresent ? 200 : 503);
+    const required = {
+      users: ["id", "public_id", "username", "password_hash", "password_salt", "display_name", "avatar_url", "created_at"],
+      sessions: ["token_hash", "user_id", "expires_at", "created_at"],
+      wallets: ["user_id", "balance", "created_at", "updated_at"],
+      wallet_transactions: ["id", "user_id", "amount", "type", "description", "operation_id", "created_at"],
+    };
+    const tables = {};
+    for (const [table, columns] of Object.entries(required)) {
+      const result = await env.DB.prepare(`PRAGMA table_info(${table})`).all();
+      const found = new Set((result.results || []).map((row) => row.name));
+      tables[table] = Object.fromEntries(columns.map((column) => [column, found.has(column)]));
+    }
+    const ok = Object.values(tables).every((columns) => Object.values(columns).every(Boolean));
+    return json({ ok, database: true, tables }, ok ? 200 : 503);
   } catch {
     return json({ ok: false, database: false, reason: "query_failed" }, 503);
   }
 }
+
 async function handleRegister(request, env) {
   const body = await readJson(request);
   if (!body || !validUsername(body.username) || !validPassword(body.password)) {
