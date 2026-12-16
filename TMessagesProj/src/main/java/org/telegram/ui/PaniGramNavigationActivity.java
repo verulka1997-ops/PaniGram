@@ -10,10 +10,12 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -34,7 +36,7 @@ public final class PaniGramNavigationActivity extends Activity {
     private FrameLayout rootView;
     private FrameLayout navigationHost;
     private LinearLayout bottomBar;
-    private final TextView[] tabIcons = new TextView[4];
+    private final ImageView[] tabIcons = new ImageView[4];
     private final TextView[] tabLabels = new TextView[4];
     private boolean authStarted;
     private boolean authenticated;
@@ -100,11 +102,16 @@ public final class PaniGramNavigationActivity extends Activity {
         bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
         bottomBar.setGravity(Gravity.CENTER);
-        bottomBar.setBackgroundColor(color(Theme.key_actionBarDefault, 0xff17171d));
-        bottomBar.setElevation(dp(8));
+        GradientDrawable barBackground = new GradientDrawable();
+        barBackground.setColor(color(Theme.key_actionBarDefault, 0xff17171d));
+        barBackground.setCornerRadii(new float[]{dp(14), dp(14), dp(14), dp(14),
+                0, 0, 0, 0});
+        bottomBar.setBackground(barBackground);
+        bottomBar.setElevation(dp(10));
 
         String[] labels = {"Чаты", "Контакты", "Настройки", "Профиль"};
-        String[] icons = {"▤", "♙", "⚙", "●"};
+        int[] icons = {R.drawable.msg_viewchats, R.drawable.msg_contacts,
+                R.drawable.msg_settings, R.drawable.msg_openprofile};
         for (int i = 0; i < labels.length; i++) {
             final int tab = i;
             LinearLayout item = new LinearLayout(this);
@@ -117,13 +124,12 @@ public final class PaniGramNavigationActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, 1f);
             bottomBar.addView(item, itemParams);
 
-            TextView icon = new TextView(this);
-            icon.setText(icons[i]);
-            icon.setTextSize(i == 2 ? 21 : 22);
-            icon.setGravity(Gravity.CENTER);
-            icon.setIncludeFontPadding(false);
-            item.addView(icon, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(27)));
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(icons[i]);
+            icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            icon.setContentDescription(labels[i]);
+            LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(25), dp(25));
+            item.addView(icon, iconParams);
             tabIcons[i] = icon;
 
             TextView label = new TextView(this);
@@ -174,7 +180,10 @@ public final class PaniGramNavigationActivity extends Activity {
         int active = color(Theme.key_chats_actionMessage, 0xff3390ec);
         int inactive = color(Theme.key_windowBackgroundWhiteGrayText2, 0xff8e8e93);
         for (int i = 0; i < tabIcons.length; i++) {
-            if (tabIcons[i] != null) tabIcons[i].setTextColor(i == selectedTab ? active : inactive);
+            if (tabIcons[i] != null) {
+                tabIcons[i].setColorFilter(i == selectedTab ? active : inactive);
+                tabIcons[i].setAlpha(i == selectedTab ? 1f : 0.78f);
+            }
             if (tabLabels[i] != null) {
                 tabLabels[i].setTextColor(i == selectedTab ? active : inactive);
                 tabLabels[i].setTypeface(Typeface.create("sans-serif-medium",
