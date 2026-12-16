@@ -1,4 +1,5 @@
 import { handleGiftRequest } from "./gifts.js";
+import { handleMessaging } from "./messaging.js";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const PBKDF2_ITERATIONS = 100000;
@@ -283,6 +284,8 @@ export default {
       if (request.method === "POST" && url.pathname === "/v1/auth/logout") {
         return await handleLogout(request, env);
       }
+      const messagingResponse = await handleMessaging(request, env);
+      if (messagingResponse) return messagingResponse;
       const giftResponse = await handleGiftRequest(request, env);
       if (giftResponse) return giftResponse;
       return json({ error: "not_found" }, 404);
