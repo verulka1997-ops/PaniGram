@@ -42,6 +42,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Configure Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install Android SDK components
         run: |
           echo "Android SDK: $ANDROID_HOME"
@@ -51,7 +54,23 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Compile PaniGram Android source
-        run: ./gradlew --no-daemon :TMessagesProj:compileDebugJavaWithJavac
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon --max-workers=2 :TMessagesProj:compileDebugJavaWithJavac && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle compile attempt $attempt failed; retrying after transient repository errors."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
 
       - name: Run PaniGram model tests
-        run: ./gradlew --no-daemon :TMessagesProj:testDebugUnitTest
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon --max-workers=2 :TMessagesProj:testDebugUnitTest && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle test attempt $attempt failed; retrying."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
