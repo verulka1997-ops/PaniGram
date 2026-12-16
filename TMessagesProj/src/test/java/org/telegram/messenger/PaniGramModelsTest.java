@@ -34,6 +34,12 @@ public class PaniGramModelsTest {
     }
 
     @Test
+    public void preservesUnicodeAttachmentFileNames() {
+        assertEquals("отчёт_июнь.pdf",
+                PaniGramApiClient.sanitizeAttachmentFileName("отчёт/июнь.pdf"));
+    }
+
+    @Test
     public void stripsActualHeaderControlCharactersAndQuotesFromAttachmentNames() {
         assertEquals("bad__name_.pdf",
                 PaniGramApiClient.sanitizeAttachmentFileName("bad\r\nname\".pdf"));
