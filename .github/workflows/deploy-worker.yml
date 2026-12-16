@@ -1,5 +1,5 @@
 name: Deploy PaniGram API
-# Deploys the Worker and applies the current D1 schema before publishing.
+# Deploys the Worker, applies D1 schema, and publishes safe schema diagnostics.
 
 on:
   workflow_dispatch:
