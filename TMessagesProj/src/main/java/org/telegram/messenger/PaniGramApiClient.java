@@ -41,7 +41,13 @@ public final class PaniGramApiClient {
 
     static String sanitizeAttachmentMimeType(String mimeType) {
         if (mimeType == null || !mimeType.matches(
-                "[A-Za-z0-9!#    static String sanitizeAttachmentFileName(String fileName) {^_.+-]+/[A-Za-z0-9!#    static String sanitizeAttachmentFileName(String fileName) {^_.+-]+")) {
+                "[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+")) {
+            return "application/octet-stream";
+        }
+        return mimeType;
+    }
+
+    static String sanitizeAttachmentFileName(String fileName) {^_.+-]+/[A-Za-z0-9!#    static String sanitizeAttachmentFileName(String fileName) {^_.+-]+")) {
             return "application/octet-stream";
         }
         return mimeType;
