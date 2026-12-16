@@ -66,6 +66,14 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 - Gift purchase/transfer/upgrade actions call the independent PaniGram backend. The visible catalog depends on records imported into the backend and is intentionally empty until real catalog data is added.
 
 
+## Latest conversation UI pass
+
+- Added local message timestamps and a long-press copy action to PaniGram message rows. The outgoing checkmark is currently a visual placeholder and does not claim server delivery/read receipt state.
+- Moved manual message refresh into the conversation ActionBar overflow menu.
+- Reworked the message composer into a rounded Telegram-style input surface with a compact send control.
+- Added a separate GitHub Actions workflow to build the current universal debug APK and publish it as a downloadable workflow artifact. The APK build is intentionally tied to the exact commit that triggered it; later source commits are built by later workflow runs.
+- The debug APK is a test build, not a release-signed production build. It still needs installation and runtime testing on an Android device.
+
 ## App entry point
 
 - The default and alternate launcher icon aliases now target `PaniGramHomeActivity`, so the app entry point no longer opens Telegram's phone-login flow. The independent PaniGram auth screen is launched by the PaniGram home host when no valid PaniGram session exists.
