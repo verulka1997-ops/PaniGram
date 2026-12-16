@@ -225,18 +225,26 @@ public final class PaniGramHomeActivity extends Activity {
 
     private void toggleDrawer(boolean open) {
         if (drawerPanel == null || drawerScrim == null) return;
-        drawerPanel.setVisibility(open ? View.VISIBLE : View.GONE);
-        drawerScrim.setVisibility(open ? View.VISIBLE : View.GONE);
+        drawerPanel.animate().cancel();
+        drawerScrim.animate().cancel();
         if (open) {
+            drawerPanel.setVisibility(View.VISIBLE);
+            drawerScrim.setVisibility(View.VISIBLE);
             drawerPanel.setTranslationX(-dp(304));
-            drawerPanel.animate().translationX(0).setDuration(180).start();
+            drawerPanel.animate().translationX(0).setDuration(190).start();
             drawerScrim.setAlpha(0f);
-            drawerScrim.animate().alpha(1f).setDuration(180).start();
-        } else {
-            drawerPanel.animate().cancel();
-            drawerScrim.animate().cancel();
-            drawerPanel.setTranslationX(0);
-            drawerScrim.setAlpha(1f);
+            drawerScrim.animate().alpha(1f).setDuration(190).start();
+        } else if (drawerPanel.getVisibility() == View.VISIBLE) {
+            drawerPanel.animate().translationX(-dp(304)).setDuration(160)
+                    .withEndAction(() -> {
+                        drawerPanel.setVisibility(View.GONE);
+                        drawerPanel.setTranslationX(0);
+                    }).start();
+            drawerScrim.animate().alpha(0f).setDuration(160)
+                    .withEndAction(() -> {
+                        drawerScrim.setVisibility(View.GONE);
+                        drawerScrim.setAlpha(1f);
+                    }).start();
         }
     }
 
