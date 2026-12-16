@@ -21,6 +21,7 @@ import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.RecyclerListView;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
@@ -61,7 +62,7 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
         }
         // Keep the most recently active conversations first, regardless of
         // the order returned by the API. Public ID breaks ties deterministically.
-        allItems.sort((left, right) -> {
+        Collections.sort(allItems, (left, right) -> {
             int byActivity = Long.compare(activityTime(right), activityTime(left));
             if (byActivity != 0) return byActivity;
             String leftId = left.publicId == null ? "" : left.publicId;
