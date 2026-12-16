@@ -43,6 +43,7 @@ public final class PaniGramChatActivity extends Activity {
     private EditText composer;
     private Button sendButton;
     private TextView statusView;
+    private static final String STATE_DRAFT = "panigram_chat_draft";
     private long lastServerId;
     private boolean loading;
     private boolean sending;
@@ -67,7 +68,17 @@ public final class PaniGramChatActivity extends Activity {
         }
         if (chatTitle == null || chatTitle.trim().isEmpty()) chatTitle = "Чат PaniGram";
         buildScreen();
+        if (savedInstanceState != null && composer != null) {
+            composer.setText(savedInstanceState.getString(STATE_DRAFT, ""));
+            composer.setSelection(composer.getText().length());
+        }
         loadMessages(false);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        if (composer != null) outState.putString(STATE_DRAFT, composer.getText().toString());
+        super.onSaveInstanceState(outState);
     }
 
     @Override protected void onResume() {
