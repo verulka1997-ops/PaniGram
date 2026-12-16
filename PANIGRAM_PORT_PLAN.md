@@ -29,7 +29,7 @@ The target is not a Telegram account client, Telegram skin, or a mockup. It must
 - `PaniGramRepository`: register/login, session validation, profile, direct/group chat creation, chat listing, message pagination/sending, wallet and gift operations.
 - `PaniGramAuthActivity`: independent username/password registration and login.
 - `PaniGramNavigationActivity`: native Telegram navigation container hosting PaniGram fragments.
-- `PaniGramDialogsFragment`: PaniGram chat list, search, drawer, refresh, direct/group creation and navigation.
+- `PaniGramDialogsFragment`: PaniGram chat list, search, drawer, refresh, direct/group creation and navigation; All/Personal/Groups folder tabs filter the independent PaniGram chat models without Telegram account state.
 - `PaniGramChatFragment`: PaniGram message list, text composer, incremental polling and document picker.
 - `PaniGramProfileFragment`, `PaniGramSettingsFragment`, `PaniGramWalletFragment`: profile, settings, PaniStars and gifts.
 - Expired HTTP 401 sessions are cleared by the active PaniGram screens.
