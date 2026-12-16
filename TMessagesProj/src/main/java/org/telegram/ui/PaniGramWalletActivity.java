@@ -103,11 +103,13 @@ public final class PaniGramWalletActivity extends Activity {
         final JSONObject[] responses = new JSONObject[3];
         PaniGramRepository.Result<JSONObject> walletCallback = new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
+                if (isFinishing() || isDestroyed()) return;
                 responses[0] = response;
                 done[0] = true;
                 finishIfReady(done, responses);
             }
             @Override public void onError(int code, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 done[0] = true;
                 showLoadError(message);
                 finishIfReady(done, responses);
@@ -115,11 +117,13 @@ public final class PaniGramWalletActivity extends Activity {
         };
         PaniGramRepository.Result<JSONObject> catalogCallback = new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
+                if (isFinishing() || isDestroyed()) return;
                 responses[1] = response;
                 done[1] = true;
                 finishIfReady(done, responses);
             }
             @Override public void onError(int code, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 done[1] = true;
                 showLoadError(message);
                 finishIfReady(done, responses);
@@ -127,11 +131,13 @@ public final class PaniGramWalletActivity extends Activity {
         };
         PaniGramRepository.Result<JSONObject> inventoryCallback = new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
+                if (isFinishing() || isDestroyed()) return;
                 responses[2] = response;
                 done[2] = true;
                 finishIfReady(done, responses);
             }
             @Override public void onError(int code, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 done[2] = true;
                 showLoadError(message);
                 finishIfReady(done, responses);
@@ -194,11 +200,13 @@ public final class PaniGramWalletActivity extends Activity {
         PaniGramRepository.getInstance().transferGift(getApplicationContext(),
                 instanceId, recipientPublicId, new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
+                if (isFinishing() || isDestroyed()) return;
                 Toast.makeText(PaniGramWalletActivity.this, "Подарок передан", Toast.LENGTH_LONG).show();
                 loading = false;
                 loadAll();
             }
             @Override public void onError(int code, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 loading = false;
                 refreshButton.setEnabled(true);
                 Toast.makeText(PaniGramWalletActivity.this, message, Toast.LENGTH_LONG).show();
@@ -213,6 +221,7 @@ public final class PaniGramWalletActivity extends Activity {
         PaniGramRepository.getInstance().upgradeGift(getApplicationContext(),
                 instanceId, new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
+                if (isFinishing() || isDestroyed()) return;
                 Toast.makeText(PaniGramWalletActivity.this, "Подарок улучшен", Toast.LENGTH_LONG).show();
                 loading = false;
                 loadAll();
@@ -256,6 +265,7 @@ public final class PaniGramWalletActivity extends Activity {
         PaniGramRepository.getInstance().purchaseGift(getApplicationContext(), giftId,
                 new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
+                if (isFinishing() || isDestroyed()) return;
                 Toast.makeText(PaniGramWalletActivity.this,
                         "Подарок добавлен в инвентарь", Toast.LENGTH_LONG).show();
                 loading = false;
