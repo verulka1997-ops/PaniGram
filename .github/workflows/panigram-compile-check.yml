@@ -12,10 +12,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: panigram-compile-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   compile:
     name: Compile Android library and run model tests
