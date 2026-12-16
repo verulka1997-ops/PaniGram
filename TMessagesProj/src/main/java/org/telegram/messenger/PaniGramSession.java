@@ -42,13 +42,16 @@ public final class PaniGramSession {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
             byte[] encrypted = cipher.doFinal(token.getBytes(StandardCharsets.UTF_8));
-            prefs(context).edit()
+            boolean stored = prefs(context).edit()
                     .putString(KEY_TOKEN_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
                     .putString(KEY_TOKEN_IV, Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
                     .remove(KEY_TOKEN_LEGACY)
                     .putString(KEY_PUBLIC_ID, publicId)
                     .putString(KEY_USERNAME, username)
-                    .apply();
+                    .commit();
+            if (!stored) {
+                throw new IllegalStateException("Unable to persist encrypted PaniGram session");
+            }
         } catch (Exception e) {
             throw new IllegalStateException("Unable to encrypt PaniGram session", e);
         }
@@ -123,6 +126,17 @@ public final class PaniGramSession {
     }
 
     public static void clear(Context context) {
-        prefs(context).edit().clear().apply();
+        // Remove the encrypted preferences before deleting the key. If key
+        // deletion fails, no bearer token remains reachable through the app.
+        prefs(context).edit().clear().commit();
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(null);
+            if (keyStore.containsAlias(KEY_ALIAS)) {
+                keyStore.deleteEntry(KEY_ALIAS);
+            }
+        } catch (Exception ignored) {
+            // Local logout must still complete if Keystore cleanup is unavailable.
+        }
     }
 }
