@@ -24,3 +24,14 @@ PaniGramSession provides app-private storage for the PaniGram bearer token, publ
 ## Upstream baseline
 
 Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7 (December 8, 2026).
+
+
+## Independent authentication UI milestone
+
+- Added `PaniGramAuthActivity`, a standalone login/registration Activity backed only by `PaniGramRepository`.
+- Login and registration validate username/password constraints before network requests.
+- Registration accepts a profile display name; successful auth returns the PaniGram public ID via Activity result.
+- Existing bearer sessions are validated against `GET /v1/me` and reused when valid. A 401 clears the expired local session through the repository; network errors leave the session intact.
+- The Activity is registered as non-exported in the manifest.
+- It does **not** route into `LaunchActivity`, create a Telegram account, or fabricate Telegram user state. Launcher routing remains intentionally unchanged until a PaniGram-native home/chat host is ready.
+- The new Activity has not yet been compiled or run on a device.
