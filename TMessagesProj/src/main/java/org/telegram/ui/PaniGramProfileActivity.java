@@ -1,0 +1,154 @@
+package org.telegram.ui;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.PaniGramModels;
+import org.telegram.messenger.PaniGramRepository;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.Theme;
+
+/** Read-only PaniGram account profile, backed by the independent profile endpoint. */
+public final class PaniGramProfileActivity extends Activity {
+    private LinearLayout content;
+    private TextView status;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        int background = color(Theme.key_windowBackgroundWhite, Color.rgb(17, 17, 23));
+        getWindow().setStatusBarColor(color(Theme.key_actionBarDefault, background));
+        getWindow().setNavigationBarColor(background);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(background);
+
+        ActionBar actionBar = new ActionBar(this);
+        actionBar.setAddToContainer(false);
+        actionBar.setBackgroundColor(color(Theme.key_actionBarDefault, background));
+        actionBar.setBackButtonImage(org.telegram.messenger.R.drawable.ic_ab_back);
+        actionBar.setTitle("Мой профиль");
+        actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
+        actionBar.getBackButton().setOnClickListener(v -> finish());
+        root.addView(actionBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+
+        status = new TextView(this);
+        status.setText("Загружаем профиль…");
+        status.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        status.setPadding(dp(18), dp(14), dp(18), dp(8));
+        root.addView(status);
+
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(12), dp(18), dp(24));
+        root.addView(content, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        setContentView(root);
+        loadProfile();
+    }
+
+    private void loadProfile() {
+        PaniGramRepository.getInstance().loadProfile(getApplicationContext(),
+                new PaniGramRepository.Result<PaniGramModels.Profile>() {
+            @Override
+            public void onSuccess(PaniGramModels.Profile profile) {
+                status.setText("Аккаунт PaniGram");
+                render(profile);
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                status.setText("Не удалось загрузить профиль: " + message);
+                Toast.makeText(PaniGramProfileActivity.this, message, Toast.LENGTH_LONG).show();
+                if (statusCode == 401) finish();
+            }
+        });
+    }
+
+    private void render(PaniGramModels.Profile profile) {
+        content.removeAllViews();
+        String displayName = emptyFallback(profile.displayName, profile.username);
+        TextView name = new TextView(this);
+        name.setText(displayName);
+        name.setTextSize(25);
+        name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        name.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
+        content.addView(name);
+
+        TextView username = new TextView(this);
+        username.setText("@" + emptyFallback(profile.username, "unknown"));
+        username.setTextSize(15);
+        username.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        LinearLayout.LayoutParams usernameParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        usernameParams.topMargin = dp(5);
+        content.addView(username, usernameParams);
+
+        addDivider();
+        addField("PaniGram ID", emptyFallback(profile.publicId, "не указан"), true);
+        addField("О себе", emptyFallback(profile.bio, "Пока ничего не указано"), false);
+        addField("Аватар", emptyFallback(profile.avatarUrl, "Не установлен"), false);
+    }
+
+    private void addField(String label, String value, boolean copyable) {
+        TextView title = new TextView(this);
+        title.setText(label);
+        title.setTextSize(12);
+        title.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleParams.topMargin = dp(13);
+        content.addView(title, titleParams);
+
+        TextView text = new TextView(this);
+        text.setText(value);
+        text.setTextSize(16);
+        text.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
+        text.setPadding(0, dp(4), 0, dp(4));
+        content.addView(text);
+        if (copyable) {
+            text.setOnClickListener(v -> {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText("PaniGram ID", value));
+                    Toast.makeText(this, "PaniGram ID скопирован", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+    }
+
+    private void addDivider() {
+        android.view.View divider = new android.view.View(this);
+        divider.setBackgroundColor(color(Theme.key_divider, 0x33222222));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        params.topMargin = dp(18);
+        params.bottomMargin = dp(4);
+        content.addView(divider, params);
+    }
+
+    private String emptyFallback(String value, String fallback) {
+        return value == null || value.trim().isEmpty() ? fallback : value;
+    }
+
+    private int color(int key, int fallback) {
+        try { return Theme.getColor(key); } catch (Throwable ignored) { return fallback; }
+    }
+
+    private int dp(float value) {
+        return AndroidUtilities.dp(value);
+    }
+}
