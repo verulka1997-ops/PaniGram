@@ -65,14 +65,25 @@ public final class PaniGramSession {
         SharedPreferences preferences = prefs(context);
         String ciphertext = preferences.getString(KEY_TOKEN_CIPHERTEXT, null);
         String iv = preferences.getString(KEY_TOKEN_IV, null);
-        if (ciphertext != null && iv != null) {
+        if (ciphertext != null || iv != null) {
+            // A partially written encrypted record is corrupt. Never fall back
+            // to a legacy plaintext token when either encrypted field exists.
+            if (ciphertext == null || iv == null) {
+                clear(context);
+                return null;
+            }
             try {
                 Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
                 cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(),
                         new GCMParameterSpec(GCM_TAG_LENGTH_BITS,
                                 Base64.decode(iv, Base64.NO_WRAP)));
                 byte[] plaintext = cipher.doFinal(Base64.decode(ciphertext, Base64.NO_WRAP));
-                return new String(plaintext, StandardCharsets.UTF_8);
+                String decrypted = new String(plaintext, StandardCharsets.UTF_8);
+                if (decrypted.isEmpty()) {
+                    clear(context);
+                    return null;
+                }
+                return decrypted;
             } catch (Exception e) {
                 // A restored/corrupt encrypted preference must never fall back to
                 // treating ciphertext as a credential or keep a broken local session.
