@@ -35,3 +35,14 @@ Based on TelegramMessenger/Telegram-Android commit 4a0740dc2a41e53bbb563eee9dafd
 - The Activity is registered as non-exported in the manifest.
 - It does **not** route into `LaunchActivity`, create a Telegram account, or fabricate Telegram user state. Launcher routing remains intentionally unchanged until a PaniGram-native home/chat host is ready.
 - The new Activity has not yet been compiled or run on a device.
+
+
+## PaniGram-native messaging UI milestone
+
+- Added `PaniGramHomeActivity`: loads the authenticated user's PaniGram chat list, displays direct/group conversations, supports creating a direct chat by username, creating a group from usernames, manual refresh, and server logout.
+- Added `PaniGramChatActivity`: loads messages from the PaniGram API, sends text messages, and requests incremental updates using the last server message ID.
+- Both screens use the upstream Telegram `ActionBar` and theme color primitives while keeping PaniGram IDs/models separate from `TLRPC`, `MessagesController`, and MTProto.
+- Registered both activities as non-exported.
+- Returning from a conversation refreshes the chat list.
+- Attachments are currently display metadata only; upload/download UI and storage are not implemented. Push notifications are not implemented.
+- These activities have not yet been compiled or run on a device. They are not yet wired as the app launcher; the launcher remains on the original Telegram activity until the PaniGram navigation flow is complete and verified.
