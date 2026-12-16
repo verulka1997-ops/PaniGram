@@ -146,7 +146,7 @@ public final class PaniGramRepository {
         String token = requireToken(context, callback);
         if (token == null) return;
         if (instanceId <= 0L || recipientPublicId == null
-                || !recipientPublicId.matches("[A-Za-z0-9]{8,20}")) {
+                || !recipientPublicId.matches("[A-Z0-9]{8,20}")) {
             callback.onError(0, "Проверь ID подарка и PaniGram ID получателя");
             return;
         }
