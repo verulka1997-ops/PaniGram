@@ -27,6 +27,7 @@ public final class PaniGramWalletActivity extends Activity {
     private TextView statusView;
     private Button refreshButton;
     private boolean loading;
+    private boolean loadHadError;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -94,6 +95,7 @@ public final class PaniGramWalletActivity extends Activity {
     private void loadAll() {
         if (loading) return;
         loading = true;
+        loadHadError = false;
         refreshButton.setEnabled(false);
         statusView.setText("Обновляем данные…");
         content.removeAllViews();
@@ -321,6 +323,7 @@ public final class PaniGramWalletActivity extends Activity {
     }
 
     private void showLoadError(String message) {
+        loadHadError = true;
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
@@ -328,7 +331,9 @@ public final class PaniGramWalletActivity extends Activity {
         if (done[0] && done[1] && done[2]) {
             loading = false;
             refreshButton.setEnabled(true);
-            statusView.setText("Данные PaniGram обновлены");
+            statusView.setText(loadHadError
+                    ? "Не все данные удалось загрузить"
+                    : "Данные PaniGram обновлены");
         }
     }
 
