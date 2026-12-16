@@ -23,6 +23,7 @@ import org.telegram.ui.Components.RecyclerListView;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.HashSet;
 
 /** PaniGram message rows backed only by independent PaniGram message models. */
 final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
@@ -36,15 +37,31 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
 
     void replace(List<PaniGramModels.Message> messages) {
         items.clear();
-        if (messages != null) items.addAll(messages);
+        if (messages != null) {
+            HashSet<String> seen = new HashSet<>();
+            for (PaniGramModels.Message message : messages) {
+                if (message != null && seen.add(messageKey(message))) items.add(message);
+            }
+        }
         notifyDataSetChanged();
     }
 
     void append(List<PaniGramModels.Message> messages) {
         if (messages == null || messages.isEmpty()) return;
+        HashSet<String> seen = new HashSet<>();
+        for (PaniGramModels.Message item : items) seen.add(messageKey(item));
         int start = items.size();
-        items.addAll(messages);
-        notifyItemRangeInserted(start, messages.size());
+        for (PaniGramModels.Message message : messages) {
+            if (message != null && seen.add(messageKey(message))) items.add(message);
+        }
+        int inserted = items.size() - start;
+        if (inserted > 0) notifyItemRangeInserted(start, inserted);
+    }
+
+    private String messageKey(PaniGramModels.Message message) {
+        if (message.serverId > 0L) return "server:" + message.serverId;
+        if (message.publicId != null && !message.publicId.isEmpty()) return "public:" + message.publicId;
+        return "fallback:" + message.createdAt + ":" + message.senderId + ":" + message.body;
     }
 
     @Override public int getItemCount() { return items.size(); }
