@@ -68,6 +68,7 @@ public final class PaniGramAuthActivity extends Activity {
                 new PaniGramRepository.Result<PaniGramModels.Profile>() {
             @Override
             public void onSuccess(PaniGramModels.Profile profile) {
+                if (passwordInput != null) passwordInput.setText("");
                 if (isFinishing() || isDestroyed()) return;
                 setBusy(false);
                 setResult(RESULT_OK, new android.content.Intent()
@@ -77,6 +78,7 @@ public final class PaniGramAuthActivity extends Activity {
 
             @Override
             public void onError(int statusCode, String message) {
+                if (passwordInput != null) passwordInput.setText("");
                 if (isFinishing() || isDestroyed()) return;
                 setBusy(false);
                 if (statusCode == 401) {
@@ -279,6 +281,13 @@ public final class PaniGramAuthActivity extends Activity {
             PaniGramRepository.getInstance().login(
                     getApplicationContext(), username, password, callback);
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        // Do not keep the entered credential in a detached Activity view.
+        if (passwordInput != null) passwordInput.setText("");
+        super.onDestroy();
     }
 
     private EditText field(String hint, int inputType) {
