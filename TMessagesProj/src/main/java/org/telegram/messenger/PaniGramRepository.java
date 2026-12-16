@@ -34,6 +34,35 @@ public final class PaniGramRepository {
         return PaniGramSession.publicId(context);
     }
 
+    /** Validates a locally stored bearer session against the PaniGram server. */
+    public void validateSession(android.content.Context context,
+                                Result<PaniGramModels.Profile> callback) {
+        String token = PaniGramSession.token(context);
+        if (token == null || token.isEmpty()) {
+            callback.onError(401, "Требуется войти в PaniGram");
+            return;
+        }
+        api.me(token, new PaniGramApiClient.Callback() {
+            @Override
+            public void onResult(JSONObject response) {
+                JSONObject user = response.optJSONObject("user");
+                if (user == null || user.optString("id", "").isEmpty()) {
+                    callback.onError(0, "Сервер не подтвердил сессию PaniGram");
+                    return;
+                }
+                callback.onSuccess(PaniGramModels.Profile.fromResponse(response));
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                if (statusCode == 401) {
+                    PaniGramSession.clear(context.getApplicationContext());
+                }
+                callback.onError(statusCode, message);
+            }
+        });
+    }
+
     public void register(android.content.Context context, String username, String password,
                          String displayName, Result<PaniGramModels.Profile> callback) {
         api.register(username, password, displayName, sessionCallback(context, callback));
