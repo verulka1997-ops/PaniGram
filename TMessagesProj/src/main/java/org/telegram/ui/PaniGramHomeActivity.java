@@ -186,7 +186,10 @@ public final class PaniGramHomeActivity extends Activity {
         screenRoot.addView(drawerPanel, panelParams);
 
         TextView header = new TextView(this);
-        header.setText("PaniGram\nНезависимый мессенджер");
+        String username = PaniGramSession.username(this);
+        String publicId = PaniGramSession.publicId(this);
+        header.setText("PaniGram\n" + (username == null ? "" : "@" + username)
+                + (publicId == null ? "" : "\nID: " + publicId));
         header.setTextColor(Color.WHITE);
         header.setTextSize(20);
         header.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
