@@ -217,14 +217,18 @@ public final class PaniGramWalletActivity extends Activity {
     }
 
     private void transfer(long instanceId, String recipientPublicId) {
+        if (loading) return;
+        loading = true;
         refreshButton.setEnabled(false);
         PaniGramRepository.getInstance().transferGift(getApplicationContext(),
                 instanceId, recipientPublicId, new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
                 Toast.makeText(PaniGramWalletActivity.this, "Подарок передан", Toast.LENGTH_LONG).show();
+                loading = false;
                 loadAll();
             }
             @Override public void onError(int code, String message) {
+                loading = false;
                 refreshButton.setEnabled(true);
                 Toast.makeText(PaniGramWalletActivity.this, message, Toast.LENGTH_LONG).show();
             }
@@ -232,6 +236,8 @@ public final class PaniGramWalletActivity extends Activity {
     }
 
     private void upgrade(long instanceId) {
+        if (loading) return;
+        loading = true;
         refreshButton.setEnabled(false);
         PaniGramRepository.getInstance().upgradeGift(getApplicationContext(),
                 instanceId, new PaniGramRepository.Result<JSONObject>() {
@@ -271,6 +277,8 @@ public final class PaniGramWalletActivity extends Activity {
     }
 
     private void purchase(long giftId) {
+        if (loading) return;
+        loading = true;
         refreshButton.setEnabled(false);
         PaniGramRepository.getInstance().purchaseGift(getApplicationContext(), giftId,
                 new PaniGramRepository.Result<JSONObject>() {
@@ -278,9 +286,11 @@ public final class PaniGramWalletActivity extends Activity {
                 Toast.makeText(PaniGramWalletActivity.this,
                         "Подарок добавлен в инвентарь", Toast.LENGTH_LONG).show();
                 loading = false;
+                loading = false;
                 loadAll();
             }
             @Override public void onError(int code, String message) {
+                loading = false;
                 refreshButton.setEnabled(true);
                 Toast.makeText(PaniGramWalletActivity.this, message, Toast.LENGTH_LONG).show();
             }
