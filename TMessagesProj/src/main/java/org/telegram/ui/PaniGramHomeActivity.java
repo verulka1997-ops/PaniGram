@@ -4,11 +4,13 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -41,6 +43,9 @@ public final class PaniGramHomeActivity extends Activity {
     private PaniGramDialogAdapter chatAdapter;
     private TextView emptyView;
     private TextView statusView;
+    private FrameLayout screenRoot;
+    private View drawerScrim;
+    private LinearLayout drawerPanel;
     private boolean loading;
     private boolean firstResume = true;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
@@ -92,6 +97,11 @@ public final class PaniGramHomeActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(background);
 
+        screenRoot = new FrameLayout(this);
+        screenRoot.setBackgroundColor(background);
+        screenRoot.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         ActionBar actionBar = new ActionBar(this);
         actionBar.setAddToContainer(false);
         actionBar.setBackgroundColor(color(Theme.key_actionBarDefault, background));
@@ -99,15 +109,17 @@ public final class PaniGramHomeActivity extends Activity {
         actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
         actionBar.setSubtitle("Независимый мессенджер");
         actionBar.setSubtitleColor(color(Theme.key_actionBarDefaultSubtitle, Color.LTGRAY));
-        ActionBarMenuItem menu = actionBar.createMenu().addItem(9001, "⋮");
-        menu.addSubItem(1, 0, "Новый чат");
-        menu.addSubItem(2, 0, "Новая группа");
-        menu.addSubItem(3, 0, "Мой профиль");
-        menu.addSubItem(4, 0, "PaniStars и подарки");
-        menu.addSubItem(5, 0, "Обновить список");
-        menu.addSubItem(6, 0, "Выйти");
+        ActionBarMenuItem menu = actionBar.createMenu().addItem(9002, "☰");
+        ActionBarMenuItem overflow = actionBar.createMenu().addItem(9001, "⋮");
+        overflow.addSubItem(1, 0, "Новый чат");
+        overflow.addSubItem(2, 0, "Новая группа");
+        overflow.addSubItem(3, 0, "Мой профиль");
+        overflow.addSubItem(4, 0, "PaniStars и подарки");
+        overflow.addSubItem(5, 0, "Обновить список");
+        overflow.addSubItem(6, 0, "Выйти");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
+                if (id == 9002) { toggleDrawer(true); return; }
                 if (id == 1) showDirectChatDialog();
                 else if (id == 2) showGroupDialog();
                 else if (id == 3) startActivity(new Intent(PaniGramHomeActivity.this,
@@ -147,8 +159,94 @@ public final class PaniGramHomeActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(listContainer, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(root);
+        buildDrawer();
+        setContentView(screenRoot);
         showEmpty("Загружаем чаты…");
+    }
+
+
+    private void buildDrawer() {
+        drawerScrim = new View(this);
+        drawerScrim.setBackgroundColor(0x99000000);
+        drawerScrim.setVisibility(View.GONE);
+        screenRoot.addView(drawerScrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        drawerScrim.setOnClickListener(v -> toggleDrawer(false));
+
+        drawerPanel = new LinearLayout(this);
+        drawerPanel.setOrientation(LinearLayout.VERTICAL);
+        drawerPanel.setPadding(0, dp(28), 0, dp(16));
+        drawerPanel.setBackgroundColor(color(Theme.key_actionBarDefault, 0xff191923));
+        drawerPanel.setVisibility(View.GONE);
+        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
+                dp(304), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.LEFT | Gravity.TOP);
+        screenRoot.addView(drawerPanel, panelParams);
+
+        TextView header = new TextView(this);
+        header.setText("PaniGram\\nНезависимый мессенджер");
+        header.setTextColor(Color.WHITE);
+        header.setTextSize(20);
+        header.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
+        header.setGravity(Gravity.BOTTOM | Gravity.LEFT);
+        header.setPadding(dp(22), dp(12), dp(16), dp(22));
+        header.setBackgroundColor(0xff292538);
+        drawerPanel.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(132)));
+
+        addDrawerRow("Мои чаты", () -> toggleDrawer(false));
+        addDrawerRow("Новый чат", () -> { toggleDrawer(false); showDirectChatDialog(); });
+        addDrawerRow("Новая группа", () -> { toggleDrawer(false); showGroupDialog(); });
+        addDrawerRow("Мой профиль", () -> {
+            toggleDrawer(false);
+            startActivity(new Intent(this, PaniGramProfileActivity.class));
+        });
+        addDrawerRow("PaniStars и подарки", () -> {
+            toggleDrawer(false);
+            startActivity(new Intent(this, PaniGramWalletActivity.class));
+        });
+        addDrawerRow("Обновить список", () -> { toggleDrawer(false); loadChats(); });
+        View spacer = new View(this);
+        drawerPanel.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
+        addDrawerRow("Выйти из аккаунта", () -> { toggleDrawer(false); logout(); });
+    }
+
+    private void addDrawerRow(String title, Runnable action) {
+        TextView row = new TextView(this);
+        row.setText(title);
+        row.setTextSize(16);
+        row.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(22), 0, dp(16), 0);
+        row.setBackgroundResource(android.R.drawable.list_selector_background);
+        drawerPanel.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+        row.setOnClickListener(v -> action.run());
+    }
+
+    private void toggleDrawer(boolean open) {
+        if (drawerPanel == null || drawerScrim == null) return;
+        drawerPanel.setVisibility(open ? View.VISIBLE : View.GONE);
+        drawerScrim.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (open) {
+            drawerPanel.setTranslationX(-dp(304));
+            drawerPanel.animate().translationX(0).setDuration(180).start();
+            drawerScrim.setAlpha(0f);
+            drawerScrim.animate().alpha(1f).setDuration(180).start();
+        } else {
+            drawerPanel.animate().cancel();
+            drawerScrim.animate().cancel();
+            drawerPanel.setTranslationX(0);
+            drawerScrim.setAlpha(1f);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (drawerPanel != null && drawerPanel.getVisibility() == View.VISIBLE) {
+            toggleDrawer(false);
+        } else {
+            super.onBackPressed();
+        }
     }
 
     private void loadChats() {
