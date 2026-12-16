@@ -29,3 +29,12 @@ The application is based on the upstream Telegram Android source, but the indepe
 ## Acceptance criteria
 
 Do not call the integration complete until the PaniGram account can navigate the native Telegram-style screen stack end-to-end while every account, dialog, message, profile, and notification request uses the independent PaniGram backend. A successful APK build alone is not evidence that these requirements are met.
+
+
+## Latest native-screen migration
+
+- `PaniGramDialogsFragment`, `PaniGramChatFragment`, `PaniGramProfileFragment`, and `PaniGramWalletFragment` now share the upstream `ActionBarLayout` fragment stack.
+- The dialogs overflow menu exposes profile and PaniStars/gifts. The wallet fragment reads balance, transaction history, gift catalog, and inventory from the independent PaniGram API, and supports catalog purchases.
+- The older profile and wallet Activities remain in the tree as legacy entry points; the native navigation flow no longer needs to open them.
+- Remaining work includes native settings, group creation and management, attachment upload/download backend, richer avatar/profile editing, notification/deep-link routing, and full UI parity checks.
+- No successful compile or device runtime verification is claimed until the GitHub Actions compile job and APK smoke test complete.
