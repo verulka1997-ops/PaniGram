@@ -114,6 +114,15 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
         return position >= 0 && position < items.size() ? items.get(position) : null;
     }
 
+    int findPositionByPublicId(String publicId) {
+        if (publicId == null || publicId.isEmpty()) return RecyclerListView.NO_POSITION;
+        for (int i = 0; i < items.size(); i++) {
+            PaniGramModels.Chat chat = items.get(i);
+            if (chat != null && publicId.equals(chat.publicId)) return i;
+        }
+        return RecyclerListView.NO_POSITION;
+    }
+
     String getTitle(PaniGramModels.Chat chat) {
         if (chat == null) return "Чат PaniGram";
         if (chat.title != null && !chat.title.trim().isEmpty()) return chat.title;
