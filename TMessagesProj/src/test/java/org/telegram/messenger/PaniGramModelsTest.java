@@ -18,7 +18,7 @@ public class PaniGramModelsTest {
         assertEquals("application/octet-stream",
                 PaniGramApiClient.sanitizeAttachmentMimeType(null));
         assertEquals("application/octet-stream",
-                PaniGramApiClient.sanitizeAttachmentMimeType("text/plain\\r\\nX-Injected: yes"));
+                PaniGramApiClient.sanitizeAttachmentMimeType("text/plain\r\nX-Injected: yes"));
         assertEquals("application/octet-stream",
                 PaniGramApiClient.sanitizeAttachmentMimeType("invalid"));
     }
