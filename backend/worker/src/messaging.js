@@ -69,7 +69,7 @@ export async function handleMessaging(req,env){
   for(const u of found.results)await env.DB.prepare("INSERT INTO conversation_members(conversation_id,user_id,role,joined_at) VALUES(?,?,'member',?)").bind(cid,u.id,now).run();
   return json({id},201);
  }
- const match=p.match(/^\\/v1\\/chats\\/([A-Za-z0-9_-]+)\\/messages$/);
+ const match=p.match(/^\/v1\/chats\/([A-Za-z0-9_-]+)\/messages$/);
  if(match){
   const chat=await env.DB.prepare("SELECT c.id,c.type FROM conversations c JOIN conversation_members cm ON cm.conversation_id=c.id WHERE c.public_id=? AND cm.user_id=?").bind(match[1],me.id).first();
   if(!chat)return json({error:"chat_not_found"},404);
