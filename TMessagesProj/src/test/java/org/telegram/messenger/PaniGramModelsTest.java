@@ -10,6 +10,23 @@ import static org.junit.Assert.*;
 public class PaniGramModelsTest {
 
     @Test
+    public void sanitizesAttachmentFileNamesForMultipartHeaders() {
+        assertEquals("report.pdf",
+                PaniGramApiClient.sanitizeAttachmentFileName("report.pdf"));
+        assertEquals("bad_name_.pdf",
+                PaniGramApiClient.sanitizeAttachmentFileName("bad\\rname\\n.pdf"));
+        assertEquals("a_b.txt",
+                PaniGramApiClient.sanitizeAttachmentFileName("a/b.txt"));
+    }
+
+    @Test
+    public void usesFallbackForEmptyOrPathLikeAttachmentNames() {
+        assertEquals("attachment", PaniGramApiClient.sanitizeAttachmentFileName(null));
+        assertEquals("attachment", PaniGramApiClient.sanitizeAttachmentFileName("   "));
+        assertEquals("..", PaniGramApiClient.sanitizeAttachmentFileName("..").replaceAll(".", "x"));
+    }
+
+    @Test
     public void parsesProfileFromCanonicalAuthResponse() throws Exception {
         JSONObject response = new JSONObject(
                 "{\"user\":{\"id\":\"PG123\",\"username\":\"alice\",\"displayName\":\"Alice\",\"avatarUrl\":\"https://cdn.example/a.png\"}}");
