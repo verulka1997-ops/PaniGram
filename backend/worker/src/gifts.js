@@ -93,34 +93,33 @@ function safeJson(value) {
 function withCollectibleTemplates(attributes, upgradePrice) {
   const result = attributes && typeof attributes === "object" ? { ...attributes } : {};
   if (!(Number(upgradePrice) > 0)) return result;
-
-  const fallback = {
-    models: [
+  let generated = false;
+  if (!Array.isArray(result.models) || result.models.length === 0) {
+    result.models = [
       { id: "pg-model-classic", name: "Классическая", rarity: { permille: 500 } },
       { id: "pg-model-golden", name: "Золотая", rarity: { permille: 300 } },
       { id: "pg-model-prismatic", name: "Призматическая", rarity: { permille: 150 } },
       { id: "pg-model-cosmic", name: "Космическая", rarity: { permille: 50 } },
-    ],
-    patterns: [
+    ];
+    generated = true;
+  }
+  if (!Array.isArray(result.patterns) || result.patterns.length === 0) {
+    result.patterns = [
       { id: "pg-pattern-stars", name: "Звёзды", rarity: { permille: 400 } },
       { id: "pg-pattern-ornament", name: "Орнамент", rarity: { permille: 300 } },
       { id: "pg-pattern-sparkles", name: "Искры", rarity: { permille: 200 } },
       { id: "pg-pattern-geometry", name: "Геометрия", rarity: { permille: 100 } },
-    ],
-    backdrops: [
+    ];
+    generated = true;
+  }
+  if (!Array.isArray(result.backdrops) || result.backdrops.length === 0) {
+    result.backdrops = [
       { id: "pg-backdrop-sapphire", name: "Сапфировый", rarity: { permille: 350 } },
       { id: "pg-backdrop-amethyst", name: "Аметистовый", rarity: { permille: 300 } },
       { id: "pg-backdrop-graphite", name: "Графитовый", rarity: { permille: 250 } },
       { id: "pg-backdrop-sunrise", name: "Рассвет", rarity: { permille: 100 } },
-    ],
-  };
-
-  let generated = false;
-  for (const key of ["models", "patterns", "backdrops"]) {
-    if (!Array.isArray(result[key]) || result[key].length === 0) {
-      result[key] = fallback[key];
-      generated = true;
-    }
+    ];
+    generated = true;
   }
   if (generated) result.templateSource = "panigram_generated";
   return result;
