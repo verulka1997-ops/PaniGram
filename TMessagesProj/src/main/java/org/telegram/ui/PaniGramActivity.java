@@ -14,7 +14,10 @@ import android.content.Context;
 import android.widget.*;
 import org.json.JSONObject;
 import org.json.JSONArray;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.UserConfig;
 import java.io.*;
+import java.util.Locale;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +27,8 @@ import java.util.concurrent.Executors;
 public class PaniGramActivity extends Activity {
     private static final String API = "https://panigram-api.verulka1997.workers.dev";
     private static final String PREFS = "panigram_session";
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final ExecutorService io = Executors.newFixedThreadPool(3);
+    private volatile boolean destroyed;
     private LinearLayout root, panel;
     private EditText username, password;
     private TextView message;
@@ -46,12 +50,14 @@ public class PaniGramActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
     private TextView text(String value, int size, int color, boolean bold) {
+        value = tr(value);
         TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
         t.setIncludeFontPadding(false);
         if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return t;
     }
     private void base(String subtitle) {
+        subtitle = tr(subtitle);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
@@ -91,6 +97,7 @@ public class PaniGramActivity extends Activity {
         panel.addView(message, mp);
     }
     private EditText field(String hint, int inputType) {
+        hint = tr(hint);
         EditText e = new EditText(this);
         e.setSingleLine(true);
         e.setTextColor(Color.WHITE);
@@ -109,6 +116,7 @@ public class PaniGramActivity extends Activity {
         return e;
     }
     private TextView button(String label, Runnable action) {
+        label = tr(label);
         TextView b = text(label, 15, Color.WHITE, true);
         b.setGravity(Gravity.CENTER);
         b.setClickable(true);
@@ -120,6 +128,158 @@ public class PaniGramActivity extends Activity {
         b.setOnClickListener(v -> action.run());
         return b;
     }
+    private boolean isRussian() {
+        Locale locale = LocaleController.getInstance().getCurrentLocale();
+        if (locale == null) locale = Locale.getDefault();
+        return "ru".equalsIgnoreCase(locale.getLanguage());
+    }
+
+    private String tr(String russian) {
+        if (isRussian()) return russian;
+        switch (russian) {
+            case "Создай свой аккаунт": return "Create your account";
+            case "Общайся без границ": return "Chat without limits";
+            case "Логин (3–24 символа)": return "Username (3–24 characters)";
+            case "Пароль (минимум 10 символов)": return "Password (at least 10 characters)";
+            case "Создать аккаунт": return "Create account";
+            case "У меня уже есть аккаунт": return "I already have an account";
+            case "Войти": return "Sign in";
+            case "Логин: латиница, цифры и _, от 3 до 24 символов.": return "Username: 3–24 characters, letters, numbers and _.";
+            case "Пароль должен содержать от 10 до 128 символов.": return "Password must contain 10–128 characters.";
+            case "Подключаемся...": return "Connecting...";
+            case "Не удалось прочитать ответ сервера.": return "Could not read the server response.";
+            case "Нет соединения с сервером. Проверь интернет и попробуй снова.": return "Could not reach the server. Check your connection and try again.";
+            case "Не удалось связаться с сервером.": return "Could not connect to the server.";
+            case "Повторить подключение": return "Retry connection";
+            case "Выйти": return "Sign out";
+            case "Профиль": return "Profile";
+            case "Мой PaniGram ID: ": return "My PaniGram ID: ";
+            case "Баланс PaniStars": return "PaniStars balance";
+            case "Магазин подарков": return "Gift shop";
+            case "Моя коллекция": return "My collection";
+            case "Выйти из аккаунта": return "Sign out";
+            case "Чаты": return "Chats";
+            case "Контакты": return "Contacts";
+            case "Настройки": return "Settings";
+            case "Найди пользователя по логину и начни переписку.": return "Find a user by username and start a conversation.";
+            case "Найти пользователя": return "Find user";
+            case "АККАУНТ": return "ACCOUNT";
+            case "Конфиденциальность": return "Privacy";
+            case "Время захода, устройства, ключи доступа": return "Last seen, devices and passkeys";
+            case "Уведомления": return "Notifications";
+            case "Звуки, звонки, счётчик сообщений": return "Sounds, calls and message badges";
+            case "Данные и память": return "Data and storage";
+            case "Настройки загрузки медиафайлов": return "Media download settings";
+            case "Папки с чатами": return "Chat folders";
+            case "Сортировка чатов по папкам": return "Organize chats into folders";
+            case "Устройства": return "Devices";
+            case "Управление активными сеансами": return "Manage active sessions";
+            case "Энергосбережение": return "Power saving";
+            case "Экономия энергии при низком заряде": return "Save power when battery is low";
+            case "Язык": return "Language";
+            case "СЕРВИСЫ": return "SERVICES";
+            case "Деньги": return "Wallet";
+            case "Активен для всех аккаунтов": return "Enabled for every account";
+            case "Подписка и преимущества": return "Premium features";
+            case "Звёзды PaniGram": return "PaniGram Stars";
+            case "Баланс и операции": return "Balance and activity";
+            case "PaniGram для бизнеса": return "PaniGram for business";
+            case "Инструменты для бизнеса": return "Business tools";
+            case "Отправить подарок": return "Send a gift";
+            case "Подарки пользователям": return "Gifts for users";
+            case "ПОМОЩЬ": return "HELP";
+            case "Вопросы PaniGram": return "PaniGram FAQ";
+            case "Помощь и поддержка": return "Help and support";
+            case "О приложении": return "About";
+            case "Версия и информация": return "Version and information";
+            case "Независимый мессенджер.": return "Independent messenger.";
+            case "Этот раздел подключим следующим этапом.": return "This section will be added in a later update.";
+            case "Загружаем чаты...": return "Loading chats...";
+            case "Пока нет переписок. Начни новый чат по логину пользователя.": return "No conversations yet. Start a new chat using a username.";
+            case "пользователь": return "user";
+            case "Чат PaniGram": return "PaniGram chat";
+            case "Новый личный чат": return "New direct chat";
+            case "Логин пользователя": return "Username";
+            case "Новый чат": return "New chat";
+            case "Отмена": return "Cancel";
+            case "Создать": return "Create";
+            case "Переписка": return "Conversation";
+            case "Сообщение...": return "Message...";
+            case "Отправить": return "Send";
+            case "Обновить сообщения": return "Refresh messages";
+            case "Назад к чатам": return "Back to chats";
+            case "Пока нет сообщений.": return "No messages yet.";
+            case "Пользователь": return "User";
+            case "PaniStars": return "PaniStars";
+            case "Загружаем баланс...": return "Loading balance...";
+            case "ТВОЙ БАЛАНС": return "YOUR BALANCE";
+            case "Последние операции": return "Recent activity";
+            case "Пока операций нет.": return "No activity yet.";
+            case "Назад в профиль": return "Back to profile";
+            case "Подарки": return "Gifts";
+            case "Загружаем каталог...": return "Loading catalog...";
+            case "Каталог пока наполняется. Скоро здесь появятся подарки.": return "The catalog is being prepared. Gifts will appear here soon.";
+            case "Подарок": return "Gift";
+            case "Без улучшения": return "Base gift";
+            case "Редкость: ": return "Rarity: ";
+            case "Купить": return "Buy";
+            case "Обновить баланс": return "Refresh balance";
+            case "Коллекция": return "Collection";
+            case "Загружаем подарки...": return "Loading gifts...";
+            case "У тебя пока нет подарков.": return "You don't have any gifts yet.";
+            case "Номер: ": return "Number: ";
+            case "Улучшить до NFT": return "Upgrade to collectible";
+            case "Крафт подарков": return "Gift crafting";
+            case "Крафт коллекционных подарков": return "Collectible gift crafting";
+            case "Загружаем рецепты...": return "Loading recipes...";
+            case "Пока нет доступных рецептов крафта.": return "No crafting recipes are available yet.";
+            case "Рецепт крафта": return "Crafting recipe";
+            case "Нужно: ": return "Required: ";
+            case "Выбрать подарки для крафта": return "Select gifts to craft";
+            case "Назад в коллекцию": return "Back to collection";
+            case "Для этого рецепта недостаточно коллекционных подарков.": return "Not enough collectible gifts for this recipe.";
+            case "Выбери ": return "Select ";
+            case " подарка": return " gifts";
+            case "Нужно выбрать ровно ": return "Select exactly ";
+            case " подарка.": return " gifts.";
+            case "PaniGram Premium активен": return "PaniGram Premium is active";
+            case "Premium активен для всех аккаунтов.": return "Premium is enabled for every account.";
+            case "Смена языка применена ко всему интерфейсу.": return "Language changed for the entire interface.";
+            default: return russian;
+        }
+    }
+
+    private void chooseLanguage() {
+        String[] labels = { "Русский", "English" };
+        new AlertDialog.Builder(this)
+            .setTitle(tr("Язык"))
+            .setItems(labels, (dialog, which) -> {
+                String code = which == 0 ? "ru" : "en";
+                LocaleController controller = LocaleController.getInstance();
+                LocaleController.LocaleInfo info = controller.languagesDict.get(code);
+                if (info != null) {
+                    controller.applyLanguage(info, true, false, UserConfig.selectedAccount);
+                    recreate();
+                }
+            })
+            .setNegativeButton(tr("Отмена"), null)
+            .show();
+    }
+
+    private void showPremium() {
+        baseMain("PaniGram Premium");
+        addPanelText(tr("PaniGram Premium активен"), 20, Color.WHITE);
+        addPanelText(tr("Premium активен для всех аккаунтов."), 14, Color.rgb(160,168,184));
+        button(tr("Назад в профиль"), () -> loadProfile());
+    }
+
+    private void showConnectionError(String error) {
+        base(tr("Не удалось связаться с сервером."));
+        addPanelText(error, 13, Color.rgb(255,135,135));
+        button(tr("Повторить подключение"), () -> verifySession());
+        button(tr("Выйти"), () -> logoutLocal());
+    }
+
     private void showAuth() {
         base(registerMode ? "Создай свой аккаунт" : "Общайся без границ");
         username=field("Логин (3–24 символа)", android.text.InputType.TYPE_CLASS_TEXT);
@@ -138,7 +298,7 @@ public class PaniGramActivity extends Activity {
         if (!u.matches("[A-Za-z0-9_]{3,24}")) { message.setText("Логин: латиница, цифры и _, от 3 до 24 символов."); return; }
         if (p.length()<10 || p.length()>128) { message.setText("Пароль должен содержать от 10 до 128 символов."); return; }
         ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(password.getWindowToken(),0);
-        message.setText("Подключаемся...");
+        message.setText(tr("Подключаемся..."));
         String path=registerMode?"/v1/auth/register":"/v1/auth/login";
         JSONObject body=new JSONObject(); try { body.put("username",u); body.put("password",p); } catch(Exception ignored){}
         request("POST",path,body,null,result -> {
@@ -147,39 +307,101 @@ public class PaniGramActivity extends Activity {
                 JSONObject account=result.getJSONObject("user");
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("token",token).putString("public_id",account.optString("id","")).putString("username",account.optString("username","")).apply();
                 showChats();
-            } catch(Exception e) { message.setText("Не удалось прочитать ответ сервера."); }
+            } catch(Exception e) { message.setText(tr("Не удалось прочитать ответ сервера.")); }
         }, error -> message.setText(error));
     }
     private interface Success { void done(JSONObject data); }
     private interface Failure { void fail(String error); }
     private void request(String method,String path,JSONObject body,String auth,Success success,Failure failure) {
         io.execute(() -> {
-            HttpURLConnection c=null;
+            HttpURLConnection connection = null;
             try {
-                c=(HttpURLConnection)new URL(API+path).openConnection(); c.setRequestMethod(method);
-                c.setConnectTimeout(15000); c.setReadTimeout(15000); c.setRequestProperty("Accept","application/json");
-                if(auth!=null)c.setRequestProperty("Authorization","Bearer "+auth);
-                if(body!=null){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");
-                    try(OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes(StandardCharsets.UTF_8));}}
-                int code=c.getResponseCode(); InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();
-                ByteArrayOutputStream out=new ByteArrayOutputStream(); byte[] buf=new byte[2048]; int n;
-                while((n=in.read(buf))!=-1)out.write(buf,0,n);
-                JSONObject data=new JSONObject(out.toString("UTF-8"));
-                runOnUiThread(() -> { if(code>=200&&code<300)success.done(data); else failure.fail(data.optString("message","Ошибка запроса")); });
-            } catch(Exception e){runOnUiThread(() -> failure.fail("Нет соединения с сервером. Проверь интернет и попробуй снова."));}
-            finally {if(c!=null)c.disconnect();}
+                connection = (HttpURLConnection) new URL(API + path).openConnection();
+                connection.setRequestMethod(method);
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(12000);
+                connection.setUseCaches(false);
+                connection.setInstanceFollowRedirects(true);
+                connection.setRequestProperty("Connection", "close");
+                connection.setRequestProperty("Accept", "application/json");
+                if (auth != null) connection.setRequestProperty("Authorization", "Bearer " + auth);
+                if (body != null) {
+                    connection.setDoOutput(true);
+                    connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    try (OutputStream output = connection.getOutputStream()) {
+                        output.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                    }
+                }
+
+                int code = connection.getResponseCode();
+                InputStream stream = code >= 200 && code < 300
+                    ? connection.getInputStream() : connection.getErrorStream();
+                String responseText = "";
+                if (stream != null) {
+                    try (InputStream input = stream; ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                        byte[] buffer = new byte[2048];
+                        int count;
+                        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                        responseText = output.toString("UTF-8");
+                    }
+                }
+                JSONObject data = responseText.trim().isEmpty()
+                    ? new JSONObject() : new JSONObject(responseText);
+                final int responseCode = code;
+                final JSONObject responseData = data;
+                if (!destroyed && !isFinishing()) {
+                    runOnUiThread(() -> {
+                        if (destroyed || isFinishing()) return;
+                        if (responseCode >= 200 && responseCode < 300) {
+                            success.done(responseData);
+                        } else {
+                            String serverMessage = responseData.optString("message", "");
+                            if (serverMessage.isEmpty()) serverMessage = "HTTP " + responseCode;
+                            failure.fail(serverMessage);
+                        }
+                    });
+                }
+            } catch (Exception error) {
+                String reason = error.getClass().getSimpleName();
+                final String messageText = tr("Не удалось связаться с сервером.") + " (" + reason + ")";
+                if (!destroyed && !isFinishing()) {
+                    runOnUiThread(() -> {
+                        if (!destroyed && !isFinishing()) failure.fail(messageText);
+                    });
+                }
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
         });
     }
+
     private void verifySession() {
-        request("GET","/v1/me",null,token,data -> {
-            try { JSONObject user=data.getJSONObject("user"); getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("public_id",user.optString("id","")).putString("username",user.optString("username","")).apply(); showChats(); } catch(Exception e){logoutLocal();}
-        }, error -> logoutLocal());
+        request("GET", "/v1/me", null, token, data -> {
+            try {
+                JSONObject user = data.getJSONObject("user");
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString("public_id", user.optString("id", ""))
+                    .putString("username", user.optString("username", ""))
+                    .apply();
+                showChats();
+            } catch (Exception error) {
+                showConnectionError(tr("Не удалось прочитать ответ сервера."));
+            }
+        }, error -> {
+            if (error.contains("HTTP 401") || error.toLowerCase().contains("нужно войти")) {
+                logoutLocal();
+            } else {
+                showConnectionError(error);
+            }
+        });
     }
+
     private void showProfile(JSONObject user) {
         baseMain("Профиль");
         addPanelText(user.optString("displayName", user.optString("username","PaniGram")),22,Color.WHITE);
-        addPanelText("Мой PaniGram ID: "+user.optString("id","—"),14,Color.rgb(160,168,184));
+        addPanelText(tr("Мой PaniGram ID: ")+user.optString("id","—"),14,Color.rgb(160,168,184));
         addPanelText("@"+user.optString("username",""),14,Color.rgb(190,199,216));
+        addPanelText(tr("PaniGram Premium активен"),13,Color.rgb(90,190,130));
         button("Баланс PaniStars", () -> showWallet());
         button("Магазин подарков", () -> showGiftCatalog());
         button("Моя коллекция", () -> showInventory());
@@ -189,6 +411,7 @@ public class PaniGramActivity extends Activity {
     }
 
     private void baseMain(String title) {
+        title = tr(title);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(13,17,24));
@@ -241,6 +464,7 @@ public class PaniGramActivity extends Activity {
     }
 
     private TextView navItem(String label, boolean selected) {
+        label = tr(label);
         TextView item=text(label,12,selected?Color.rgb(42,139,235):Color.rgb(155,166,184),selected);
         item.setGravity(Gravity.CENTER);
         return item;
@@ -272,11 +496,11 @@ public class PaniGramActivity extends Activity {
         settingRow("Папки с чатами","Сортировка чатов по папкам","folders");
         settingRow("Устройства","Управление активными сеансами","devices");
         settingRow("Энергосбережение","Экономия энергии при низком заряде","power");
-        settingRow("Язык","Русский","language");
+        settingRow("Язык",LocaleController.getCurrentLanguageName(),"language");
         addPanelText(" ",8,Color.WHITE);
         addPanelText("СЕРВИСЫ",12,Color.rgb(145,155,174));
         settingRow("Деньги","Баланс PaniStars","wallet");
-        settingRow("PaniGram Premium","Подписка и преимущества","premium");
+        settingRow("PaniGram Premium","Активен для всех аккаунтов","premium");
         settingRow("Звёзды PaniGram","Баланс и операции","stars");
         settingRow("PaniGram для бизнеса","Инструменты для бизнеса","business");
         settingRow("Отправить подарок","Подарки пользователям","gifts");
@@ -286,6 +510,8 @@ public class PaniGramActivity extends Activity {
     }
 
     private void settingRow(String title,String subtitle,String action) {
+        title = tr(title);
+        subtitle = tr(subtitle);
         LinearLayout row=new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(dp(14),dp(13),dp(14),dp(13));
@@ -302,17 +528,19 @@ public class PaniGramActivity extends Activity {
         row.setOnClickListener(v -> {
             if("wallet".equals(action)||"stars".equals(action)) showWallet();
             else if("gifts".equals(action)) showGiftCatalog();
+            else if("language".equals(action)) chooseLanguage();
+            else if("premium".equals(action)) showPremium();
             else if("about".equals(action)) {
                 baseMain("О приложении");
                 addPanelText("PaniGram",22,Color.WHITE);
                 addPanelText("Независимый мессенджер.",14,Color.rgb(160,168,184));
-            } else Toast.makeText(this,"Этот раздел подключим следующим этапом.",Toast.LENGTH_SHORT).show();
+            } else Toast.makeText(this,tr("Этот раздел подключим следующим этапом."),Toast.LENGTH_SHORT).show();
         });
     }
 
     private void showChats() {
         baseMain("PaniGram");
-        message.setText("Загружаем чаты...");
+        message.setText(tr("Загружаем чаты..."));
         request("GET","/v1/chats",null,token,data -> {
             panel.removeAllViews();
             JSONArray chats=data.optJSONArray("chats");
@@ -336,15 +564,15 @@ public class PaniGramActivity extends Activity {
                 button(chatTitle+(last.isEmpty()?"":"\n"+last), () -> showChat(id,chatTitle));
             }
             button("Новый личный чат", () -> promptDirectChat());
-        },error -> message.setText(error));
+        },error -> { message.setText(error); button("Повторить подключение", () -> showChats()); });
     }
     private String userPublicId() {
         return getSharedPreferences(PREFS,MODE_PRIVATE).getString("public_id","");
     }
     private void promptDirectChat() {
-        EditText input=new EditText(this); input.setSingleLine(true); input.setHint("Логин пользователя");
-        new AlertDialog.Builder(this).setTitle("Новый чат").setView(input)
-            .setNegativeButton("Отмена",null).setPositiveButton("Создать",(d,w)->{
+        EditText input=new EditText(this); input.setSingleLine(true); input.setHint(tr("Логин пользователя"));
+        new AlertDialog.Builder(this).setTitle(tr("Новый чат")).setView(input)
+            .setNegativeButton(tr("Отмена"),null).setPositiveButton(tr("Создать"),(d,w)->{
                 JSONObject b=new JSONObject(); try { b.put("username",input.getText().toString().trim()); } catch(Exception ignored) {}
                 request("POST","/v1/chats/direct",b,token,result->showChat(result.optString("id"),"Переписка"),error->Toast.makeText(this,error,Toast.LENGTH_LONG).show());
             }).show();
@@ -354,7 +582,7 @@ public class PaniGramActivity extends Activity {
         LinearLayout messages=new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll=new ScrollView(this); scroll.addView(messages);
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,0,1); panel.addView(scroll,sp);
-        EditText input=new EditText(this); input.setSingleLine(false); input.setMinHeight(dp(48)); input.setHint("Сообщение...");
+        EditText input=new EditText(this); input.setSingleLine(false); input.setMinHeight(dp(48)); input.setHint(tr("Сообщение..."));
         panel.addView(input,new LinearLayout.LayoutParams(-1,-2));
         button("Отправить",()->{
             String value=input.getText().toString().trim(); if(value.isEmpty())return;
@@ -384,7 +612,7 @@ public class PaniGramActivity extends Activity {
 
     private void showWallet() {
         baseMain("PaniStars");
-        message.setText("Загружаем баланс...");
+        message.setText(tr("Загружаем баланс..."));
         request("GET","/v1/wallet",null,token,data -> {
             panel.removeAllViews();
             TextView title=text("ТВОЙ БАЛАНС",12,Color.rgb(143,153,174),true); title.setGravity(Gravity.CENTER);
@@ -404,7 +632,7 @@ public class PaniGramActivity extends Activity {
 
     private void showGiftCatalog() {
         baseMain("Подарки");
-        message.setText("Загружаем каталог...");
+        message.setText(tr("Загружаем каталог..."));
         request("GET","/v1/gifts/catalog",null,token,data -> {
             panel.removeAllViews();
             JSONArray items=data.optJSONArray("items");
@@ -414,10 +642,10 @@ public class PaniGramActivity extends Activity {
                 if(gift==null) continue;
                 String name=gift.optString("name","Подарок");
                 int price=gift.optInt("pricePaniStars",0);
-                addPanelText(name+(gift.optBoolean("isCollectible")?" · Коллекционный":""),16,Color.WHITE);
+                addPanelText(name+" · "+tr("Без улучшения"),16,Color.WHITE);
                 String rarity=gift.optString("rarity","");
                 if(!rarity.isEmpty()) addPanelText("Редкость: "+rarity,12,Color.rgb(160,168,184));
-                button("Купить · "+price+" PaniStars", () -> purchaseGift(gift.optInt("id")));
+                button(tr("Купить")+" · "+price+" PaniStars", () -> purchaseGift(gift.optInt("id")));
             }
             button("Обновить баланс", () -> showWallet());
             button("Назад в профиль", () -> verifySession());
@@ -433,7 +661,7 @@ public class PaniGramActivity extends Activity {
 
     private void showInventory() {
         baseMain("Коллекция");
-        message.setText("Загружаем подарки...");
+        message.setText(tr("Загружаем подарки..."));
         request("GET","/v1/gifts/inventory",null,token,data -> {
             panel.removeAllViews();
             JSONArray gifts=data.optJSONArray("gifts");
@@ -469,7 +697,7 @@ public class PaniGramActivity extends Activity {
 
     private void showCraftRecipes() {
         base("Крафт коллекционных подарков");
-        message.setText("Загружаем рецепты...");
+        message.setText(tr("Загружаем рецепты..."));
         request("GET","/v1/gifts/recipes",null,token,data -> {
             panel.removeAllViews();
             JSONArray recipes=data.optJSONArray("craft");
@@ -481,7 +709,7 @@ public class PaniGramActivity extends Activity {
                     if(recipe==null) continue;
                     addPanelText(recipe.optString("name","Рецепт крафта"),16,Color.WHITE);
                     JSONArray inputs=recipe.optJSONArray("inputs");
-                    StringBuilder ingredients=new StringBuilder("Нужно: ");
+                    StringBuilder ingredients=new StringBuilder(tr("Нужно: "));
                     int total=0;
                     if(inputs!=null) for(int k=0;k<inputs.length();k++) {
                         JSONObject input=inputs.optJSONObject(k);
@@ -520,10 +748,10 @@ public class PaniGramActivity extends Activity {
             String[] options=labels.toArray(new String[0]);
             boolean[] checked=new boolean[options.length];
             new AlertDialog.Builder(this)
-                .setTitle("Выбери "+requiredCount+" подарка")
+                .setTitle(tr("Выбери ")+requiredCount+tr(" подарка"))
                 .setMultiChoiceItems(options,checked,(dialog,which,isChecked)->checked[which]=isChecked)
-                .setNegativeButton("Отмена",null)
-                .setPositiveButton("Создать", (dialog,which)->{
+                .setNegativeButton(tr("Отмена"),null)
+                .setPositiveButton(tr("Создать"), (dialog,which)->{
                     JSONArray selected=new JSONArray();
                     int count=0;
                     for(int i=0;i<checked.length;i++) if(checked[i]) {
@@ -531,7 +759,7 @@ public class PaniGramActivity extends Activity {
                         count++;
                     }
                     if(count!=requiredCount) {
-                        Toast.makeText(this,"Нужно выбрать ровно "+requiredCount+" подарка.",Toast.LENGTH_LONG).show();
+                        Toast.makeText(this,tr("Нужно выбрать ровно ")+requiredCount+tr(" подарка."),Toast.LENGTH_LONG).show();
                         return;
                     }
                     JSONObject body=new JSONObject();
@@ -543,6 +771,7 @@ public class PaniGramActivity extends Activity {
     }
 
     private void addPanelText(String value,int size,int color) {
+        value = tr(value);
         TextView t=text(value,size,color,false);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
         p.topMargin=8; p.bottomMargin=4; panel.addView(t,p);
@@ -551,5 +780,5 @@ public class PaniGramActivity extends Activity {
     private void logoutLocal() {
         getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove("token").apply(); token=null; registerMode=false; showAuth();
     }
-    @Override protected void onDestroy(){super.onDestroy();io.shutdown();}
+    @Override protected void onDestroy(){ destroyed = true; super.onDestroy(); io.shutdownNow(); }
 }
