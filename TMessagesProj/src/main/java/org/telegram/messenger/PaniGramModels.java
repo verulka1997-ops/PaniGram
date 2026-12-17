@@ -41,6 +41,9 @@ public final class PaniGramModels {
         public final String lastMessage;
         public final long updatedAt;
         public final long lastMessageAt;
+        public final int unreadCount;
+        public final boolean pinned;
+        public final boolean muted;
         public final List<Member> members;
 
         private Chat(JSONObject json) {
@@ -50,6 +53,9 @@ public final class PaniGramModels {
             lastMessage = nullable(json, "lastMessage");
             updatedAt = json.optLong("updatedAt", 0L);
             lastMessageAt = json.optLong("lastMessageAt", 0L);
+            unreadCount = Math.max(0, json.optInt("unreadCount", 0));
+            pinned = json.optBoolean("pinned", false);
+            muted = json.optBoolean("muted", false);
             JSONArray array = json.optJSONArray("members");
             ArrayList<Member> parsed = new ArrayList<>();
             if (array != null) {
