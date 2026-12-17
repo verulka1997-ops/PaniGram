@@ -453,7 +453,8 @@ async function syncCatalog(request, env) {
         sticker_file_id = COALESCE(excluded.sticker_file_id, gift_catalog.sticker_file_id),
         name = excluded.name, description = excluded.description,
         image_url = COALESCE(excluded.image_url, gift_catalog.image_url),
-        price_pani_stars = excluded.price_pani_stars, attributes_json = excluded.attributes_json,
+        price_pani_stars = excluded.price_pani_stars,
+        attributes_json = json_patch(gift_catalog.attributes_json, excluded.attributes_json),
         source = excluded.source, is_active = 1, updated_at = excluded.updated_at`,
     ).bind(
       giftId, price, optionalInt(item.telegramUpgradeStarCount), optionalInt(item.telegramTotalCount),
