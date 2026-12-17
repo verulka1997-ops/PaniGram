@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/panigram-upstream-2026-base
+      - feature/panigram-finish-claude
     paths:
       - 'TMessagesProj/src/main/java/**'
       - 'TMessagesProj/src/main/AndroidManifest.xml'
