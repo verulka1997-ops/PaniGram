@@ -576,37 +576,55 @@ function constantTimeEqual(a, b) {
   return diff === 0;
 }
 
-async function giftSticker(request, env) {
-  const fileId = new URL(request.url).searchParams.get("file_id") || "";
-  if (!fileId || fileId.length > 512 || !/^[A-Za-z0-9_-]+$/.test(fileId)) {
-    return json({ error: "invalid_file_id" }, 400);
-  }
+async function importGiftAsset(fileId, slug, env) {
+  if (!fileId) return null;
   const token = env.TELEGRAM_BOT_TOKEN;
-  if (!token) return json({ error: "gift_images_not_configured" }, 503);
+  if (!token || !env.GIFT_ASSETS) throw new Error("gift_asset_import_not_configured");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(fileId)));
+  const key = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const objectKey = "gifts/" + key;
+  const existing = await env.GIFT_ASSETS.head(objectKey);
+  if (existing) return { url: "/v1/gifts/assets/" + key };
   const api = "https://api.telegram.org/bot" + token;
   const fileResponse = await fetch(api + "/getFile", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ file_id: fileId }),
   });
-  if (!fileResponse.ok) return json({ error: "telegram_file_lookup_failed" }, 502);
+  if (!fileResponse.ok) throw new Error("gift_asset_file_lookup_failed");
   const fileData = await fileResponse.json();
   const filePath = fileData?.ok ? fileData?.result?.file_path : null;
   if (!filePath || filePath.includes("..") || filePath.startsWith("/")) {
-    return json({ error: "telegram_file_unavailable" }, 404);
+    throw new Error("gift_asset_file_unavailable");
   }
   const imageResponse = await fetch("https://api.telegram.org/file/bot" + token + "/" + filePath);
-  if (!imageResponse.ok) return json({ error: "telegram_file_download_failed" }, 502);
+  if (!imageResponse.ok) throw new Error("gift_asset_download_failed");
   const contentType = imageResponse.headers.get("content-type") || "application/octet-stream";
-  if (!/^image\/(webp|jpeg|png|gif)$/.test(contentType)) {
-    return json({ error: "unsupported_sticker_preview", contentType }, 415);
+  if (!/^image\\/(webp|jpeg|png|gif)$/.test(contentType)) {
+    throw new Error("unsupported_gift_asset_type");
   }
-  const headers = new Headers({
-    "content-type": contentType,
-    "cache-control": "public, max-age=3600",
-    "x-content-type-options": "nosniff",
+  const bytes = await imageResponse.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > 8 * 1024 * 1024) {
+    throw new Error("gift_asset_size_out_of_range");
+  }
+  await env.GIFT_ASSETS.put(objectKey, bytes, {
+    httpMetadata: { contentType, cacheControl: "public, max-age=31536000, immutable" },
+    customMetadata: { source: "catalog-import", slug: String(slug || "").slice(0, 128) },
   });
-  return new Response(imageResponse.body, { status: 200, headers });
+  return { url: "/v1/gifts/assets/" + key };
+}
+
+async function serveGiftAsset(request, env) {
+  const key = new URL(request.url).pathname.split("/").pop() || "";
+  if (!/^[a-f0-9]{64}$/.test(key)) return json({ error: "invalid_asset_key" }, 400);
+  if (!env.GIFT_ASSETS) return json({ error: "gift_assets_not_configured" }, 503);
+  const object = await env.GIFT_ASSETS.get("gifts/" + key);
+  if (!object) return json({ error: "gift_asset_not_found" }, 404);
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("cache-control", "public, max-age=31536000, immutable");
+  headers.set("x-content-type-options", "nosniff");
+  return new Response(object.body, { status: 200, headers });
 }
 
 async function syncCatalog(request, env) {
@@ -631,6 +649,13 @@ async function syncCatalog(request, env) {
         !Number.isSafeInteger(paniPrice) || paniPrice < 0) {
       return json({ error: "invalid_catalog_item" }, 400);
     }
+    const importedAsset = await importGiftAsset(
+      typeof item.stickerFileId === "string" ? item.stickerFileId.slice(0, 512) : "",
+      item.slug || giftId,
+      env
+    );
+    const storedImageUrl = importedAsset?.url ||
+      (typeof item.imageUrl === "string" ? item.imageUrl.slice(0, 1000) : null);
     const attributes = JSON.stringify(item.attributes || {});
     if (attributes.length > 180000) return json({ error: "gift_metadata_too_large" }, 413);
     const optionalInt = (value) => {
@@ -663,7 +688,7 @@ async function syncCatalog(request, env) {
       optionalInt(item.telegramRemainingCount), optionalInt(item.telegramUniqueVariantCount),
       typeof item.stickerFileId === "string" ? item.stickerFileId.slice(0, 512) : null,
       String(item.slug || ("telegram-gift-" + giftId)).slice(0, 128), name, String(item.description || "").slice(0, 500),
-      typeof item.imageUrl === "string" ? item.imageUrl.slice(0, 1000) : null,
+      storedImageUrl,
       paniPrice, item.isCollectible === true ? 1 : 0, attributes,
       item.catalogSource === "telegram_mtproto" ? "telegram_mtproto" : "telegram_bot_api",
       now, now
@@ -677,7 +702,7 @@ export async function handleGiftRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (request.method === "POST" && path === "/internal/catalog/sync") return await syncCatalog(request, env);
-  if (request.method === "GET" && path === "/v1/gifts/sticker") return await giftSticker(request, env);
+  if (request.method === "GET" && path.startsWith("/v1/gifts/assets/")) return await serveGiftAsset(request, env);
   if (request.method === "GET" && path === "/v1/gifts/catalog") return await catalog(env.DB);
   if (request.method === "GET" && path === "/v1/gifts/collectibles") return await collectibleCatalog(env.DB);
   if (request.method === "GET" && path === "/v1/gifts/recipes") return await recipes(env.DB);
