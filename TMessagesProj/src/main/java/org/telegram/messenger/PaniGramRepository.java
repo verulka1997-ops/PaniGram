@@ -246,6 +246,19 @@ public final class PaniGramRepository {
                 mapped(callback, response -> response));
     }
 
+    public void updateGiftProfileState(android.content.Context context, long instanceId,
+                                       boolean saved, boolean pinned,
+                                       Result<JSONObject> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        if (instanceId <= 0L || (pinned && !saved)) {
+            callback.onError(0, "Некорректные параметры профиля подарка");
+            return;
+        }
+        api.updateGiftProfileState(token, instanceId, saved, pinned,
+                mapped(callback, response -> response));
+    }
+
     public void convertGift(android.content.Context context, long instanceId,
                              Result<JSONObject> callback) {
         String token = requireToken(context, callback);
