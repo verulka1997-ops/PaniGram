@@ -133,10 +133,14 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         folderScroll.setFillViewport(false);
         folderTabs = new LinearLayout(context);
         folderTabs.setOrientation(LinearLayout.HORIZONTAL);
-        folderTabs.setPadding(dp(8), 0, dp(8), dp(6));
+        folderTabs.setPadding(dp(7), dp(4), dp(7), dp(4));
+        GradientDrawable folderBackground = new GradientDrawable();
+        folderBackground.setColor(color(Theme.key_windowBackgroundWhite, 0xff242424));
+        folderBackground.setCornerRadius(dp(24));
+        folderTabs.setBackground(folderBackground);
         folderScroll.addView(folderTabs, new HorizontalScrollView.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        addFolderTab(context, 0, "Все чаты");
+        addFolderTab(context, 0, "Все");
         addFolderTab(context, 1, "Личные");
         addFolderTab(context, 2, "Группы");
         root.addView(folderScroll, new LinearLayout.LayoutParams(
@@ -212,11 +216,11 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         tab.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         tab.setGravity(Gravity.CENTER);
         tab.setSingleLine(true);
-        tab.setPadding(dp(16), 0, dp(16), 0);
+        tab.setPadding(dp(17), 0, dp(17), 0);
         tab.setBackgroundResource(android.R.drawable.list_selector_background);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
-        params.setMargins(dp(4), 0, dp(4), 0);
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
+        params.setMargins(dp(2), 0, dp(2), 0);
         folderTabs.addView(tab, params);
         tab.setOnClickListener(v -> {
             selectedFolder = folder;
@@ -233,13 +237,11 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
             if (tab == null) continue;
             boolean selected = i == selectedFolder;
             GradientDrawable background = new GradientDrawable();
-            background.setColor(selected
-                    ? color(Theme.key_chats_actionBackground, 0xff3f8fe8)
-                    : color(Theme.key_windowBackgroundWhite, 0xff25252d));
-            background.setCornerRadius(dp(18));
+            background.setColor(selected ? 0xff49345f : Color.TRANSPARENT);
+            background.setCornerRadius(dp(20));
             tab.setBackground(background);
-            tab.setTextColor(selected ? Color.WHITE
-                    : color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
+            tab.setTextColor(selected ? 0xffd0a8ff
+                    : color(Theme.key_windowBackgroundWhiteGrayText2, 0xffa4a4a8));
             tab.setTypeface(android.graphics.Typeface.create(
                     "sans-serif-medium", selected ? android.graphics.Typeface.BOLD
                             : android.graphics.Typeface.NORMAL));
