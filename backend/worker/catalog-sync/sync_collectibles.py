@@ -64,6 +64,9 @@ def make_item(gift: dict, requested_slug: str) -> dict:
     model = gift.get("model")
     symbol = gift.get("symbol")
     backdrop = gift.get("backdrop")
+    model_sticker = model.get("sticker") if isinstance(model, dict) else None
+    model_sticker = model_sticker if isinstance(model_sticker, dict) else {}
+    sticker_file_id = model_sticker.get("file_id")
     unique_id = "unique-" + re.sub(r"[^A-Za-z0-9_-]", "-", slug)[:118]
     serial = str(number) if number is not None else ""
     return {
@@ -73,6 +76,7 @@ def make_item(gift: dict, requested_slug: str) -> dict:
         "description": "Коллекционный подарок Telegram: " + base_name + ". Уникальные данные импортированы по официальному slug.",
         "telegramStarCount": 0,
         "pricePaniStars": 0,
+        "stickerFileId": str(sticker_file_id)[:512] if sticker_file_id else None,
         "isCollectible": True,
         "catalogSource": "telegram_bot_api",
         "attributes": {
@@ -95,7 +99,7 @@ def make_item(gift: dict, requested_slug: str) -> dict:
 def main() -> None:
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     api_url = os.environ.get("PANIGRAM_API_URL", "https://panigram-api.verulka1997.workers.dev").strip()
-    sync_token = os.environ.get("CATALOG_SYNC_TOKEN", "").strip() or token
+    sync_token = os.environ.get("CATALOG_SYNC_TOKEN", "").strip()
     raw_slugs = os.environ.get("TG_COLLECTIBLE_SLUGS", "")
     slugs = list(dict.fromkeys(
         value.strip() for value in raw_slugs.replace("\r", "\n").replace("\n", ",").split(",") if value.strip()
