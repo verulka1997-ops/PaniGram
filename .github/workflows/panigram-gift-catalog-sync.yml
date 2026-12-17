@@ -2,6 +2,12 @@ name: PaniGram Telegram gift catalogue and collectible templates
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/panigram-gift-flow-polish
+    paths:
+      - "backend/worker/catalog-sync/**"
+      - ".github/workflows/panigram-gift-catalog-sync.yml"
   schedule:
     - cron: "43 3 * * *"
 
@@ -34,4 +40,9 @@ jobs:
           TG_SESSION_STRING: ${{ secrets.TG_SESSION_STRING }}
           PANIGRAM_API_URL: https://panigram-api.verulka1997.workers.dev
           CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
-        run: python sync_catalog.py
+        run: |
+          if [ -z "$TG_API_ID" ] || [ -z "$TG_API_HASH" ] || [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$CATALOG_SYNC_TOKEN" ]; then
+            echo "::notice::Gift catalogue sync skipped: configure TG_API_ID, TG_API_HASH, TELEGRAM_BOT_TOKEN and CATALOG_SYNC_TOKEN in repository Actions secrets."
+            exit 0
+          fi
+          python sync_catalog.py
