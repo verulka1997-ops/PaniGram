@@ -88,12 +88,46 @@ async function currentUser(request, db) {
   const tokenHash = await sha256(match[1]);
   const now = Math.floor(Date.now() / 1000);
   const row = await db.prepare(
-    `SELECT u.id, u.public_id, u.username, u.display_name, u.avatar_url
+    `SELECT u.id, u.public_id, u.username, u.display_name, u.avatar_url,
+            COALESCE(ue.premium_enabled, 1) AS premium_enabled
      FROM sessions s JOIN users u ON u.id = s.user_id
+     LEFT JOIN user_entitlements ue ON ue.user_id = u.id
      WHERE s.token_hash = ? AND s.expires_at > ?`,
   ).bind(tokenHash, now).first();
 
   return row || null;
+}
+
+async function ensureAccountFeatures(db, userId, username) {
+  const now = Math.floor(Date.now() / 1000);
+  const normalized = String(username || "").toLowerCase();
+  await db.batch([
+    db.prepare(
+      "INSERT OR IGNORE INTO wallets (user_id, balance, created_at, updated_at) VALUES (?, 0, ?, ?)",
+    ).bind(userId, now, now),
+    db.prepare(
+      "INSERT OR IGNORE INTO user_entitlements (user_id, premium_enabled, created_at, updated_at) VALUES (?, 1, ?, ?)",
+    ).bind(userId, now, now),
+    db.prepare(
+      `INSERT OR IGNORE INTO wallet_transactions
+       (user_id, amount, type, description, operation_id, created_at)
+       SELECT ?, 1000, 'test_grant', 'Стартовый тестовый баланс PaniStars', ?, ?
+       WHERE NOT EXISTS (
+         SELECT 1 FROM wallet_transactions WHERE user_id = ? AND type = 'test_grant'
+       )`,
+    ).bind(userId, `welcome:${userId}`, now, userId),
+    db.prepare(
+      `INSERT OR IGNORE INTO wallet_transactions
+       (user_id, amount, type, description, operation_id, created_at)
+       SELECT ?, 1000000 - balance, 'owner_test_grant',
+              'Тестовый баланс владельца: 1 000 000 PaniStars', ?, ?
+       FROM wallets
+       WHERE user_id = ? AND ? = 'sexxy' AND balance < 1000000
+         AND NOT EXISTS (
+           SELECT 1 FROM wallet_transactions WHERE operation_id = ?
+         )`,
+    ).bind(userId, `sexxy-million:${userId}`, now, userId, normalized, `sexxy-million:${userId}`),
+  ]);
 }
 
 async function handleDatabaseHealth(env) {
@@ -104,6 +138,7 @@ async function handleDatabaseHealth(env) {
       sessions: ["token_hash", "user_id", "expires_at", "created_at"],
       wallets: ["user_id", "balance", "created_at", "updated_at"],
       wallet_transactions: ["id", "user_id", "amount", "type", "description", "operation_id", "created_at"],
+      user_entitlements: ["user_id", "premium_enabled", "created_at", "updated_at"],
     };
     const tables = {};
     for (const [table, columns] of Object.entries(required)) {
@@ -167,13 +202,8 @@ async function handleRegister(request, env) {
     return json({ error: "registration_failed", message: "Не удалось создать аккаунт." }, 500);
   }
 
-  stage = "register_wallet_batch";
-  await env.DB.batch([
-    env.DB.prepare("INSERT OR IGNORE INTO wallets (user_id, balance, created_at, updated_at) VALUES (?, 0, ?, ?)")
-      .bind(inserted.meta.last_row_id, now, now),
-    env.DB.prepare("INSERT INTO wallet_transactions (user_id, amount, type, description, created_at) VALUES (?, 1000, 'test_grant', 'Стартовый тестовый баланс PaniStars', ?)")
-      .bind(inserted.meta.last_row_id, now),
-  ]);
+  stage = "register_account_features";
+  await ensureAccountFeatures(env.DB, inserted.meta.last_row_id, username);
 
   stage = "register_create_session";
   const token = await createSession(env.DB, inserted.meta.last_row_id);
@@ -184,6 +214,7 @@ async function handleRegister(request, env) {
       username,
       displayName,
       avatarUrl: null,
+      premium: true,
     },
   }, 201);
   } catch (error) {
@@ -219,6 +250,9 @@ async function handleLogin(request, env) {
     return json({ error: "invalid_credentials", message: "Неверный логин или пароль." }, 401);
   }
 
+  stage = "login_account_features";
+  await ensureAccountFeatures(env.DB, user.id, user.username);
+
   stage = "login_create_session";
   const token = await createSession(env.DB, user.id);
   return json({
@@ -228,6 +262,7 @@ async function handleLogin(request, env) {
       username: user.username,
       displayName: user.display_name,
       avatarUrl: user.avatar_url,
+      premium: true,
     },
   });
   } catch (error) {
@@ -245,6 +280,7 @@ async function handleMe(request, env) {
       username: user.username,
       displayName: user.display_name,
       avatarUrl: user.avatar_url,
+      premium: Boolean(user.premium_enabled),
     },
   });
 }
@@ -269,7 +305,8 @@ export default {
     try {
       if (request.method === "GET" && url.pathname === "/health") {
         return json({ ok: true, service: "PaniGram API" });
-      }      if (request.method === "GET" && url.pathname === "/health/db") {
+      }
+      if (request.method === "GET" && url.pathname === "/health/db") {
         return await handleDatabaseHealth(env);
       }
       if (request.method === "POST" && url.pathname === "/v1/auth/register") {
