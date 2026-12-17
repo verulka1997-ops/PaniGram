@@ -146,6 +146,7 @@ public final class PaniGramEmulator {
         user.last_name = "";
         user.username = selfUsername;
         user.phone = "";
+        user.premium = true;
         user.access_hash = selfId;
         user.status = new TLRPC.TL_userStatusOnline();
         ((TLRPC.TL_userStatusOnline) user.status).expires = (int) (System.currentTimeMillis() / 1000) + 300;
@@ -167,6 +168,7 @@ public final class PaniGramEmulator {
         user.last_name = "";
         user.username = member.username;
         user.access_hash = id;
+        user.premium = true;
         user.status = new TLRPC.TL_userStatusRecently();
         user.flags = 1 | 2 | 8 | 32 | 2048;
         return user;
