@@ -167,7 +167,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                 if (gift != null) renderInventoryGift(gift);
             }
         }
-        status.setText(errors[0] || errors[1] || errors[2]
+        status.setText(errors[0] || errors[1] || errors[2] || errors[3]
                 ? "Часть данных недоступна — попробуй обновить"
                 : "Данные PaniGram обновлены");
     }

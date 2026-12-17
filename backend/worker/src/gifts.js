@@ -163,7 +163,7 @@ async function purchase(request, env, user, collectible = false) {
   const giftId = parseId(body?.giftId);
   if (!giftId) return json({ error: "invalid_gift_id" }, 400);
   const gift = await env.DB.prepare(
-    `SELECT id, price_pani_stars, is_collectible,
+    `SELECT id, slug, attributes_json, price_pani_stars, is_collectible,
             json_extract(attributes_json, '$.flags.soldOut') AS telegram_sold_out,
             json_extract(attributes_json, '$.flags.auction') AS telegram_is_auction,
             telegram_remaining_count
@@ -176,7 +176,14 @@ async function purchase(request, env, user, collectible = false) {
   const now = Math.floor(Date.now() / 1000);
   const op = randomId();
   const instance = randomId();
-  const serial = collectible ? "PG-" + randomId(6).toUpperCase() : null;
+  const serial = collectible ? String(gift.slug || "") : null;
+  if (collectible && !serial) return json({ error: "collectible_serial_missing" }, 409);
+  if (collectible) {
+    const alreadyOwned = await env.DB.prepare(
+      "SELECT id FROM gift_instances WHERE gift_id = ? AND status = 'active' LIMIT 1",
+    ).bind(giftId).first();
+    if (alreadyOwned) return json({ error: "collectible_already_owned", message: "Этот уникальный экземпляр уже приобретён." }, 409);
+  }
   try {
     const results = await env.DB.batch([
       env.DB.prepare(
