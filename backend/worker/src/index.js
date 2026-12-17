@@ -285,6 +285,28 @@ async function handleMe(request, env) {
   });
 }
 
+async function handleAppConfig(request, env) {
+  const user = await currentUser(request, env.DB);
+  if (!user) return json({ error: "unauthorized", message: "Нужно войти в PaniGram." }, 401);
+  return json({
+    configVersion: 1,
+    minClientVersion: 1,
+    locale: "ru",
+    currency: { code: "PaniStars", displayName: "PaniStars", symbol: "★", minorUnits: 0 },
+    homeDestination: "chats",
+    features: {
+      wallet: true, giftCatalog: true, giftUpgrades: true,
+      messaging: true, directChats: true, groupChats: true,
+      channels: false, globalChat: false
+    },
+    labels: {
+      appName: "PaniGram", chats: "Чаты", contacts: "Контакты",
+      settings: "Настройки", profile: "Профиль", wallet: "Кошелёк",
+      gifts: "Подарки", currency: "PaniStars"
+    }
+  });
+}
+
 async function handleLogout(request, env) {
   const header = request.headers.get("authorization") || "";
   const match = header.match(/^Bearer\s+([A-Za-z0-9_-]{30,})$/);
@@ -317,6 +339,9 @@ export default {
       }
       if (request.method === "GET" && url.pathname === "/v1/me") {
         return await handleMe(request, env);
+      }
+      if (request.method === "GET" && url.pathname === "/v1/app/config") {
+        return await handleAppConfig(request, env);
       }
       if (request.method === "POST" && url.pathname === "/v1/auth/logout") {
         return await handleLogout(request, env);
