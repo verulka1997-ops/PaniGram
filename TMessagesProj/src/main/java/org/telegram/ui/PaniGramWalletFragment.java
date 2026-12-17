@@ -424,9 +424,9 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         new AlertDialog.Builder(getParentActivity()).setTitle("Выбери фон")
                 .setItems(labels, (dialog, which) -> {
                     String summary = "Модель: " + giftAttributeLabel(models.optJSONObject(modelIndex))
-                            + "\\nУзор: " + giftAttributeLabel(patterns.optJSONObject(patternIndex))
-                            + "\\nФон: " + giftAttributeLabel(backdrops.optJSONObject(which))
-                            + "\\n\\nСтоимость: " + gift.optLong("telegramUpgradeStarCount", 0L)
+                            + "\nУзор: " + giftAttributeLabel(patterns.optJSONObject(patternIndex))
+                            + "\nФон: " + giftAttributeLabel(backdrops.optJSONObject(which))
+                            + "\n\nСтоимость: " + gift.optLong("telegramUpgradeStarCount", 0L)
                             + " PaniStars. Характеристики будут выбраны заранее.";
                     new AlertDialog.Builder(getParentActivity()).setTitle("Подтвердить улучшение")
                             .setMessage(summary).setNegativeButton("Отмена", null)
