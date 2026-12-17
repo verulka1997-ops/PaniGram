@@ -317,7 +317,92 @@ async function handleLogout(request, env) {
   return json({ ok: true });
 }
 
+
+
+async function syncRegularGiftCatalog(env) {
+  const token = env.TELEGRAM_BOT_TOKEN;
+  if (!token) throw new Error("TELEGRAM_BOT_TOKEN is not configured");
+  if (!env.CATALOG_SYNC_TOKEN) throw new Error("CATALOG_SYNC_TOKEN is not configured");
+
+  const response = await fetch("https://api.telegram.org/bot" + token + "/getAvailableGifts", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  });
+  if (!response.ok) throw new Error("Telegram getAvailableGifts HTTP " + response.status);
+  const payload = await response.json();
+  if (!payload?.ok || !Array.isArray(payload?.result?.gifts) || payload.result.gifts.length === 0) {
+    throw new Error("Telegram returned an empty or invalid regular gift catalogue");
+  }
+
+  const apiUrl = "https://panigram-api.workers.dev";
+  const items = payload.result.gifts.map((gift) => {
+    const sticker = gift.sticker || {};
+    const thumb = sticker.thumbnail || sticker.thumb || {};
+    const fileId = thumb.file_id || sticker.file_id || "";
+    const giftId = String(gift.id || "");
+    const stars = Number(gift.star_count || 0);
+    if (!giftId || !Number.isSafeInteger(stars) || stars < 0) {
+      throw new Error("Telegram returned an invalid gift record");
+    }
+    const imageUrl = fileId
+      ? apiUrl + "/v1/gifts/sticker?file_id=" + encodeURIComponent(fileId)
+      : null;
+    return {
+      telegramGiftId: giftId,
+      name: String(sticker.emoji || ("Подарок Telegram " + giftId.slice(0, 24))).slice(0, 120),
+      description: "Обычный подарок Telegram. Базовая цена: " + stars + " Telegram Stars. В PaniGram покупается за PaniStars.",
+      telegramStarCount: stars,
+      pricePaniStars: stars,
+      telegramUpgradeStarCount: gift.upgrade_star_count ?? null,
+      telegramTotalCount: gift.total_count ?? null,
+      telegramRemainingCount: gift.remaining_count ?? null,
+      telegramUniqueVariantCount: gift.unique_gift_variant_count ?? null,
+      stickerFileId: fileId || null,
+      imageUrl,
+      attributes: {
+        catalogType: "regular",
+        sticker: {
+          emoji: sticker.emoji || null,
+          setName: sticker.set_name || null,
+          isAnimated: Boolean(sticker.is_animated),
+          isVideo: Boolean(sticker.is_video),
+        },
+        background: gift.background || null,
+        flags: {
+          soldOut: gift.remaining_count === 0,
+          auction: false,
+          requirePremium: Boolean(gift.is_premium),
+          limited: gift.total_count != null,
+          hasColors: Boolean(gift.has_colors),
+        },
+      },
+    };
+  });
+
+  for ( (let start = 0; start < items.length; start += 50) {
+    const batch = items.slice(start, start + 50);
+    const request = new Request("https://panigram-internal/internal/catalog/sync", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + env.CATALOG_SYNC_TOKEN,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ items: batch }),
+    });
+    const result = await handleGiftRequest(request, env);
+    if (!result || !result.ok) {
+      const detail = result ? await result.text() : "gift sync route unavailable";
+      throw new Error("PaniGram gift catalogue sync failed: " + detail.slice(0, 300));
+    }
+  }
+  console.log("Synced " + items.length + " regular Telegram gifts.");
+}
+
 export default {
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(syncRegularGiftCatalog(env));
+  },
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204 });
