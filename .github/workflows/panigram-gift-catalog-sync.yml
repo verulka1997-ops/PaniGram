@@ -42,9 +42,12 @@ jobs:
           PANIGRAM_API_URL: https://panigram-api.verulka1997.workers.dev
           CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
         run: |
-          if [ -z "$TG_API_ID" ] || [ -z "$TG_API_HASH" ] || [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$CATALOG_SYNC_TOKEN" ]; then
-            echo "::notice::Gift catalogue sync skipped: configure TG_API_ID, TG_API_HASH, TELEGRAM_BOT_TOKEN and CATALOG_SYNC_TOKEN in repository Actions secrets."
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$CATALOG_SYNC_TOKEN" ]; then
+            echo "::notice::Gift catalogue sync skipped: configure TELEGRAM_BOT_TOKEN and CATALOG_SYNC_TOKEN in repository Actions secrets."
             exit 0
+          fi
+          if [ -z "$TG_API_ID" ] || [ -z "$TG_API_HASH" ]; then
+            echo "::notice::Using Bot API getAvailableGifts. TG_API_ID/TG_API_HASH are optional and enable the broader MTProto gift catalogue."
           fi
           python sync_catalog.py
       - name: Import known Telegram collectible gifts by official slug
