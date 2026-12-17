@@ -145,6 +145,20 @@ public final class PaniGramApiClient {
                 token, body, callback);
     }
 
+    public void updateGiftProfileState(String token, long instanceId, boolean saved,
+                                        boolean pinned, Callback callback) {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("instanceId", instanceId);
+            body.put("saved", saved);
+            body.put("pinned", pinned);
+        } catch (Exception e) {
+            deliverError(callback, 0, e.getMessage());
+            return;
+        }
+        request("POST", "/v1/gifts/profile-state", token, body, callback);
+    }
+
     public void convertGift(String token, long instanceId, Callback callback) {
         JSONObject body = new JSONObject();
         try {
