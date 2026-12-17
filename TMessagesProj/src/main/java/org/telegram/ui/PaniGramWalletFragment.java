@@ -227,13 +227,41 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             action.setText("Передать");
             action.setOnClickListener(v -> showTransferDialog(instanceId));
         } else {
-            // Unique/NFT-style upgrades are deliberately postponed to a later phase.
-            // Do not expose a button that cannot succeed for regular Bot API gifts.
-            action.setText("Улучшения появятся позже");
-            action.setEnabled(false);
+            JSONObject catalogAttributes = gift.optJSONObject("attributes");
+            boolean hasModels = catalogAttributes != null &&
+                    catalogAttributes.optJSONArray("models") != null &&
+                    catalogAttributes.optJSONArray("models").length() > 0;
+            boolean hasPatterns = catalogAttributes != null &&
+                    catalogAttributes.optJSONArray("patterns") != null &&
+                    catalogAttributes.optJSONArray("patterns").length() > 0;
+            boolean hasBackdrops = catalogAttributes != null &&
+                    catalogAttributes.optJSONArray("backdrops") != null &&
+                    catalogAttributes.optJSONArray("backdrops").length() > 0;
+            long upgradePrice = gift.optLong("telegramUpgradeStarCount", 0L);
+            boolean canUpgrade = hasModels && hasPatterns && hasBackdrops &&
+                    upgradePrice > 0 && instanceId > 0;
+            action.setText(canUpgrade
+                    ? "Улучшить за " + upgradePrice + " PaniStars"
+                    : "Варианты улучшения ещё не загружены");
+            action.setEnabled(canUpgrade);
+            action.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
+                    .setTitle("Улучшить подарок?")
+                    .setMessage("Будут случайно выбраны модель, узор и фон. Стоимость: " +
+                            upgradePrice + " PaniStars.")
+                    .setNegativeButton("Отмена", null)
+                    .setPositiveButton("Улучшить", (dialog, which) -> upgrade(instanceId))
+                    .show());
         }
         content.addView(action, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+        if (!collectible) {
+            Button transferButton = new Button(getParentActivity());
+            transferButton.setText("Передать подарок");
+            transferButton.setAllCaps(false);
+            transferButton.setOnClickListener(v -> showTransferDialog(instanceId));
+            content.addView(transferButton, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+        }
     }
 
     private void appendAttribute(JSONObject attributes, String key, String label) {
@@ -249,7 +277,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         recipient.setSingleLine(true);
         recipient.setHint("PaniGram ID получателя");
         new AlertDialog.Builder(getParentActivity())
-                .setTitle("Передать коллекционный подарок")
+                .setTitle("Передать подарок")
                 .setView(recipient)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Передать", (dialog, which) -> {
