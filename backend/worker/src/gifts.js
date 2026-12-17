@@ -127,6 +127,7 @@ async function inventory(user, db) {
             gi.created_at AS createdAt, gc.telegram_gift_id AS telegramGiftId,
             gc.slug, gc.name, gc.description, gc.image_url AS imageUrl,
             gc.animation_url AS animationUrl, gc.rarity,
+            gc.telegram_upgrade_star_count AS telegramUpgradeStarCount,
             gc.attributes_json AS catalogAttributesJson
      FROM gift_instances gi JOIN gift_catalog gc ON gc.id = gi.gift_id
      WHERE gi.owner_user_id = ? AND gi.status = 'active'
