@@ -94,20 +94,23 @@ public final class PaniGramNavigationActivity extends Activity {
             return;
         }
 
-        LinearLayout shell = new LinearLayout(this);
-        shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setBackgroundColor(color(Theme.key_windowBackgroundWhite, 0xff202b36));
+        FrameLayout shell = new FrameLayout(this);
+        shell.setBackgroundColor(color(Theme.key_windowBackgroundWhite, 0xff171717));
 
         navigationHost = new FrameLayout(this);
-        shell.addView(navigationHost, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        shell.addView(navigationHost, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         buildBottomNavigation();
-        shell.addView(bottomBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
 
         rootView.removeAllViews();
         rootView.addView(shell, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout.LayoutParams bottomParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(66), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        bottomParams.leftMargin = dp(18);
+        bottomParams.rightMargin = dp(18);
+        bottomParams.bottomMargin = dp(12);
+        shell.addView(bottomBar, bottomParams);
 
         navigationLayout = INavigationLayout.newLayout(this, false);
         navigationLayout.setFragmentStack(new ArrayList<BaseFragment>());
@@ -120,11 +123,10 @@ public final class PaniGramNavigationActivity extends Activity {
         bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
         bottomBar.setGravity(Gravity.CENTER);
-        bottomBar.setPadding(0, dp(5), 0, dp(3));
+        bottomBar.setPadding(dp(6), dp(5), dp(6), dp(3));
         GradientDrawable barBackground = new GradientDrawable();
         barBackground.setColor(color(Theme.key_actionBarDefault, 0xff17171d));
-        barBackground.setCornerRadii(new float[]{dp(14), dp(14), dp(14), dp(14),
-                0, 0, 0, 0});
+        barBackground.setCornerRadius(dp(34));
         bottomBar.setBackground(barBackground);
         bottomBar.setElevation(dp(8));
         View topDivider = new View(this);
@@ -209,16 +211,20 @@ public final class PaniGramNavigationActivity extends Activity {
         int inactive = color(Theme.key_windowBackgroundWhiteGrayText2, 0xff8e8e93);
         for (int i = 0; i < tabIcons.length; i++) {
             if (tabIcons[i] != null) {
-                tabIcons[i].setColorFilter(i == selectedTab ? active : inactive);
-                tabIcons[i].setAlpha(i == selectedTab ? 1f : 0.72f);
+                tabIcons[i].setColorFilter(i == selectedTab ? active : Color.WHITE);
+                tabIcons[i].setAlpha(i == selectedTab ? 1f : 0.88f);
                 float targetScale = i == selectedTab ? 1.04f : 1f;
                 tabIcons[i].animate().scaleX(targetScale).scaleY(targetScale)
                         .setDuration(150).start();
             }
             if (tabLabels[i] != null) {
-                tabLabels[i].setTextColor(i == selectedTab ? active : inactive);
+                tabLabels[i].setTextColor(i == selectedTab ? 0xffc49aff : Color.WHITE);
                 tabLabels[i].setTypeface(Typeface.create("sans-serif-medium",
                         i == selectedTab ? Typeface.BOLD : Typeface.NORMAL));
+                GradientDrawable selectedBackground = new GradientDrawable();
+                selectedBackground.setColor(i == selectedTab ? 0x332b1740 : Color.TRANSPARENT);
+                selectedBackground.setCornerRadius(dp(28));
+                tabItems[i].setBackground(selectedBackground);
                 tabLabels[i].animate().alpha(i == selectedTab ? 1f : 0.82f)
                         .setDuration(150).start();
             }
