@@ -186,7 +186,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             preview.setImage(imageUrl, "120_120", null);
             content.addView(preview, new LinearLayout.LayoutParams(dp(112), dp(112)));
         }
-        text(collectible ? "Коллекционный подарок Telegram" : "Обычный подарок Telegram");
+        text(collectible ? "Коллекционный подарок PaniGram" : "Обычный подарок PaniGram");
         String description = item.optString("description", "");
         if (!description.isEmpty()) text(description);
         JSONObject giftAttributes = item.optJSONObject("attributes");
@@ -212,7 +212,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         else if (collectible) text("Не выставлен на продажу в PaniGram");
         else text("Цена пока не загружена");
         if (item.optBoolean("telegramSoldOut", false)) text("Сейчас распродан");
-        if (item.optBoolean("telegramIsAuction", false)) text("Только через аукцион Telegram");
+        if (item.optBoolean("telegramIsAuction", false)) text("Только через аукцион PaniGram");
         if (available) {
             Button buy = new Button(getParentActivity());
             buy.setText("Купить себе");
@@ -260,7 +260,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         boolean createdInsidePaniGram = metadata != null
                 && "panigram_internal_upgrade".equals(metadata.optString("upgradeSource", ""));
         text(collectible
-                ? (createdInsidePaniGram ? "Коллекционный подарок PaniGram" : "Коллекционный подарок Telegram · импортирован")
+                ? (createdInsidePaniGram ? "Коллекционный подарок PaniGram" : "Коллекционный подарок PaniGram")
                 : "Обычный подарок · куплен в PaniGram");
         if (metadata != null) {
             String sender = metadata.optString("giftedBy", "");
@@ -316,7 +316,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             content.addView(upgrade, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
         } else if (!collectible) {
-            text("У этого обычного подарка нет улучшения в Telegram.");
+            text("У этого обычного подарка нет улучшения в PaniGram.");
         }
         Button action = new Button(getParentActivity());
         action.setText("Передать подарок");
