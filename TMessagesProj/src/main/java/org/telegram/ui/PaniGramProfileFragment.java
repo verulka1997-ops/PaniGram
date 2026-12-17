@@ -36,7 +36,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
 
     @Override
     protected View createView(Context context) {
-        int background = color(Theme.key_windowBackgroundWhite, 0xff111117);
+        int background = 0xff000000;
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(background);
@@ -60,6 +60,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(0, dp(8), 0, dp(28));
+        content.setBackgroundColor(0xff000000);
         content.setClipToPadding(false);
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -115,7 +116,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         name.setTextSize(22);
         name.setIncludeFontPadding(false);
         name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        name.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
+        name.setTextColor(Color.WHITE);
         LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         nameParams.topMargin = dp(12);
@@ -125,7 +126,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         username.setText("@" + fallback(profile.username, "unknown"));
         username.setTextSize(14);
         username.setIncludeFontPadding(false);
-        username.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        username.setTextColor(0xff929292);
         header.addView(username);
         content.addView(header);
 
@@ -172,21 +173,27 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
 
         addSectionLabel("ИНФОРМАЦИЯ");
 
+        LinearLayout infoCard = new LinearLayout(getParentActivity());
+        infoCard.setOrientation(LinearLayout.VERTICAL);
+        infoCard.setPadding(dp(8), dp(4), dp(8), dp(4));
+        infoCard.setBackground(roundBackground(0, 0xff191919, dp(24)));
+        LinearLayout.LayoutParams infoCardParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        infoCardParams.setMargins(dp(16), 0, dp(16), dp(12));
+        content.addView(infoCard, infoCardParams);
 
         TextCell idCell = new TextCell(getParentActivity());
         idCell.setTextAndValue("PaniGram ID", fallback(profile.publicId, "не указан"), false);
         idCell.setOnClickListener(v -> copy(fallback(profile.publicId, ""), "PaniGram ID"));
-        content.addView(idCell, new LinearLayout.LayoutParams(
+        infoCard.addView(idCell, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
-        addDivider();
 
         TextCell userCell = new TextCell(getParentActivity());
         userCell.setTextAndValue("Имя пользователя",
                 "@" + fallback(profile.username, "unknown"), false);
         userCell.setOnClickListener(v -> copy("@" + fallback(profile.username, ""), "Имя пользователя"));
-        content.addView(userCell, new LinearLayout.LayoutParams(
+        infoCard.addView(userCell, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
-        addDivider();
         addSectionLabel("О СЕБЕ");
 
         TextView bioLabel = new TextView(getParentActivity());
@@ -201,9 +208,9 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         bioInput.setHint("Расскажи немного о себе");
         bioInput.setTextSize(16);
         bioInput.setPadding(dp(16), dp(12), dp(16), dp(12));
-        bioInput.setBackground(roundBackground(
-                color(Theme.key_windowBackgroundWhiteInputField, 0xff263442),
-                color(Theme.key_windowBackgroundWhiteInputField, 0xff263442), dp(12)));
+        bioInput.setTextColor(Color.WHITE);
+        bioInput.setHintTextColor(0xff777777);
+        bioInput.setBackground(roundBackground(0, 0xff191919, dp(16)));
         bioInput.setMinLines(2);
         bioInput.setMaxLines(4);
         bioInput.setGravity(Gravity.TOP | Gravity.START);
@@ -216,7 +223,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
 
         saveButton = new TextCell(getParentActivity());
         saveButton.setText("Сохранить описание", true);
-        saveButton.setTextColor(color(Theme.key_windowBackgroundWhiteBlueText, 0xff8a78d6));
+        saveButton.setTextColor(0xffc49aff);
         saveButton.setOnClickListener(v -> saveBio());
         LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
