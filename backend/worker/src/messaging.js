@@ -8,6 +8,12 @@ async function auth(req,db){
  return db.prepare("SELECT u.id,u.public_id,u.username,u.display_name,u.avatar_url FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(hash,Math.floor(Date.now()/1000)).first();
 }
 async function body(req){try{return await req.json()}catch{return null}}
+async function ensureGlobalChat(db, me){
+ const now=Math.floor(Date.now()/1000);
+ await db.prepare("INSERT OR IGNORE INTO conversations(public_id,type,title,created_by,created_at,updated_at) VALUES('panigram-global-chat','group','Общий чат PaniGram',?,?,?)").bind(me.id,now,now).run();
+ const chat=await db.prepare("SELECT id FROM conversations WHERE public_id='panigram-global-chat'").first();
+ if(chat) await db.prepare("INSERT OR IGNORE INTO conversation_members(conversation_id,user_id,role,joined_at) VALUES(?,?,'member',?)").bind(chat.id,me.id,now).run();
+}
 export async function handleMessaging(req,env){
  const p=new URL(req.url).pathname;
  if(!p.startsWith("/v1/chats")&&!p.startsWith("/v1/profile"))return null;
@@ -16,6 +22,14 @@ export async function handleMessaging(req,env){
   const profile=await env.DB.prepare("SELECT bio,avatar_url AS avatarUrl FROM user_profiles WHERE user_id=?").bind(me.id).first();
   return json({user:me,profile:profile||{bio:"",avatarUrl:me.avatar_url}});
  }
+ if((req.method==="PATCH"||req.method==="POST")&&p==="/v1/profile/username"){
+  const b=await body(req),username=typeof b?.username==="string"?b.username.trim().replace(/^@/,"").toLowerCase():"";
+  if(!/^[a-zA-Z0-9_]{3,24}$/.test(username))return json({error:"invalid_username",message:"Имя пользователя должно содержать 3–24 символа: латиницу, цифры или _."},400);
+  const taken=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE AND id<>?").bind(username,me.id).first();
+  if(taken)return json({error:"username_taken",message:"Это имя пользователя уже занято."},409);
+  await env.DB.prepare("UPDATE users SET username=? WHERE id=?").bind(username,me.id).run();
+  return json({ok:true,username,loginExample:username+" + ваш пароль"});
+ }
  if((req.method==="PATCH"||req.method==="POST")&&p==="/v1/profile/me"){
   const b=await body(req);if(!b||typeof b.bio!=="string"||b.bio.length>160)return json({error:"invalid_bio"},400);
   const now=Math.floor(Date.now()/1000);
@@ -23,7 +37,8 @@ export async function handleMessaging(req,env){
   return json({ok:true});
  }
  if(req.method==="GET"&&p==="/v1/chats"){
-  const r=await env.DB.prepare(`SELECT c.public_id AS id,c.type,c.title,c.updated_at AS updatedAt,
+  await ensureGlobalChat(env.DB,me);
+  const r=await env.DB.prepare(`SELECT c.public_id AS id,c.type,c.title,c.is_channel AS isChannel,c.updated_at AS updatedAt,
    (SELECT m.body FROM messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY m.id DESC LIMIT 1) AS lastMessage,
    (SELECT m.created_at FROM messages m WHERE m.conversation_id=c.id ORDER BY m.id DESC LIMIT 1) AS lastMessageAt
    FROM conversation_members cm JOIN conversations c ON c.id=cm.conversation_id
@@ -54,6 +69,14 @@ export async function handleMessaging(req,env){
    env.DB.prepare("INSERT INTO conversation_members(conversation_id,user_id,role,joined_at) VALUES(?,?,'member',?)").bind(cid,other.id,now)
   ]);
   return json({id},201);
+ }
+ if(req.method==="POST"&&p==="/v1/chats/channel"){
+  const b=await body(req),title=typeof b?.title==="string"?b.title.trim().slice(0,64):"";
+  if(!title)return json({error:"invalid_channel",message:"Укажите название канала."},400);
+  const now=Math.floor(Date.now()/1000),id=rid();
+  const result=await env.DB.prepare("INSERT INTO conversations(public_id,type,title,created_by,created_at,updated_at,is_channel) VALUES(?,'group',?,?,?, ?,1)").bind(id,title,me.id,now,now).run();
+  await env.DB.prepare("INSERT INTO conversation_members(conversation_id,user_id,role,joined_at) VALUES(?,?,'owner',?)").bind(result.meta.last_row_id,me.id,now).run();
+  return json({id,type:"channel",title},201);
  }
  if(req.method==="POST"&&p==="/v1/chats/group"){
   const b=await body(req);const title=typeof b?.title==="string"?b.title.trim().slice(0,60):"";
