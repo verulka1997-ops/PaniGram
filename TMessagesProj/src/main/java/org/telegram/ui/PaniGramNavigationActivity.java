@@ -101,6 +101,7 @@ public final class PaniGramNavigationActivity extends Activity {
         shell.addView(navigationHost, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         buildBottomNavigation();
+        applyCachedRemoteLabels();
 
         rootView.removeAllViews();
         rootView.addView(shell, new FrameLayout.LayoutParams(
@@ -131,7 +132,13 @@ public final class PaniGramNavigationActivity extends Activity {
         // Keep the divider subtle; the bar itself remains a single native surface.
         bottomBar.setClipToPadding(false);
 
-        String[] labels = {"Чаты", "Контакты", "Настройки", "Профиль"};
+        org.json.JSONObject remoteLabels = org.telegram.messenger.PaniGramRepository.getInstance().cachedAppConfig(this).optJSONObject("labels");
+        String[] labels = {
+                remoteLabels == null ? "Чаты" : remoteLabels.optString("chats", "Чаты"),
+                remoteLabels == null ? "Контакты" : remoteLabels.optString("contacts", "Контакты"),
+                remoteLabels == null ? "Настройки" : remoteLabels.optString("settings", "Настройки"),
+                remoteLabels == null ? "Профиль" : remoteLabels.optString("profile", "Профиль")
+        };
         int[] icons = {R.drawable.msg_viewchats, R.drawable.msg_contacts,
                 R.drawable.msg_settings, R.drawable.msg_openprofile};
         for (int i = 0; i < labels.length; i++) {
@@ -200,6 +207,19 @@ public final class PaniGramNavigationActivity extends Activity {
         navigationLayout.presentFragment(fragment);
         setBottomNavigationVisible(true);
         updateTabStyles();
+    }
+
+    private void applyCachedRemoteLabels() {
+        org.json.JSONObject labels = org.telegram.messenger.PaniGramRepository
+                .getInstance().cachedAppConfig(this).optJSONObject("labels");
+        if (labels == null) return;
+        String[] keys = {"chats", "contacts", "settings", "profile"};
+        String[] fallbacks = {"Чаты", "Контакты", "Настройки", "Профиль"};
+        for (int i = 0; i < tabLabels.length; i++) {
+            if (tabLabels[i] != null) {
+                tabLabels[i].setText(labels.optString(keys[i], fallbacks[i]));
+            }
+        }
     }
 
     private void updateTabStyles() {
