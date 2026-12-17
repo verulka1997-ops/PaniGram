@@ -600,7 +600,7 @@ async function importGiftAsset(fileId, slug, env) {
   const imageResponse = await fetch("https://api.telegram.org/file/bot" + token + "/" + filePath);
   if (!imageResponse.ok) throw new Error("gift_asset_download_failed");
   const contentType = imageResponse.headers.get("content-type") || "application/octet-stream";
-  if (!/^image\\/(webp|jpeg|png|gif)$/.test(contentType)) {
+  if (!/^image\/(webp|jpeg|png|gif)$/.test(contentType)) {
     throw new Error("unsupported_gift_asset_type");
   }
   const bytes = await imageResponse.arrayBuffer();
