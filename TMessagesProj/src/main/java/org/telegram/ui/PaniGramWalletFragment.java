@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -210,7 +211,18 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         gift.setText("Подарить пользователю");
         gift.setAllCaps(false);
         gift.setEnabled(available);
-        gift.setOnClickListener(v -> showGiftPurchaseDialog(id, collectible, name, price));
+        JSONObject giftAttributes = item.optJSONObject("attributes");
+        boolean canPrepayUpgrade = !collectible && item.optLong("telegramUpgradeStarCount", 0L) > 0L
+                && giftAttributes != null
+                && giftAttributes.optJSONArray("models") != null
+                && giftAttributes.optJSONArray("patterns") != null
+                && giftAttributes.optJSONArray("backdrops") != null
+                && giftAttributes.optJSONArray("models").length() > 0
+                && giftAttributes.optJSONArray("patterns").length() > 0
+                && giftAttributes.optJSONArray("backdrops").length() > 0;
+        long upgradePrice = item.optLong("telegramUpgradeStarCount", 0L);
+        gift.setOnClickListener(v -> showGiftPurchaseDialog(id, collectible, name, price,
+                canPrepayUpgrade, upgradePrice));
         content.addView(gift, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
     }
@@ -427,7 +439,8 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         });
     }
 
-    private void showGiftPurchaseDialog(long giftId, boolean collectible, String name, long price) {
+    private void showGiftPurchaseDialog(long giftId, boolean collectible, String name, long price,
+                                        boolean canPrepayUpgrade, long upgradePrice) {
         if (getParentActivity() == null) return;
         LinearLayout fields = new LinearLayout(getParentActivity());
         fields.setOrientation(LinearLayout.VERTICAL);
@@ -442,9 +455,17 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         message.setMaxLines(3);
         fields.addView(message, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(72)));
+        CheckBox prepay = null;
+        if (canPrepayUpgrade) {
+            prepay = new CheckBox(getParentActivity());
+            prepay.setText("Сразу оплатить улучшение получателю (+" + upgradePrice + " PaniStars)");
+            fields.addView(prepay, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        CheckBox prepayOption = prepay;
         new AlertDialog.Builder(getParentActivity())
                 .setTitle("Подарить «" + name + "»")
-                .setMessage("Стоимость: " + price + " PaniStars. Подарок сразу появится в коллекции получателя.")
+                .setMessage("Базовая стоимость: " + price + " PaniStars. Подарок сразу появится в коллекции получателя.")
                 .setView(fields)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Подарить", (dialog, which) -> {
@@ -454,7 +475,8 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                         status.setText("Проверь PaniGram ID получателя.");
                         return;
                     }
-                    purchase(giftId, collectible, publicId, note);
+                    boolean prepaid = prepayOption != null && prepayOption.isChecked();
+                    purchase(giftId, collectible, publicId, note, prepaid);
                 }).show();
     }
 
@@ -463,16 +485,23 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
     }
 
     private void purchase(long giftId, boolean collectible, String recipientPublicId, String giftMessage) {
+        purchase(giftId, collectible, recipientPublicId, giftMessage, false);
+    }
+
+    private void purchase(long giftId, boolean collectible, String recipientPublicId,
+                          String giftMessage, boolean prepayUpgrade) {
         if (loading || getParentActivity() == null) return;
         loading = true;
         status.setText(recipientPublicId == null ? "Покупаем подарок…" : "Отправляем подарок…");
         PaniGramRepository.getInstance().purchaseGift(getParentActivity(), giftId, collectible,
-                recipientPublicId, giftMessage, new PaniGramRepository.Result<JSONObject>() {
+                recipientPublicId, giftMessage, prepayUpgrade, new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 loading = false;
                 status.setText(response.optBoolean("gifted", false)
-                        ? "Подарок отправлен пользователю"
+                        ? (response.optBoolean("prepaidUpgrade", false)
+                            ? "Подарок отправлен, улучшение оплачено заранее"
+                            : "Подарок отправлен пользователю")
                         : "Подарок добавлен в инвентарь");
                 loadAll();
             }
