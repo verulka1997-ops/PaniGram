@@ -14,6 +14,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.core.view.WindowCompat;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.INavigationLayout;
@@ -45,6 +47,16 @@ public final class PaniGramNavigationActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Android 15/16 edge-to-edge can otherwise draw the ActionBar beneath
+        // the status icons. Keep the native content between system bars.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
+        int systemBarColor = color(Theme.key_actionBarDefault, 0xff202b36);
+        getWindow().setStatusBarColor(systemBarColor);
+        getWindow().setNavigationBarColor(systemBarColor);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
         rootView = new FrameLayout(this);
         setContentView(rootView);
 
@@ -83,14 +95,14 @@ public final class PaniGramNavigationActivity extends Activity {
 
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setBackgroundColor(color(Theme.key_windowBackgroundWhite, 0xff101014));
+        shell.setBackgroundColor(color(Theme.key_windowBackgroundWhite, 0xff202b36));
 
         navigationHost = new FrameLayout(this);
         shell.addView(navigationHost, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         buildBottomNavigation();
         shell.addView(bottomBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(62)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
 
         rootView.removeAllViews();
         rootView.addView(shell, new FrameLayout.LayoutParams(
