@@ -156,11 +156,16 @@ async function inventory(user, db) {
     const patterns = Array.isArray(attributes.patterns) ? attributes.patterns : [];
     const backdrops = Array.isArray(attributes.backdrops) ? attributes.backdrops : [];
     const isCollectible = Boolean(item.isCollectible);
+    const convertStars = Number(metadata.convertStars || attributes.flags?.convertStars || 0);
+    const convertibleUntil = Number(metadata.convertibleUntil || 0);
     return {
       ...item,
       isCollectible,
       canUpgrade: !isCollectible && upgradePrice > 0 && models.length > 0 && patterns.length > 0 && backdrops.length > 0,
       upgradePricePaniStars: upgradePrice,
+      canConvert: !isCollectible && convertStars > 0 && convertibleUntil > Math.floor(Date.now() / 1000),
+      convertStarsPaniStars: convertStars,
+      convertibleUntil,
       metadata,
       attributes: isCollectible && metadata.attributes ? metadata.attributes : attributes,
       metadataJson: undefined,
@@ -211,18 +216,22 @@ async function purchase(request, env, user, collectible = false) {
         `INSERT INTO gift_instances
          (public_id, gift_id, owner_user_id, unique_number, is_collectible, metadata_json,
           creation_operation_id, created_at, updated_at)
-         SELECT ?, id, ?, ?, is_collectible,
-           CASE WHEN ? = 1 THEN json_patch(attributes_json, json_object(
-             'giftedBy', ?, 'giftMessage', ?
-           )) ELSE attributes_json END,
+         SELECT ?, id, ?, ?, is_collectible, ?,
            ?, ?, ?
          FROM gift_catalog WHERE id = ? AND is_active = 1 AND is_collectible = ?
            AND (? = 0 OR NOT EXISTS (
              SELECT 1 FROM gift_instances WHERE gift_id = gift_catalog.id
                AND status = 'active' AND is_collectible = 1
            ))`,
-      ).bind(instance, ownerId, serial, recipient ? 1 : 0, user.public_id,
-        giftMessage, op, now, now, giftId, collectible ? 1 : 0, collectible ? 1 : 0),
+      ).bind(instance, ownerId, serial, JSON.stringify({
+        ...safeJson(gift.attributes_json),
+        ...(Number(safeJson(gift.attributes_json).flags?.convertStars || 0) > 0 &&
+            Number(safeJson(gift.attributes_json).flags?.convertPeriodMaxSeconds || 0) > 0
+          ? { convertStars: Number(safeJson(gift.attributes_json).flags.convertStars),
+              convertibleUntil: now + Number(safeJson(gift.attributes_json).flags.convertPeriodMaxSeconds) }
+          : {}),
+        ...(recipient ? { giftedBy: user.public_id, giftMessage } : {}),
+      }), op, now, now, giftId, collectible ? 1 : 0, collectible ? 1 : 0),
       env.DB.prepare(
         `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
          SELECT ?, ?, ?, ?, ?, ?
@@ -352,6 +361,45 @@ async function upgradeGift(request, env, user) {
     upgradeCostPaniStars: cost,
     wallet: await getWallet(user.id, env.DB),
   });
+}
+
+async function convertGift(request, env, user) {
+  const body = await bodyJson(request);
+  const instanceId = parseId(body?.instanceId);
+  if (!instanceId) return json({ error: "invalid_instance_id" }, 400);
+  const gift = await env.DB.prepare(
+    `SELECT id, metadata_json, is_collectible FROM gift_instances
+     WHERE id = ? AND owner_user_id = ? AND status = 'active'`,
+  ).bind(instanceId, user.id).first();
+  if (!gift) return json({ error: "gift_not_found_or_not_owned" }, 404);
+  if (gift.is_collectible) return json({ error: "collectible_cannot_convert" }, 409);
+  const metadata = safeJson(gift.metadata_json);
+  const amount = Number(metadata.convertStars || 0);
+  const until = Number(metadata.convertibleUntil || 0);
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(amount) || amount <= 0 || until <= now) {
+    return json({ error: "gift_conversion_unavailable", message: "Срок конвертации истёк или Telegram не разрешает обмен этого подарка." }, 409);
+  }
+  const operation = randomId();
+  const results = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE gift_instances SET status = 'consumed', consumed_by_operation = ?,
+         last_operation_id = ?, updated_at = ?
+       WHERE id = ? AND owner_user_id = ? AND status = 'active' AND is_collectible = 0
+         AND CAST(json_extract(metadata_json, '$.convertStars') AS INTEGER) = ?
+         AND CAST(json_extract(metadata_json, '$.convertibleUntil') AS INTEGER) > ?`,
+    ).bind(operation, operation, now, instanceId, user.id, amount, now),
+    env.DB.prepare(
+      `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
+       SELECT ?, ?, 'gift_conversion', 'Обмен подарка на PaniStars', ?, ?
+       WHERE EXISTS (
+         SELECT 1 FROM gift_instances WHERE id = ? AND owner_user_id = ?
+           AND status = 'consumed' AND consumed_by_operation = ?
+       )`,
+    ).bind(user.id, amount, operation, now, instanceId, user.id, operation),
+  ]);
+  if (!results[0]?.meta?.changes) return json({ error: "gift_conversion_unavailable" }, 409);
+  return json({ ok: true, convertedPaniStars: amount, wallet: await getWallet(user.id, env.DB) });
 }
 
 async function transfer(request, env, user) {
@@ -580,6 +628,7 @@ export async function handleGiftRequest(request, env) {
   if (request.method === "POST" && path === "/v1/gifts/collectibles/purchase") return await purchase(request, env, user, true);
   if (request.method === "POST" && path === "/v1/gifts/transfer") return await transfer(request, env, user);
   if (request.method === "POST" && path === "/v1/gifts/upgrade") return await upgradeGift(request, env, user);
+  if (request.method === "POST" && path === "/v1/gifts/convert") return await convertGift(request, env, user);
   if (request.method === "POST" && path === "/v1/gifts/craft") return await craft(request, env, user);
   return json({ error: "not_found" }, 404);
 }
