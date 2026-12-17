@@ -128,6 +128,18 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         username.setIncludeFontPadding(false);
         username.setTextColor(0xff929292);
         header.addView(username);
+
+        TextView premiumBadge = new TextView(getParentActivity());
+        premiumBadge.setText(profile.premium ? "✦ PaniGram Premium · Активен" : "PaniGram Premium");
+        premiumBadge.setTextSize(13);
+        premiumBadge.setIncludeFontPadding(false);
+        premiumBadge.setTextColor(profile.premium
+                ? color(Theme.key_windowBackgroundWhiteBlueText, 0xff3390ec)
+                : color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        LinearLayout.LayoutParams premiumParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        premiumParams.topMargin = dp(8);
+        header.addView(premiumBadge, premiumParams);
         content.addView(header);
 
         LinearLayout actions = new LinearLayout(getParentActivity());
