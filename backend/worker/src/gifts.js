@@ -147,7 +147,7 @@ async function inventory(user, db) {
             gi.metadata_json AS metadataJson,
             gi.created_at AS createdAt, gc.telegram_gift_id AS telegramGiftId,
             gc.slug, gc.name, gc.description, gc.image_url AS imageUrl,
-            gc.animation_url AS animationUrl, gc.rarity,
+            gc.sticker_file_id AS stickerFileId, gc.animation_url AS animationUrl, gc.rarity,
             gc.telegram_upgrade_star_count AS telegramUpgradeStarCount,
             gc.attributes_json AS catalogAttributesJson
      FROM gift_instances gi JOIN gift_catalog gc ON gc.id = gi.gift_id
@@ -408,7 +408,8 @@ async function profileGifts(db, publicId) {
     `SELECT gi.public_id AS publicId, gi.unique_number AS uniqueNumber,
             gi.is_collectible AS isCollectible, gi.metadata_json AS metadataJson,
             gi.created_at AS createdAt, gc.name, gc.slug, gc.description,
-            gc.image_url AS imageUrl, gc.animation_url AS animationUrl
+            gc.image_url AS imageUrl, gc.sticker_file_id AS stickerFileId,
+            gc.animation_url AS animationUrl
      FROM gift_instances gi JOIN gift_catalog gc ON gc.id = gi.gift_id
      JOIN users u ON u.id = gi.owner_user_id
      WHERE u.public_id = ? AND gi.status = 'active'
