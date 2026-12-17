@@ -12,6 +12,8 @@ on:
     branches:
       - feature/panigram-gifts-economy
       - feature/panigram-finish-requests
+      - feature/panigram-finish-claude
+      - feature/panigram-upstream-2026-base
     paths:
       - "backend/worker/**"
       - ".github/workflows/worker-check.yml"
