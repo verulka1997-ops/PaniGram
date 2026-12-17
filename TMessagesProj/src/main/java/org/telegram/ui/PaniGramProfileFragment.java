@@ -292,6 +292,13 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
                     cardParams.bottomMargin = dp(8);
                     giftsContainer.addView(card, cardParams);
                     String imageUrl = gift.optString("imageUrl", "");
+                    if (imageUrl.isEmpty()) {
+                        String stickerFileId = gift.optString("stickerFileId", "");
+                        if (!stickerFileId.isEmpty()) {
+                            imageUrl = org.telegram.messenger.PaniGramApiClient.BASE_URL
+                                    + "/v1/gifts/sticker?file_id=" + android.net.Uri.encode(stickerFileId);
+                        }
+                    }
                     if (!imageUrl.isEmpty()) {
                         BackupImageView preview = new BackupImageView(getParentActivity());
                         preview.setImage(imageUrl, "120_120", null);
