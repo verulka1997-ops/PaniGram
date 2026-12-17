@@ -1,8 +1,8 @@
-# PaniGram Telegram gift catalog sync
+# PaniGram legacy MTProto/NFT catalogue importer (reserved for later phase)
 
-This reader imports Telegram's official MTProto gift catalogue and upgrade-attribute metadata. It is read-only: it does not purchase, send, upgrade, transfer, or inspect private chats.
+This legacy reader is reserved for the later NFT/unique-gift phase. It is not part of the current regular-gift import. It is read-only: it does not purchase, send, upgrade, transfer, or inspect private chats.
 
-## Data flow
+## Later NFT phase only\n\nDo not run this workflow during the current regular-gift phase. The regular gifts are imported separately through the Bot API.\n\n## Data flow
 1. payments.getStarGifts(hash=0) loads gift types returned by Telegram.
 2. payments.getStarGiftUpgradeAttributes(gift_id) loads possible models, patterns and backdrops.
 3. The importer posts batches to POST /internal/catalog/sync.
