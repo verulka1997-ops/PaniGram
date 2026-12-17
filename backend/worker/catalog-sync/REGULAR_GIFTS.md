@@ -10,8 +10,8 @@ This importer uses Telegram's official Bot API `getAvailableGifts`. It imports r
 
 ## Required GitHub Actions secrets
 - `TELEGRAM_BOT_TOKEN`: token of the PaniGram catalogue bot, created/managed in Telegram.
-- `PANIGRAM_API_URL`: `https://panigram-api.verulka1997.workers.dev`.
-- `CATALOG_SYNC_TOKEN`: long random secret shared by the sync Action and Worker.
+- `PANIGRAM_API_URL` defaults to `https://panigram-api.verulka1997.workers.dev`.
+- `CATALOG_SYNC_TOKEN` is optional; if omitted, the bot token is used for the private sync endpoint too.
 
 Do not put tokens in source code or chat. The token must be added as a GitHub Actions secret and configured as a Worker secret by the deploy workflow.
 
