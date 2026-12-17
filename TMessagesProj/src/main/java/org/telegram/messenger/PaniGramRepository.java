@@ -226,13 +226,24 @@ public final class PaniGramRepository {
 
     public void purchaseGift(android.content.Context context, long giftId, boolean collectible,
                              Result<JSONObject> callback) {
+        purchaseGift(context, giftId, collectible, null, null, callback);
+    }
+
+    public void purchaseGift(android.content.Context context, long giftId, boolean collectible,
+                             String recipientPublicId, String giftMessage,
+                             Result<JSONObject> callback) {
         String token = requireToken(context, callback);
         if (token == null) return;
         if (giftId <= 0L) {
             callback.onError(0, "Некорректный идентификатор подарка");
             return;
         }
-        api.purchaseGift(token, giftId, collectible, mapped(callback, response -> response));
+        if (recipientPublicId != null && !recipientPublicId.trim().matches("[A-Z0-9a-z]{8,20}")) {
+            callback.onError(0, "Проверь PaniGram ID получателя");
+            return;
+        }
+        api.purchaseGift(token, giftId, collectible, recipientPublicId, giftMessage,
+                mapped(callback, response -> response));
     }
 
     public void upgradeGift(android.content.Context context, long instanceId,
