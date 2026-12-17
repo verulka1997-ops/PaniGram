@@ -72,11 +72,11 @@ def make_item(gift: Any, upgrade_attributes: list[Any]) -> dict[str, Any]:
     sticker = getattr(gift, "sticker", None)
     title = getattr(gift, "title", None)
     name = str(title or sticker_alt(sticker) or f"Подарок Telegram #{gift_id}")[:120]
-    groups = {"models": [], "patterns": [], "backdrops": []}
+    groups: dict[str, list[Any]] = {}
     for attr in upgrade_attributes:
         kind = kind_of(attr)
         if kind:
-            groups[kind].append(serialize(attr))
+            groups.setdefault(kind, []).append(serialize(attr))
     flags = {
         "soldOut": bool(getattr(gift, "sold_out", False)),
         "auction": bool(getattr(gift, "auction", False)),
