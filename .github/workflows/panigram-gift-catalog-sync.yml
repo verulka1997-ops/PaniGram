@@ -62,4 +62,8 @@ jobs:
             echo "::notice::Collectible import skipped: add known Telegram unique gift slugs to the TG_COLLECTIBLE_SLUGS Actions variable."
             exit 0
           fi
+          if [ -z "$CATALOG_SYNC_TOKEN" ]; then
+            echo "::notice::Collectible import skipped: configure CATALOG_SYNC_TOKEN in repository Actions secrets."
+            exit 0
+          fi
           python sync_collectibles.py
