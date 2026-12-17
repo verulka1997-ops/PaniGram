@@ -23,6 +23,6 @@ jobs:
         working-directory: backend/worker/catalog-sync
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          PANIGRAM_API_URL: ${{ secrets.PANIGRAM_API_URL }}
+          PANIGRAM_API_URL: https://panigram-api.verulka1997.workers.dev
           CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
         run: python sync_regular_gifts.py
