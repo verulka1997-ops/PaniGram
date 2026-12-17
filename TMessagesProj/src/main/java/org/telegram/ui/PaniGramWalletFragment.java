@@ -189,42 +189,59 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         text(collectible ? "Коллекционный подарок Telegram" : "Обычный подарок Telegram");
         String description = item.optString("description", "");
         if (!description.isEmpty()) text(description);
-        text("Цена: " + price + " PaniStars");
-        if (item.optBoolean("telegramSoldOut", false)) text("Сейчас распродан");
-        if (item.optBoolean("telegramIsAuction", false)) text("Только через аукцион Telegram");
+        JSONObject giftAttributes = item.optJSONObject("attributes");
+        if (collectible && giftAttributes != null) {
+            String baseName = giftAttributes.optString("baseName", "");
+            String serial = giftAttributes.optString("uniqueNumber", "");
+            if (!baseName.isEmpty()) text("Исходный подарок: " + baseName);
+            if (!serial.isEmpty()) text("Оригинальный номер: " + serial);
+            JSONObject details = giftAttributes.optJSONObject("attributes");
+            if (details != null) {
+                appendAttribute(details, "model", "Модель");
+                appendAttribute(details, "pattern", "Символ");
+                appendAttribute(details, "backdrop", "Фон");
+            }
+            if (giftAttributes.optBoolean("isFromBlockchain", false)) {
+                text("Источник: TON blockchain (в PaniGram хранится как импортированная запись)");
+            }
+        }
         boolean available = id > 0 && price > 0 &&
                 !item.optBoolean("telegramSoldOut", false) &&
                 !item.optBoolean("telegramIsAuction", false);
-        Button buy = new Button(getParentActivity());
-        buy.setText(collectible ? "Купить себе" : "Купить себе");
-        buy.setAllCaps(false);
-        buy.setEnabled(available);
-        buy.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
-                .setTitle("Купить «" + name + "» себе?")
-                .setMessage("Стоимость: " + price + " PaniStars.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Купить", (d, w) -> purchase(id, collectible, null, null))
-                .show());
-        content.addView(buy, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
-        Button gift = new Button(getParentActivity());
-        gift.setText("Подарить пользователю");
-        gift.setAllCaps(false);
-        gift.setEnabled(available);
-        JSONObject giftAttributes = item.optJSONObject("attributes");
-        boolean canPrepayUpgrade = !collectible && item.optLong("telegramUpgradeStarCount", 0L) > 0L
-                && giftAttributes != null
-                && giftAttributes.optJSONArray("models") != null
-                && giftAttributes.optJSONArray("patterns") != null
-                && giftAttributes.optJSONArray("backdrops") != null
-                && giftAttributes.optJSONArray("models").length() > 0
-                && giftAttributes.optJSONArray("patterns").length() > 0
-                && giftAttributes.optJSONArray("backdrops").length() > 0;
-        long upgradePrice = item.optLong("telegramUpgradeStarCount", 0L);
-        gift.setOnClickListener(v -> showGiftPurchaseDialog(id, collectible, name, price,
-                canPrepayUpgrade, upgradePrice));
-        content.addView(gift, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+        if (price > 0) text("Цена: " + price + " PaniStars");
+        else if (collectible) text("Не выставлен на продажу в PaniGram");
+        else text("Цена пока не загружена");
+        if (item.optBoolean("telegramSoldOut", false)) text("Сейчас распродан");
+        if (item.optBoolean("telegramIsAuction", false)) text("Только через аукцион Telegram");
+        if (available) {
+            Button buy = new Button(getParentActivity());
+            buy.setText("Купить себе");
+            buy.setAllCaps(false);
+            buy.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
+                    .setTitle("Купить «" + name + "» себе?")
+                    .setMessage("Стоимость: " + price + " PaniStars.")
+                    .setNegativeButton("Отмена", null)
+                    .setPositiveButton("Купить", (d, w) -> purchase(id, collectible, null, null))
+                    .show());
+            content.addView(buy, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+            Button gift = new Button(getParentActivity());
+            gift.setText("Подарить пользователю");
+            gift.setAllCaps(false);
+            boolean canPrepayUpgrade = !collectible && item.optLong("telegramUpgradeStarCount", 0L) > 0L
+                    && giftAttributes != null
+                    && giftAttributes.optJSONArray("models") != null
+                    && giftAttributes.optJSONArray("patterns") != null
+                    && giftAttributes.optJSONArray("backdrops") != null
+                    && giftAttributes.optJSONArray("models").length() > 0
+                    && giftAttributes.optJSONArray("patterns").length() > 0
+                    && giftAttributes.optJSONArray("backdrops").length() > 0;
+            long upgradePrice = item.optLong("telegramUpgradeStarCount", 0L);
+            gift.setOnClickListener(v -> showGiftPurchaseDialog(id, collectible, name, price,
+                    canPrepayUpgrade, upgradePrice));
+            content.addView(gift, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+        }
     }
 
     private void renderInventoryGift(JSONObject gift) {
