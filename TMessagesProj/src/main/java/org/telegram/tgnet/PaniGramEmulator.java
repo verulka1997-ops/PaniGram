@@ -297,7 +297,9 @@ public final class PaniGramEmulator {
         }
         if (selfId == 0) bindSession();
         try {
-            if (req instanceof TLRPC.TL_users_getUsers) {
+            if (req instanceof TLRPC.TL_help_getAppConfig) {
+                reply(onComplete, onCompleteTimestamp, buildAppConfig());
+            } else if (req instanceof TLRPC.TL_users_getUsers) {
                 handleGetUsers((TLRPC.TL_users_getUsers) req, onComplete, onCompleteTimestamp);
             } else if (req instanceof TLRPC.TL_updates_getState) {
                 reply(onComplete, onCompleteTimestamp, buildState(account));
@@ -463,6 +465,32 @@ public final class PaniGramEmulator {
         state.seq = 0;
         state.unread_count = 0;
         return state;
+    }
+
+    private static TLRPC.TL_jsonObjectValue jsonBool(String key, boolean v) {
+        TLRPC.TL_jsonObjectValue o = new TLRPC.TL_jsonObjectValue();
+        o.key = key;
+        TLRPC.TL_jsonBool b = new TLRPC.TL_jsonBool();
+        b.value = v;
+        o.value = b;
+        return o;
+    }
+
+    /** App config of the private server: Stars/gifts on, Fragment/TON wallet off, Premium for everyone. */
+    private TLRPC.TL_help_appConfig buildAppConfig() {
+        TLRPC.TL_jsonObject obj = new TLRPC.TL_jsonObject();
+        obj.value.add(jsonBool("stars_purchase_blocked", false));
+        obj.value.add(jsonBool("stargifts_blocked", false));
+        obj.value.add(jsonBool("stars_gifts_enabled", true));
+        obj.value.add(jsonBool("enable_gifts_in_profile", true));
+        obj.value.add(jsonBool("premium_purchase_blocked", false));
+        obj.value.add(jsonBool("wallet_available", false));
+        obj.value.add(jsonBool("stargifts_fragment_resale_enabled", false));
+        obj.value.add(jsonBool("stars_resale_ton_topup_enabled", false));
+        TLRPC.TL_help_appConfig cfg = new TLRPC.TL_help_appConfig();
+        cfg.hash = 1;
+        cfg.config = obj;
+        return cfg;
     }
 
     private void handleGetUsers(TLRPC.TL_users_getUsers req, RequestDelegate d, RequestDelegateTimestamp dt) {
