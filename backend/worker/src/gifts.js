@@ -173,7 +173,16 @@ async function purchase(request, env, user) {
       ).bind(user.id, -gift.price_pani_stars, op, now, op, gift.price_pani_stars),
     ]);
     if (!results[0]?.meta?.changes) return json({ error: "gift_not_found" }, 404);
-    return json({ ok: true, instanceId: instance, wallet: await getWallet(user.id, env.DB) });
+    const created = await env.DB.prepare(
+      "SELECT id, public_id FROM gift_instances WHERE public_id = ? AND owner_user_id = ?"
+    ).bind(instance, user.id).first();
+    if (!created) return json({ error: "gift_creation_failed" }, 500);
+    return json({
+      ok: true,
+      instanceId: created.id,
+      publicId: created.public_id,
+      wallet: await getWallet(user.id, env.DB)
+    });
   } catch (error) {
     if (String(error?.message || error).includes("insufficient_pani_stars")) {
       return json({ error: "insufficient_pani_stars", message: "Недостаточно PaniStars." }, 409);
