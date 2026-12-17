@@ -650,6 +650,11 @@ public class ConnectionsManager extends BaseController {
     }
 
     public int getConnectionState() {
+        // PaniGram uses its own HTTP backend and deliberately has no MTProto socket.
+        // Keep Telegram's native status indicators from remaining on "Waiting for network".
+        if (PaniGramEmulator.getInstance().isActive()) {
+            return ConnectionStateConnected;
+        }
         if (connectionState == ConnectionStateConnected && isUpdating) {
             return ConnectionStateUpdating;
         }
@@ -886,9 +891,11 @@ public class ConnectionsManager extends BaseController {
     }
 
     public static void onConnectionStateChanged(final int state, final int currentAccount) {
+        final int effectiveState = PaniGramEmulator.getInstance().isActive()
+                ? ConnectionStateConnected : state;
         AndroidUtilities.runOnUIThread(() -> {
-            getInstance(currentAccount).connectionState = state;
-            FeedReports.connectionChanged(currentAccount, state); // reads in flight at a drop (O7)
+            getInstance(currentAccount).connectionState = effectiveState;
+            FeedReports.connectionChanged(currentAccount, effectiveState); // reads in flight at a drop (O7)
             AccountInstance.getInstance(currentAccount).getNotificationCenter().postNotificationName(NotificationCenter.didUpdateConnectionState);
         });
     }
