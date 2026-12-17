@@ -1,28 +1,56 @@
-# PaniGram legacy MTProto/NFT catalogue importer (reserved for later phase)
+# PaniGram Telegram gifts and collectible templates
 
-This legacy reader is reserved for the later NFT/unique-gift phase. It is not part of the current regular-gift import. It is read-only: it does not purchase, send, upgrade, transfer, or inspect private chats.
+This importer reads Telegram's official gift-type catalogue and syncs it into
+PaniGram. It never purchases, sends, upgrades, transfers, or reads private chats.
 
-## Later NFT phase only\n\nDo not run this workflow during the current regular-gift phase. The regular gifts are imported separately through the Bot API.\n\n## Data flow
-1. payments.getStarGifts(hash=0) loads gift types returned by Telegram.
-2. payments.getStarGiftUpgradeAttributes(gift_id) loads possible models, patterns and backdrops.
-3. The importer posts batches to POST /internal/catalog/sync.
-4. PaniGram stores every imported gift as a base, unupgraded item. The collectible attributes are reference metadata only until a PaniGram user chooses Upgrade.
+## What it imports
 
-This is the current catalogue returned by Telegram's official API, not a promise that every historical item ever released remains available.
+1. `payments.getStarGifts(hash=0)` reads the current gift-type catalogue using
+   an MTProto bot authorization.
+2. When an optional dedicated user-reader session is configured,
+   `payments.getStarGiftUpgradeAttributes(gift_id)` imports the available
+   collectible model, pattern, and backdrop templates.
+3. Batches are sent to `POST /internal/catalog/sync`.
+4. PaniGram creates its own internal gift inventory and collectible instances.
+   These are PaniGram items, not TON/NFT blockchain assets.
 
-## GitHub Actions secrets
-- TG_API_ID
-- TG_API_HASH
-- TG_SESSION_STRING — dedicated, authorized catalog-reader account session; do not use an everyday personal account.
-- PANIGRAM_API_URL — deployed Worker base URL.
-- CATALOG_SYNC_TOKEN — one long random secret; the deploy workflow installs it as the Worker secret and the sync workflow uses the same value.
+The catalogue is the set Telegram currently returns. It is not a global index
+of every historic unique collectible ever minted. Telegram does not expose a
+single public endpoint that enumerates every unique instance across all users.
 
-Never commit or send these values in chat. PaniGram user accounts remain independent from Telegram.
+## Required GitHub Actions secrets
 
-Apply migrations 0002_gifts_economy.sql and 0005_telegram_gift_catalog.sql before syncing.
+- `TG_API_ID` — Telegram API application ID.
+- `TG_API_HASH` — Telegram API application hash.
+- `TELEGRAM_BOT_TOKEN` — bot token used for the base catalogue.
+- `CATALOG_SYNC_TOKEN` — long random secret shared with the Worker.
 
-## Setup
-In GitHub open Settings → Secrets and variables → Actions and add the secrets above. Set `PANIGRAM_API_URL` to the deployed Worker URL. Never put the Telegram session string in source files or chat messages. The dedicated catalog-reader session is used only by this importer.
+## Optional secret for full upgrade templates
 
-## Test prices
-For testing, base prices and upgrade prices map 1:1 from Telegram Stars to internal PaniStars. This is only an in-app test scale; PaniStars are not money and cannot be withdrawn. Upgrade prices are stored separately from base prices.
+- `TG_SESSION_STRING` — a dedicated, authorized, read-only catalogue-reader
+  account session. Telegram currently restricts
+  `payments.getStarGiftUpgradeAttributes` to user authorizations. Without
+  this optional secret, base gifts still sync, but upgrade templates remain
+  unavailable and PaniGram correctly disables upgrade for gifts without data.
+
+Do not use a normal personal account session. Never commit secrets or paste
+them into chat. A Telegram session string can grant access to the associated
+account; store it only in GitHub Actions Secrets and revoke it if exposed.
+
+## Getting the Telegram application credentials
+
+Create an application at https://my.telegram.org under API development tools.
+The API ID and hash belong in GitHub Actions Secrets, not source files.
+
+Create a bot with @BotFather and store its token as
+`TELEGRAM_BOT_TOKEN`. Do not send the token in chat.
+
+## Sync and pricing
+
+The workflow runs daily and can also be started manually from GitHub Actions.
+Prices are copied to the internal PaniStars test scale 1:1 with Telegram Stars.
+PaniStars are an in-app test currency, not money and not withdrawable.
+
+The regular Bot API importer remains useful for sticker previews. The MTProto
+sync deliberately sends a null image URL so it does not erase an image URL
+already imported by the Bot API.
