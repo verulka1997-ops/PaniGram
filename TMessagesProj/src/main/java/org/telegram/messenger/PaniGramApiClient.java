@@ -120,6 +120,12 @@ public final class PaniGramApiClient {
         request("GET", "/v1/gifts/collectibles", null, null, callback);
     }
 
+    public void getGiftProfile(String publicId, Callback callback) {
+        String safeId = publicId == null ? "" : publicId.trim();
+        request("GET", "/v1/gifts/profile?publicId=" + android.net.Uri.encode(safeId),
+                null, null, callback);
+    }
+
     public void getGiftInventory(String token, Callback callback) {
         request("GET", "/v1/gifts/inventory", token, null, callback);
     }
