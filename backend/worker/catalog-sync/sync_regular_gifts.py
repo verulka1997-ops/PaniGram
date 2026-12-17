@@ -85,11 +85,11 @@ def sync(api_url: str, sync_token: str, items: list[dict]) -> None:
 
 def main() -> None:
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    api_url = os.environ.get("PANIGRAM_API_URL", "").strip()
-    sync_token = os.environ.get("CATALOG_SYNC_TOKEN", "").strip()
+    api_url = os.environ.get("PANIGRAM_API_URL", "https://panigram-api.verulka1997.workers.dev").strip()
+    sync_token = os.environ.get("CATALOG_SYNC_TOKEN", "").strip() or token
     missing = [name for name, value in (
         ("TELEGRAM_BOT_TOKEN", token), ("PANIGRAM_API_URL", api_url),
-        ("CATALOG_SYNC_TOKEN", sync_token),
+        ("CATALOG_SYNC_TOKEN or TELEGRAM_BOT_TOKEN", sync_token),
     ) if not value]
     if missing:
         raise RuntimeError("Missing environment variables: " + ", ".join(missing))
