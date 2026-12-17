@@ -180,7 +180,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         long id = item.optLong("id", 0L);
         long price = item.optLong("pricePaniStars", 0L);
         section(name);
-        String imageUrl = item.optString("imageUrl", "");
+        String imageUrl = giftImageUrl(item);
         if (!imageUrl.isEmpty()) {
             BackupImageView preview = new BackupImageView(getParentActivity());
             preview.setImage(imageUrl, "120_120", null);
@@ -233,7 +233,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         long instanceId = gift.optLong("instanceId", 0L);
         boolean collectible = gift.optBoolean("isCollectible", false);
         section(name + (serial.isEmpty() ? "" : " · " + serial));
-        String imageUrl = gift.optString("imageUrl", "");
+        String imageUrl = giftImageUrl(gift);
         if (!imageUrl.isEmpty()) {
             BackupImageView preview = new BackupImageView(getParentActivity());
             preview.setImage(imageUrl, "120_120", null);
@@ -515,6 +515,15 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                 }
             }
         });
+    }
+
+    private String giftImageUrl(JSONObject gift) {
+        String imageUrl = gift.optString("imageUrl", "");
+        if (!imageUrl.isEmpty()) return imageUrl;
+        String stickerFileId = gift.optString("stickerFileId", "");
+        if (stickerFileId.isEmpty()) return "";
+        return org.telegram.messenger.PaniGramApiClient.BASE_URL
+                + "/v1/gifts/sticker?file_id=" + android.net.Uri.encode(stickerFileId);
     }
 
     private void section(String value) {
