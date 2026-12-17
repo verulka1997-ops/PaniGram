@@ -1,6 +1,9 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -11,6 +14,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.text.format.DateFormat;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -190,6 +194,34 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
         row.setOnClickListener(v -> {
             if (clickListener != null) clickListener.onClick(chat, title);
         });
+        row.setOnLongClickListener(v -> {
+            showDialogContextMenu(chat, title);
+            return true;
+        });
+    }
+
+    private void showDialogContextMenu(PaniGramModels.Chat chat, String title) {
+        String[] actions = {"Открыть чат", "Копировать название", "Копировать PaniGram ID"};
+        new AlertDialog.Builder(context)
+                .setTitle(title)
+                .setItems(actions, (dialog, which) -> {
+                    if (which == 0) {
+                        if (clickListener != null) clickListener.onClick(chat, title);
+                        return;
+                    }
+                    String value = which == 1 ? title : chat.publicId;
+                    if (value == null || value.isEmpty()) return;
+                    ClipboardManager clipboard = (ClipboardManager)
+                            context.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText(
+                                which == 1 ? "Название чата" : "PaniGram ID", value));
+                        Toast.makeText(context,
+                                which == 1 ? "Название скопировано" : "PaniGram ID скопирован",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
     }
 
     private static int dp(float value) {
