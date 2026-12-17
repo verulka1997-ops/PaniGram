@@ -374,6 +374,39 @@ function constantTimeEqual(a, b) {
   return diff === 0;
 }
 
+async function giftSticker(request, env) {
+  const fileId = new URL(request.url).searchParams.get("file_id") || "";
+  if (!fileId || fileId.length > 512 || !/^[A-Za-z0-9_-]+$/.test(fileId)) {
+    return json({ error: "invalid_file_id" }, 400);
+  }
+  const token = env.TELEGRAM_BOT_TOKEN;
+  if (!token) return json({ error: "gift_images_not_configured" }, 503);
+  const api = "https://api.telegram.org/bot" + token;
+  const fileResponse = await fetch(api + "/getFile", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ file_id: fileId }),
+  });
+  if (!fileResponse.ok) return json({ error: "telegram_file_lookup_failed" }, 502);
+  const fileData = await fileResponse.json();
+  const filePath = fileData?.ok ? fileData?.result?.file_path : null;
+  if (!filePath || filePath.includes("..") || filePath.startsWith("/")) {
+    return json({ error: "telegram_file_unavailable" }, 404);
+  }
+  const imageResponse = await fetch("https://api.telegram.org/file/bot" + token + "/" + filePath);
+  if (!imageResponse.ok) return json({ error: "telegram_file_download_failed" }, 502);
+  const contentType = imageResponse.headers.get("content-type") || "application/octet-stream";
+  if (!/^image\/(webp|jpeg|png|gif)$/.test(contentType)) {
+    return json({ error: "unsupported_sticker_preview", contentType }, 415);
+  }
+  const headers = new Headers({
+    "content-type": contentType,
+    "cache-control": "public, max-age=3600",
+    "x-content-type-options": "nosniff",
+  });
+  return new Response(imageResponse.body, { status: 200, headers });
+}
+
 async function syncCatalog(request, env) {
   const expected = env.CATALOG_SYNC_TOKEN;
   const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -391,7 +424,7 @@ async function syncCatalog(request, env) {
     const name = typeof item?.name === "string" ? item.name.trim().slice(0, 120) : "";
     const price = Number(item?.telegramStarCount);
     const paniPrice = Number(item?.pricePaniStars);
-    if (!/^\d{1,20}$/.test(giftId) || !name ||
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(giftId) || !name ||
         !Number.isSafeInteger(price) || price < 0 ||
         !Number.isSafeInteger(paniPrice) || paniPrice < 0) {
       return json({ error: "invalid_catalog_item" }, 400);
@@ -406,21 +439,24 @@ async function syncCatalog(request, env) {
     statements.push(env.DB.prepare(
       `INSERT INTO gift_catalog
        (telegram_gift_id, telegram_star_count, telegram_upgrade_star_count, telegram_total_count,
-        telegram_remaining_count, telegram_unique_variant_count, slug, name, description, image_url,
-        price_pani_stars, is_collectible, attributes_json, source, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'telegram_mtproto', 1, ?, ?)
+        telegram_remaining_count, telegram_unique_variant_count, sticker_file_id, slug, name,
+        description, image_url, price_pani_stars, is_collectible, attributes_json, source,
+        is_active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'telegram_bot_api', 1, ?, ?)
        ON CONFLICT(telegram_gift_id) DO UPDATE SET
         telegram_star_count = excluded.telegram_star_count,
         telegram_upgrade_star_count = excluded.telegram_upgrade_star_count,
         telegram_total_count = excluded.telegram_total_count,
         telegram_remaining_count = excluded.telegram_remaining_count,
         telegram_unique_variant_count = excluded.telegram_unique_variant_count,
-        name = excluded.name, description = excluded.description,
+        sticker_file_id = excluded.sticker_file_id,
+        name = excluded.name, description = excluded.description, image_url = excluded.image_url,
         price_pani_stars = excluded.price_pani_stars, attributes_json = excluded.attributes_json,
         source = excluded.source, is_active = 1, updated_at = excluded.updated_at`,
     ).bind(
       giftId, price, optionalInt(item.telegramUpgradeStarCount), optionalInt(item.telegramTotalCount),
       optionalInt(item.telegramRemainingCount), optionalInt(item.telegramUniqueVariantCount),
+      typeof item.stickerFileId === "string" ? item.stickerFileId.slice(0, 512) : null,
       "telegram-gift-" + giftId, name, String(item.description || "").slice(0, 500),
       typeof item.imageUrl === "string" ? item.imageUrl.slice(0, 1000) : null,
       paniPrice, attributes, now, now
@@ -434,6 +470,7 @@ export async function handleGiftRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (request.method === "POST" && path === "/internal/catalog/sync") return await syncCatalog(request, env);
+  if (request.method === "GET" && path === "/v1/gifts/sticker") return await giftSticker(request, env);
   if (request.method === "GET" && path === "/v1/gifts/catalog") return await catalog(env.DB);
   if (request.method === "GET" && path === "/v1/gifts/recipes") return await recipes(env.DB);
   if (!path.startsWith("/v1/wallet") && !path.startsWith("/v1/gifts/")) return null;
