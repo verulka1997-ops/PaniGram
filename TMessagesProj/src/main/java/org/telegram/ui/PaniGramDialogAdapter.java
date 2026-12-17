@@ -337,7 +337,8 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             if (sameDay(message, yesterday)) return "Вчера";
             Calendar weekAgo = (Calendar) today.clone();
             weekAgo.add(Calendar.DAY_OF_YEAR, -6);
-            Locale locale = getContext().getResources().getConfiguration().getLocales().get(0);
+            Locale locale = getContext().getResources().getConfiguration().locale;
+            if (locale == null) locale = Locale.getDefault();
             if (!message.before(weekAgo)) return new SimpleDateFormat("EEE", locale).format(date);
             if (message.get(Calendar.YEAR) == today.get(Calendar.YEAR))
                 return new SimpleDateFormat("d MMM", locale).format(date);
