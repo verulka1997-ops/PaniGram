@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/panigram-full-gift-catalog
+      - feature/panigram-finish-claude
     paths:
       - "TMessagesProj/**"
       - "TMessagesProj_App/**"
