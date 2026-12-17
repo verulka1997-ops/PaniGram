@@ -1,5 +1,6 @@
 name: Deploy PaniGram API
 # Deploys the Worker, applies D1 schema, and publishes safe schema diagnostics.
+# Re-deploy after Telegram bot token setup so sticker previews are enabled.
 
 on:
   workflow_dispatch:
