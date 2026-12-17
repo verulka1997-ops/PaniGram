@@ -74,7 +74,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         actionBar = new ActionBar(context);
         actionBar.setBackgroundColor(color(Theme.key_actionBarDefault, background));
         actionBar.setTitle("PaniGram");
-        actionBar.setSubtitle("Независимый мессенджер");
+        actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
         org.telegram.ui.ActionBar.ActionBarMenuItem menu = actionBar.createMenu().addItem(9000, "⋮");
         menu.addSubItem(1, 0, "Обновить чаты");
         menu.addSubItem(2, 0, "PaniStars и подарки");
@@ -110,6 +110,7 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
 
         searchView = new EditText(context);
         searchView.setSingleLine(true);
+        searchView.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         searchView.setTextSize(15);
         searchView.setHint("Поиск");
         searchView.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
@@ -119,12 +120,12 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         searchView.setPadding(dp(16), 0, dp(16), 0);
         GradientDrawable searchBackground = new GradientDrawable();
         searchBackground.setColor(color(Theme.key_windowBackgroundWhite, 0xff25252d));
-        searchBackground.setCornerRadius(dp(12));
+        searchBackground.setCornerRadius(dp(22));
         searchBackground.setStroke(dp(1), color(Theme.key_divider, 0x33222222));
         searchView.setBackground(searchBackground);
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-        searchParams.setMargins(dp(12), dp(4), dp(12), dp(8));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        searchParams.setMargins(dp(16), dp(6), dp(16), dp(8));
         root.addView(searchView, searchParams);
 
         HorizontalScrollView folderScroll = new HorizontalScrollView(context);
@@ -208,12 +209,13 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         folderTabLabels[folder] = tab;
         tab.setText(title);
         tab.setTextSize(14);
+        tab.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         tab.setGravity(Gravity.CENTER);
         tab.setSingleLine(true);
         tab.setPadding(dp(16), 0, dp(16), 0);
         tab.setBackgroundResource(android.R.drawable.list_selector_background);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
         params.setMargins(dp(4), 0, dp(4), 0);
         folderTabs.addView(tab, params);
         tab.setOnClickListener(v -> {
