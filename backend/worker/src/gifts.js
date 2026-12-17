@@ -374,16 +374,12 @@ async function upgradeGift(request, env, user) {
   };
   const results = await env.DB.batch([
     env.DB.prepare(
-      `UPDATE gift_instances
-       SET is_collectible = 1, unique_number = ?, metadata_json = ?,
-           last_operation_id = ?, updated_at = ?
-       WHERE id = ? AND owner_user_id = ? AND status = 'active' AND is_collectible = 0
-         AND EXISTS (
-           SELECT 1 FROM gift_catalog gc
-           WHERE gc.id = gift_instances.gift_id
-             AND COALESCE(gc.telegram_upgrade_star_count, 0) = ?
-         AND COALESCE(json_extract(gift_instances.metadata_json, '$.prepaidUpgrade'), 0) = ?
-         )`,
+      "UPDATE gift_instances SET is_collectible = 1, unique_number = ?, metadata_json = ?, " +
+      "last_operation_id = ?, updated_at = ? WHERE id = ? AND owner_user_id = ? " +
+      "AND status = 'active' AND is_collectible = 0 AND EXISTS (" +
+      "SELECT 1 FROM gift_catalog gc WHERE gc.id = gift_instances.gift_id " +
+      "AND COALESCE(gc.telegram_upgrade_star_count, 0) = ? " +
+      "AND COALESCE(json_extract(gift_instances.metadata_json, '$.prepaidUpgrade'), 0) = ?)",
     ).bind(uniqueNumber, JSON.stringify(metadata), operation, now, instanceId, user.id,
       catalogUpgradeCost, upgradePrepaid ? 1 : 0),
     env.DB.prepare(
