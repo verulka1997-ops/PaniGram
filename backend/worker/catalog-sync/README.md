@@ -54,3 +54,17 @@ PaniStars are an in-app test currency, not money and not withdrawable.
 The regular Bot API importer remains useful for sticker previews. The MTProto
 sync deliberately sends a null image URL so it does not erase an image URL
 already imported by the Bot API.
+
+## Import known unique collectible gifts
+
+The separate `sync_collectibles.py` importer resolves known unique-gift slugs
+using the official Bot API `getUniqueGift` method. Add the exact slug/name from
+a Telegram collectible gift link to the repository Actions variable
+`TG_COLLECTIBLE_SLUGS` (comma- or newline-separated), then run the
+catalogue workflow. The importer preserves Telegram's actual serial number,
+model, symbol and backdrop where returned. It never invents missing attributes
+or a sale price; entries without a real imported price remain unavailable for
+purchase until a supported PaniGram listing flow is added.
+
+This is a lookup of supplied slugs, not a global NFT crawler: Telegram does
+not expose a universal endpoint listing every unique gift ever minted.
