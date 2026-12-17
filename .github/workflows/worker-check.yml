@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - feature/panigram-gifts-economy
+      - feature/panigram-finish-requests
     paths:
       - "backend/worker/**"
       - ".github/workflows/worker-check.yml"
@@ -36,5 +37,36 @@ jobs:
           node --check backend/worker/src/index.js
           node --check backend/worker/src/gifts.js
 
+      - name: Test D1 migrations and one-time owner grant
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+
+          db = sqlite3.connect(":memory:")
+          db.executescript(Path("backend/worker/schema.sql").read_text())
+          now = 1765900000
+          db.execute(
+              "INSERT INTO users (public_id, username, password_hash, password_salt, display_name, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+              ("TESTSEX", "sexxy", "hash", "salt", "sexxy", now),
+          )
+          db.execute(
+              "INSERT INTO users (public_id, username, password_hash, password_salt, display_name, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+              ("TESTUSR", "tester", "hash", "salt", "tester", now),
+          )
+          db.commit()
+          for migration in (
+              "backend/worker/migrations/0002_gifts_economy.sql",
+              "backend/worker/migrations/0003_messaging.sql",
+              "backend/worker/migrations/0004_entitlements_and_owner_stars.sql",
+          ):
+              db.executescript(Path(migration).read_text())
+          db.executescript(Path("backend/worker/migrations/0004_entitlements_and_owner_stars.sql").read_text())
+          owner = db.execute("SELECT w.balance, e.premium_enabled FROM users u JOIN wallets w ON w.user_id=u.id JOIN user_entitlements e ON e.user_id=u.id WHERE u.username='sexxy'").fetchone()
+          regular = db.execute("SELECT w.balance, e.premium_enabled FROM users u JOIN wallets w ON w.user_id=u.id JOIN user_entitlements e ON e.user_id=u.id WHERE u.username='tester'").fetchone()
+          assert owner == (1000000, 1), owner
+          assert regular == (1000, 1), regular
+          print("D1 migrations passed; sexxy=1,000,000 PaniStars; all users have Premium.")
+          PY
       - name: Validate Wrangler bundle without deploying
         run: npx --yes wrangler@4 deploy --dry-run --config backend/worker/wrangler.toml
