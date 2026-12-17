@@ -76,11 +76,16 @@ def sync(api_url: str, sync_token: str, items: list[dict]) -> None:
                  "Content-Type": "application/json; charset=utf-8"},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=60) as response:
-        result = json.loads(response.read().decode("utf-8"))
-        if response.status >= 300 or not result.get("ok"):
-            raise RuntimeError(f"PaniGram sync failed: HTTP {response.status}")
-        print(f"Imported {result.get('imported', 0)} regular gifts.")
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            raw = response.read().decode("utf-8")
+            result = json.loads(raw)
+            if response.status >= 300 or not result.get("ok"):
+                raise RuntimeError(f"PaniGram sync failed: HTTP {response.status}: {raw[:500]}")
+            print(f"Imported {result.get('imported', 0)} regular gifts.")
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(f"PaniGram sync rejected request: HTTP {error.code}: {detail}") from error
 
 
 def main() -> None:
