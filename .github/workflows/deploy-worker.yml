@@ -10,6 +10,7 @@ on:
       - feature/panigram-finish-requests
       - feature/panigram-finish-claude
       - feature/panigram-full-gift-catalog
+      - feature/panigram-regular-gifts-and-core-fixes
       - feature/panigram-upstream-2026-base
     paths:
       - "backend/worker/**"
