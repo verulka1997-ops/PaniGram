@@ -35,6 +35,15 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Ensure PaniGram gift asset bucket exists
+        run: |
+          if ! npx --yes wrangler@4 r2 bucket list --config backend/worker/wrangler.toml | grep -q "panigram-gift-assets"; then
+            npx --yes wrangler@4 r2 bucket create panigram-gift-assets --config backend/worker/wrangler.toml
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
       - name: Ensure D1 authentication schema exists
         run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/schema.sql --config backend/worker/wrangler.toml
         env:
