@@ -246,6 +246,17 @@ public final class PaniGramRepository {
                 mapped(callback, response -> response));
     }
 
+    public void convertGift(android.content.Context context, long instanceId,
+                             Result<JSONObject> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        if (instanceId <= 0L) {
+            callback.onError(0, "Некорректный идентификатор подарка");
+            return;
+        }
+        api.convertGift(token, instanceId, mapped(callback, response -> response));
+    }
+
     public void upgradeGift(android.content.Context context, long instanceId,
                              Result<JSONObject> callback) {
         upgradeGift(context, instanceId, false, callback);
