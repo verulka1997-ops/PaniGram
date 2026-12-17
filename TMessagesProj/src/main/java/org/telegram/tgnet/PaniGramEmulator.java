@@ -141,6 +141,7 @@ public final class PaniGramEmulator {
         TLRPC.TL_user user = new TLRPC.TL_user();
         user.id = selfId;
         user.self = true;
+        user.premium = true;
         user.contact = false;
         user.first_name = selfDisplayName();
         user.last_name = "";
@@ -163,6 +164,7 @@ public final class PaniGramEmulator {
         TLRPC.TL_user user = new TLRPC.TL_user();
         user.id = id;
         user.contact = true;
+        user.premium = true;
         user.first_name = member.displayName == null || member.displayName.isEmpty() ? member.username : member.displayName;
         user.last_name = "";
         user.username = member.username;
@@ -331,7 +333,7 @@ public final class PaniGramEmulator {
                 final TLRPC.TL_messages_getFullChat r = (TLRPC.TL_messages_getFullChat) req;
                 withChats(false, onComplete, onCompleteTimestamp, () -> handleGetFullChat(r, onComplete, onCompleteTimestamp));
             } else if (req instanceof org.telegram.tgnet.tl.TL_stars.TL_payments_getStarsStatus) {
-                handleStarsStatus(onComplete, onCompleteTimestamp);
+                handleStarsStatus((org.telegram.tgnet.tl.TL_stars.TL_payments_getStarsStatus) req, onComplete, onCompleteTimestamp);
             } else if (req instanceof TLRPC.TL_auth_logOut) {
                 PaniGramRepository.getInstance().logout(context(), new PaniGramRepository.Result<Boolean>() {
                     @Override
@@ -630,7 +632,14 @@ public final class PaniGramEmulator {
     }
 
     /** PaniStars balance and history rendered by Telegram's own Stars screens. */
-    private void handleStarsStatus(RequestDelegate d, RequestDelegateTimestamp dt) {
+    private void handleStarsStatus(org.telegram.tgnet.tl.TL_stars.TL_payments_getStarsStatus req, RequestDelegate d, RequestDelegateTimestamp dt) {
+        if (req.ton) {
+            // PaniGram has no TON/Fragment: the Toncoin balance is always empty.
+            org.telegram.tgnet.tl.TL_stars.TL_payments_starsStatus ton = new org.telegram.tgnet.tl.TL_stars.TL_payments_starsStatus();
+            ton.balance = new org.telegram.tgnet.tl.TL_stars.TL_starsTonAmount();
+            reply(d, dt, ton);
+            return;
+        }
         PaniGramRepository.getInstance().loadWallet(context(), new PaniGramRepository.Result<JSONObject>() {
             @Override
             public void onSuccess(JSONObject wallet) {

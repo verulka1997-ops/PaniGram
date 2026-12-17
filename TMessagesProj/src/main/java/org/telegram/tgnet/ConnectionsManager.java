@@ -213,7 +213,8 @@ public class ConnectionsManager extends BaseController {
 
     public ConnectionsManager(int instance) {
         super(instance);
-        connectionState = native_getConnectionState(currentAccount);
+        // PaniGram private server: the link to the emulator is always up.
+        connectionState = ConnectionStateConnected;
         String deviceModel;
         String systemLangCode;
         String langCode;
@@ -887,7 +888,8 @@ public class ConnectionsManager extends BaseController {
 
     public static void onConnectionStateChanged(final int state, final int currentAccount) {
         AndroidUtilities.runOnUIThread(() -> {
-            getInstance(currentAccount).connectionState = state;
+            // Native Telegram connection states are meaningless here; never show "Waiting for network".
+            getInstance(currentAccount).connectionState = ConnectionStateConnected;
             FeedReports.connectionChanged(currentAccount, state); // reads in flight at a drop (O7)
             AccountInstance.getInstance(currentAccount).getNotificationCenter().postNotificationName(NotificationCenter.didUpdateConnectionState);
         });
