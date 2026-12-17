@@ -23,6 +23,9 @@ import org.telegram.ui.Components.RecyclerListView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.Calendar;
+import java.util.Locale;
+import java.text.SimpleDateFormat;
 import java.util.List;
 
 /**
@@ -157,7 +160,13 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
     @Override
     public long getItemId(int position) {
         PaniGramModels.Chat chat = getItem(position);
-        return chat == null || chat.publicId == null ? position : chat.publicId.hashCode();
+        if (chat == null || chat.publicId == null || chat.publicId.isEmpty()) return position;
+        long hash = 0xcbf29ce484222325L;
+        for (int i = 0; i < chat.publicId.length(); i++) {
+            hash ^= chat.publicId.charAt(i);
+            hash *= 0x100000001b3L;
+        }
+        return hash == -1L ? hash + 1L : hash;
     }
 
     @Override
@@ -270,22 +279,43 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             preview.setText(last);
             long timestamp = chat.lastMessageAt > 0 ? chat.lastMessageAt : chat.updatedAt;
             if (timestamp > 0) {
-                Date date = new Date(timestamp * 1000L);
-                // Match Telegram's compact dialog timestamps: clock for today,
-                // calendar date for older conversations.
-                String formatted = android.text.format.DateUtils.isToday(date.getTime())
-                        ? DateFormat.getTimeFormat(getContext()).format(date)
-                        : DateFormat.getDateFormat(getContext()).format(date);
-                time.setText(formatted);
+                time.setText(formatDialogTime(timestamp));
                 time.setVisibility(VISIBLE);
                 time.setTextColor(color(Theme.key_chats_date, 0xff8e8e93));
             } else {
                 time.setText("");
                 time.setVisibility(GONE);
             }
+            String kind = "group".equalsIgnoreCase(chat.type) ? "Группа" : "Личный чат";
+            setContentDescription(kind + ": " + title + ". " + last
+                    + (timestamp > 0 ? ". " + time.getText() : ""));
             long stableColorId = chat.publicId == null ? title.hashCode() : chat.publicId.hashCode();
             avatarDrawable.setInfo(stableColorId, title, "");
             avatar.invalidate();
+        }
+
+        private String formatDialogTime(long timestampSeconds) {
+            Date date = new Date(timestampSeconds * 1000L);
+            Calendar message = Calendar.getInstance();
+            message.setTime(date);
+            Calendar today = Calendar.getInstance();
+            if (sameDay(message, today)) return DateFormat.getTimeFormat(getContext()).format(date);
+            Calendar yesterday = (Calendar) today.clone();
+            yesterday.add(Calendar.DAY_OF_YEAR, -1);
+            if (sameDay(message, yesterday)) return "Вчера";
+            Calendar weekAgo = (Calendar) today.clone();
+            weekAgo.add(Calendar.DAY_OF_YEAR, -6);
+            Locale locale = getContext().getResources().getConfiguration().getLocales().get(0);
+            if (!message.before(weekAgo)) return new SimpleDateFormat("EEE", locale).format(date);
+            if (message.get(Calendar.YEAR) == today.get(Calendar.YEAR))
+                return new SimpleDateFormat("d MMM", locale).format(date);
+            return new SimpleDateFormat("d MMM yy", locale).format(date);
+        }
+
+        private boolean sameDay(Calendar first, Calendar second) {
+            return first.get(Calendar.ERA) == second.get(Calendar.ERA)
+                    && first.get(Calendar.YEAR) == second.get(Calendar.YEAR)
+                    && first.get(Calendar.DAY_OF_YEAR) == second.get(Calendar.DAY_OF_YEAR);
         }
     }
 }
