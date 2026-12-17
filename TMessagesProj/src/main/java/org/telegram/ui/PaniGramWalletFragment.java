@@ -250,6 +250,23 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             content.addView(convert, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
         }
+        boolean savedOnProfile = gift.optBoolean("isSaved", false);
+        boolean pinnedOnProfile = gift.optBoolean("isPinned", false);
+        Button saveProfile = new Button(getParentActivity());
+        saveProfile.setText(savedOnProfile ? "Убрать с профиля" : "Показать в профиле");
+        saveProfile.setAllCaps(false);
+        saveProfile.setOnClickListener(v -> updateGiftProfileState(instanceId,
+                !savedOnProfile, false));
+        content.addView(saveProfile, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+        if (savedOnProfile) {
+            Button pinProfile = new Button(getParentActivity());
+            pinProfile.setText(pinnedOnProfile ? "Открепить от начала профиля" : "Закрепить в начале профиля");
+            pinProfile.setAllCaps(false);
+            pinProfile.setOnClickListener(v -> updateGiftProfileState(instanceId, true, !pinnedOnProfile));
+            content.addView(pinProfile, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+        }
         JSONObject chosen = metadata == null ? null : metadata.optJSONObject("attributes");
         if (chosen != null) {
             appendAttribute(chosen, "model", "Модель");
@@ -280,6 +297,33 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         action.setOnClickListener(v -> showTransferDialog(instanceId));
         content.addView(action, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+    }
+
+    private void updateGiftProfileState(long instanceId, boolean saved, boolean pinned) {
+        if (loading || getParentActivity() == null) return;
+        loading = true;
+        status.setText("Обновляем профиль подарков…");
+        PaniGramRepository.getInstance().updateGiftProfileState(getParentActivity(),
+                instanceId, saved, pinned, new PaniGramRepository.Result<JSONObject>() {
+            @Override public void onSuccess(JSONObject response) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                Toast.makeText(getParentActivity(),
+                        saved ? (pinned ? "Подарок закреплён в профиле" : "Подарок показан в профиле")
+                                : "Подарок скрыт из профиля",
+                        Toast.LENGTH_SHORT).show();
+                loadAll();
+            }
+            @Override public void onError(int code, String message) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                status.setText(message == null ? "Не удалось обновить профиль подарков" : message);
+                if (code == 401) {
+                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                    finishFragment();
+                }
+            }
+        });
     }
 
     private void convertGift(long instanceId) {
