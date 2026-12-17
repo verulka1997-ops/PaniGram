@@ -15,11 +15,14 @@ This is the current catalogue returned by Telegram's official API, not a promise
 - TG_API_HASH
 - TG_SESSION_STRING — dedicated, authorized catalog-reader account session; do not use an everyday personal account.
 - PANIGRAM_API_URL — deployed Worker base URL.
-- PANIGRAM_CATALOG_SYNC_TOKEN — must match the Worker secret CATALOG_SYNC_TOKEN.
+- CATALOG_SYNC_TOKEN — one long random secret; the deploy workflow installs it as the Worker secret and the sync workflow uses the same value.
 
 Never commit or send these values in chat. PaniGram user accounts remain independent from Telegram.
 
 Apply migrations 0002_gifts_economy.sql and 0005_telegram_gift_catalog.sql before syncing.
+
+## Setup
+In GitHub open Settings → Secrets and variables → Actions and add the secrets above. Set `PANIGRAM_API_URL` to the deployed Worker URL. Never put the Telegram session string in source files or chat messages. The dedicated catalog-reader session is used only by this importer.
 
 ## Test prices
 For testing, base prices and upgrade prices map 1:1 from Telegram Stars to internal PaniStars. This is only an in-app test scale; PaniStars are not money and cannot be withdrawn. Upgrade prices are stored separately from base prices.

@@ -102,7 +102,7 @@ def post_batch(api_url: str, token: str, items: list[dict[str, Any]]) -> None:
 
 async def main() -> None:
     required = ("TG_API_ID", "TG_API_HASH", "TG_SESSION_STRING",
-                "PANIGRAM_API_URL", "PANIGRAM_CATALOG_SYNC_TOKEN")
+                "PANIGRAM_API_URL", "CATALOG_SYNC_TOKEN")
     missing = [key for key in required if not os.environ.get(key)]
     if missing:
         raise RuntimeError("Missing environment variables: " + ", ".join(missing))
@@ -127,13 +127,13 @@ async def main() -> None:
             batch.append(make_item(gift, upgrade_attributes))
             if len(batch) == 10:
                 post_batch(os.environ["PANIGRAM_API_URL"],
-                           os.environ["PANIGRAM_CATALOG_SYNC_TOKEN"], batch)
+                           os.environ["CATALOG_SYNC_TOKEN"], batch)
                 batch = []
             print(f"Read {index}/{len(gifts)}: {getattr(gift, 'title', '') or gift.id}")
             await asyncio.sleep(0.15)
         if batch:
             post_batch(os.environ["PANIGRAM_API_URL"],
-                       os.environ["PANIGRAM_CATALOG_SYNC_TOKEN"], batch)
+                       os.environ["CATALOG_SYNC_TOKEN"], batch)
         print(f"Completed: {len(gifts)} Telegram gift types.")
 
 if __name__ == "__main__":
