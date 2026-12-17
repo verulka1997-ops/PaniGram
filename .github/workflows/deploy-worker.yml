@@ -73,6 +73,18 @@ jobs:
             echo "CATALOG_SYNC_TOKEN is not set yet; catalog import endpoint will remain disabled."
           fi
 
+      - name: Configure Telegram Bot API token for gift previews
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ]; then
+            printf '%s' "$TELEGRAM_BOT_TOKEN" | npx --yes wrangler@4 secret put TELEGRAM_BOT_TOKEN --config backend/worker/wrangler.toml
+          else
+            echo "TELEGRAM_BOT_TOKEN is not set; gift sticker previews remain disabled."
+          fi
+
       - name: Deploy Worker
         run: npx --yes wrangler@4 deploy --config backend/worker/wrangler.toml
         env:
