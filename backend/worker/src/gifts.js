@@ -140,7 +140,7 @@ async function purchase(request, env, user) {
   const giftId = parseId(body?.giftId);
   if (!giftId) return json({ error: "invalid_gift_id" }, 400);
   const gift = await env.DB.prepare(
-    "SELECT id, price_pani_stars, is_collectible FROM gift_catalog WHERE id = ? AND is_active = 1",
+    "SELECT id, price_pani_stars, is_collectible FROM gift_catalog WHERE id = ? AND is_active = 1 AND is_collectible = 0",
   ).bind(giftId).first();
   if (!gift) return json({ error: "gift_not_found" }, 404);
 
