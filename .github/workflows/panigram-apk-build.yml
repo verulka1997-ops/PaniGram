@@ -2,6 +2,15 @@ name: PaniGram debug APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/panigram-full-gift-catalog
+    paths:
+      - "TMessagesProj/**"
+      - "TMessagesProj_App/**"
+      - "gradle/**"
+      - "gradle.properties"
+      - ".github/workflows/panigram-apk-build.yml"
 
 concurrency:
   group: panigram-apk-${{ github.ref }}

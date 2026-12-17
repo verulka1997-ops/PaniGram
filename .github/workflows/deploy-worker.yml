@@ -9,6 +9,7 @@ on:
       - feature/panigram-gifts-economy
       - feature/panigram-finish-requests
       - feature/panigram-finish-claude
+      - feature/panigram-full-gift-catalog
       - feature/panigram-upstream-2026-base
     paths:
       - "backend/worker/**"
@@ -53,6 +54,24 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply Telegram gift catalog metadata schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0005_telegram_gift_catalog.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Configure catalog sync token
+        env:
+          CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+        run: |
+          if [ -n "$CATALOG_SYNC_TOKEN" ]; then
+            printf '%s' "$CATALOG_SYNC_TOKEN" | npx --yes wrangler@4 secret put CATALOG_SYNC_TOKEN --config backend/worker/wrangler.toml
+          else
+            echo "CATALOG_SYNC_TOKEN is not set yet; catalog import endpoint will remain disabled."
+          fi
 
       - name: Deploy Worker
         run: npx --yes wrangler@4 deploy --config backend/worker/wrangler.toml
