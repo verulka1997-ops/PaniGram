@@ -228,12 +228,53 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             appendAttribute(chosen, "backdrop", "Фон");
         }
         text("PaniGram ID подарка: " + gift.optString("publicId", ""));
+        if (!collectible && gift.optBoolean("canUpgrade", false)) {
+            long upgradePrice = gift.optLong("upgradePricePaniStars", 0L);
+            Button upgrade = new Button(getParentActivity());
+            upgrade.setText("Улучшить · " + upgradePrice + " PaniStars");
+            upgrade.setAllCaps(false);
+            upgrade.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
+                    .setTitle("Улучшить подарок?")
+                    .setMessage("Этот тип подарка поддерживает улучшение до коллекционного. Сохранить сведения об изначальном отправителе?")
+                    .setNegativeButton("Отмена", null)
+                    .setNeutralButton("Без сведений", (dialog, which) -> upgradeGift(instanceId, false))
+                    .setPositiveButton("Сохранить", (dialog, which) -> upgradeGift(instanceId, true))
+                    .show());
+            content.addView(upgrade, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+        } else if (!collectible) {
+            text("У этого обычного подарка нет улучшения в Telegram.");
+        }
         Button action = new Button(getParentActivity());
         action.setText("Передать подарок");
         action.setAllCaps(false);
         action.setOnClickListener(v -> showTransferDialog(instanceId));
         content.addView(action, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+    }
+
+    private void upgradeGift(long instanceId, boolean keepOriginalDetails) {
+        if (loading || getParentActivity() == null) return;
+        loading = true;
+        status.setText("Улучшаем подарок…");
+        PaniGramRepository.getInstance().upgradeGift(getParentActivity(), instanceId,
+                keepOriginalDetails, new PaniGramRepository.Result<JSONObject>() {
+            @Override public void onSuccess(JSONObject response) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                Toast.makeText(getParentActivity(), "Подарок стал коллекционным", Toast.LENGTH_LONG).show();
+                loadAll();
+            }
+            @Override public void onError(int code, String message) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                status.setText(message == null ? "Не удалось улучшить подарок" : message);
+                if (code == 401) {
+                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                    finishFragment();
+                }
+            }
+        });
     }
 
     private void appendAttribute(JSONObject attributes, String key, String label) {
