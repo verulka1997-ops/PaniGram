@@ -770,10 +770,10 @@ public final class PaniGramEmulator {
                         return;
                     }
                     PaniGramModels.Message last = list.get(list.size() - 1);
-                    TLRPC.TL_updateMessageID updateId = new TLRPC.TL_updateMessageID();
+                    org.telegram.tgnet.tl.TL_update.TL_updateMessageID updateId = new org.telegram.tgnet.tl.TL_update.TL_updateMessageID();
                     updateId.id = (int) last.serverId;
                     updateId.random_id = req.random_id;
-                    TLRPC.TL_updateNewMessage updateNew = new TLRPC.TL_updateNewMessage();
+                    org.telegram.tgnet.tl.TL_update.TL_updateNewMessage updateNew = new org.telegram.tgnet.tl.TL_update.TL_updateNewMessage();
                     updateNew.message = buildMessage(chat, last);
                     updateNew.message.unread = false;
                     updateNew.pts = nextPts(account);
@@ -876,7 +876,7 @@ public final class PaniGramEmulator {
                     cache.add(m);
                     boolean out = selfPublicId.equals(m.senderId) || (selfUsername.length() > 0 && selfUsername.equalsIgnoreCase(m.senderUsername));
                     if (out) continue; // our own sends were already delivered by sendMessage
-                    TLRPC.TL_updateNewMessage update = new TLRPC.TL_updateNewMessage();
+                    org.telegram.tgnet.tl.TL_update.TL_updateNewMessage update = new org.telegram.tgnet.tl.TL_update.TL_updateNewMessage();
                     update.message = buildMessage(chat, m);
                     update.pts = ++pts;
                     update.pts_count = 1;
