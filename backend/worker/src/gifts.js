@@ -382,8 +382,8 @@ async function upgradeGift(request, env, user) {
            SELECT 1 FROM gift_catalog gc
            WHERE gc.id = gift_instances.gift_id
              AND COALESCE(gc.telegram_upgrade_star_count, 0) = ?
-         )`,
          AND COALESCE(json_extract(gift_instances.metadata_json, '$.prepaidUpgrade'), 0) = ?
+         )`,
     ).bind(uniqueNumber, JSON.stringify(metadata), operation, now, instanceId, user.id,
       catalogUpgradeCost, upgradePrepaid ? 1 : 0),
     env.DB.prepare(
