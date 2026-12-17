@@ -137,8 +137,13 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
 
         FrameLayout messagesContainer = new FrameLayout(context);
         messagesList = new RecyclerListView(context);
-        messagesList.setLayoutManager(new LinearLayoutManager(context));
+        LinearLayoutManager messageLayout = new LinearLayoutManager(context);
+        messageLayout.setStackFromEnd(true);
+        messagesList.setLayoutManager(messageLayout);
+        messagesList.setClipToPadding(false);
+        messagesList.setPadding(0, dp(4), 0, dp(8));
         messagesList.setVerticalScrollBarEnabled(false);
+        messagesList.setOverScrollMode(View.OVER_SCROLL_NEVER);
         messagesAdapter = new PaniGramMessageAdapter(context);
         messagesList.setAdapter(messagesAdapter);
         messagesContainer.addView(messagesList, new FrameLayout.LayoutParams(
@@ -183,17 +188,23 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
 
         LinearLayout composerRow = new LinearLayout(context);
         composerRow.setGravity(Gravity.CENTER_VERTICAL);
-        composerRow.setPadding(dp(10), dp(7), dp(10), dp(7));
+        composerRow.setPadding(dp(8), dp(6), dp(8), dp(6));
+        composerRow.setClipToPadding(false);
         composerRow.setBackgroundColor(color(Theme.key_chat_messagePanelBackground, background));
 
         composer = new EditText(context);
         composer.setSingleLine(false);
         composer.setMinLines(1);
         composer.setMaxLines(4);
-        composer.setTextSize(15);
+        composer.setTextSize(16);
+        composer.setTextColor(color(Theme.key_chat_messagePanelText, Color.WHITE));
+        composer.setHintTextColor(color(Theme.key_chat_messagePanelHint, 0xff8e969f));
+        composer.setIncludeFontPadding(false);
         composer.setHint("Сообщение");
+        composer.setSelectAllOnFocus(false);
+        composer.setBackgroundTintList(null);
         composer.setImeOptions(EditorInfo.IME_ACTION_SEND);
-        composer.setPadding(dp(15), dp(9), dp(15), dp(9));
+        composer.setPadding(dp(16), dp(11), dp(16), dp(11));
         // Keep an independent local draft per PaniGram chat.
         final android.content.SharedPreferences drafts = context.getSharedPreferences(
                 "panigram_chat_drafts", android.content.Context.MODE_PRIVATE);
@@ -207,10 +218,12 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
             }
             @Override public void afterTextChanged(android.text.Editable s) {}
         });
-        composer.setBackground(roundBackground(color(Theme.key_chat_messagePanelText, 0x33222222),
-                color(Theme.key_chat_messagePanelBackground, 0xff25252d), dp(22)));
-        composerRow.addView(composer, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        composer.setBackground(roundBackground(color(Theme.key_divider, 0x33222222),
+                color(Theme.key_chat_messagePanelBackground, 0xff25252d), dp(24)));
+        LinearLayout.LayoutParams composerParams = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        composerParams.leftMargin = dp(4);
+        composerRow.addView(composer, composerParams);
 
         attachButton = new ImageView(context);
         attachButton.setImageResource(R.drawable.msg_input_attach2);
@@ -220,7 +233,9 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         attachButton.setClickable(true);
         attachButton.setFocusable(true);
         attachButton.setOnClickListener(v -> chooseAttachment());
-        composerRow.addView(attachButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        LinearLayout.LayoutParams attachParams = new LinearLayout.LayoutParams(dp(42), dp(48));
+        attachParams.leftMargin = dp(2);
+        composerRow.addView(attachButton, attachParams);
 
         sendButton = new ImageView(context);
         sendButton.setImageResource(R.drawable.msg_send);
