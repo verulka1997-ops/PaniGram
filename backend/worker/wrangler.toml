@@ -6,7 +6,3 @@ compatibility_date = "2026-12-15"
 binding = "DB"
 database_name = "panigram-db"
 database_id = "d6bf927f-46d2-4df5-9569-422be4d73d28"
-
-[[r2_buckets]]
-binding = "GIFT_ASSETS"
-bucket_name = "panigram-gift-assets"
