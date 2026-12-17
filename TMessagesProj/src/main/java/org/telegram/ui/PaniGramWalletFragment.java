@@ -596,12 +596,14 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
     }
 
     private String giftImageUrl(JSONObject gift) {
+        // Gift artwork is imported into PaniGram storage during catalogue sync.
+        // The Android client must never fetch sticker files from Telegram at runtime.
         String imageUrl = gift.optString("imageUrl", "");
-        if (!imageUrl.isEmpty()) return imageUrl;
-        String stickerFileId = gift.optString("stickerFileId", "");
-        if (stickerFileId.isEmpty()) return "";
-        return org.telegram.messenger.PaniGramApiClient.BASE_URL
-                + "/v1/gifts/sticker?file_id=" + android.net.Uri.encode(stickerFileId);
+        if (imageUrl.isEmpty()) return "";
+        if (imageUrl.startsWith("/")) {
+            return org.telegram.messenger.PaniGramApiClient.BASE_URL + imageUrl;
+        }
+        return imageUrl;
     }
 
     private void section(String value) {
