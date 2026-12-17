@@ -241,7 +241,7 @@ public final class PaniGramNavigationActivity extends Activity {
     }
 
     @Override
-    protected void onBackPressed() {
+    public void onBackPressed() {
         if (authenticated && navigationLayout != null) {
             if (navigationLayout.getFragmentStack().size() > 1) {
                 navigationLayout.onBackPressed();
