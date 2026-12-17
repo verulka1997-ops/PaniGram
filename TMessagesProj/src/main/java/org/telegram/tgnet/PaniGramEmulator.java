@@ -312,6 +312,11 @@ public final class PaniGramEmulator {
                 handleReadHistory((TLRPC.TL_messages_readHistory) req, onComplete, onCompleteTimestamp, account);
             } else if (req instanceof TLRPC.TL_messages_sendMessage) {
                 handleSendMessage((TLRPC.TL_messages_sendMessage) req, onComplete, onCompleteTimestamp, account);
+            } else if (req instanceof TLRPC.TL_users_getFullUser) {
+                final TLRPC.TL_users_getFullUser r = (TLRPC.TL_users_getFullUser) req;
+                withChats(false, onComplete, onCompleteTimestamp, () -> handleGetFullUser(r, onComplete, onCompleteTimestamp));
+            } else if (req instanceof TLRPC.TL_contacts_resolveUsername) {
+                handleResolveUsername((TLRPC.TL_contacts_resolveUsername) req, onComplete, onCompleteTimestamp);
             } else if (req instanceof TLRPC.TL_auth_logOut) {
                 PaniGramRepository.getInstance().logout(context(), new PaniGramRepository.Result<Boolean>() {
                     @Override
@@ -458,6 +463,78 @@ public final class PaniGramEmulator {
             }
         }
         reply(d, dt, vector);
+    }
+
+    private void handleGetFullUser(TLRPC.TL_users_getFullUser req, RequestDelegate d, RequestDelegateTimestamp dt) {
+        long id = req.id instanceof TLRPC.TL_inputUserSelf ? getSelfId() : req.id.user_id;
+        TLRPC.User user;
+        String about = "";
+        if (id == getSelfId()) {
+            user = buildSelfUser();
+            if (selfProfile != null && selfProfile.bio != null) about = selfProfile.bio;
+        } else {
+            PaniGramModels.Member member = usersById.get(id);
+            if (member == null) {
+                fail(d, dt, 400, "USER_ID_INVALID");
+                return;
+            }
+            user = buildUser(member);
+        }
+        TLRPC.TL_userFull full = new TLRPC.TL_userFull();
+        full.id = id;
+        full.user = user;
+        full.about = about;
+        full.settings = new TLRPC.TL_peerSettings();
+        full.notify_settings = new TLRPC.TL_peerNotifySettings();
+        full.can_pin_message = true;
+        if (!about.isEmpty()) full.flags |= 2;
+        TLRPC.TL_users_userFull result = new TLRPC.TL_users_userFull();
+        result.full_user = full;
+        result.users.add(user);
+        reply(d, dt, result);
+    }
+
+    private void handleResolveUsername(TLRPC.TL_contacts_resolveUsername req, RequestDelegate d, RequestDelegateTimestamp dt) {
+        final String username = req.username == null ? "" : req.username.replaceFirst("^@", "");
+        if (username.equalsIgnoreCase(selfUsername)) {
+            TLRPC.TL_contacts_resolvedPeer self = new TLRPC.TL_contacts_resolvedPeer();
+            TLRPC.TL_peerUser peer = new TLRPC.TL_peerUser();
+            peer.user_id = getSelfId();
+            self.peer = peer;
+            self.users.add(buildSelfUser());
+            reply(d, dt, self);
+            return;
+        }
+        if (!username.matches("[A-Za-z0-9_]{3,24}")) {
+            fail(d, dt, 400, "USERNAME_INVALID");
+            return;
+        }
+        PaniGramRepository.getInstance().createDirectChat(context(), username, new PaniGramRepository.Result<String>() {
+            @Override
+            public void onSuccess(String chatId) {
+                withChats(false, d, dt, () -> {
+                    for (PaniGramModels.Chat chat : chats) {
+                        if (isGroup(chat)) continue;
+                        PaniGramModels.Member other = otherMember(chat);
+                        if (other != null && username.equalsIgnoreCase(other.username)) {
+                            TLRPC.TL_contacts_resolvedPeer resolved = new TLRPC.TL_contacts_resolvedPeer();
+                            TLRPC.TL_peerUser peer = new TLRPC.TL_peerUser();
+                            peer.user_id = idFor(other.publicId);
+                            resolved.peer = peer;
+                            resolved.users.add(buildUser(other));
+                            reply(d, dt, resolved);
+                            return;
+                        }
+                    }
+                    fail(d, dt, 400, "USERNAME_NOT_OCCUPIED");
+                });
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                fail(d, dt, 400, "USERNAME_NOT_OCCUPIED");
+            }
+        });
     }
 
     private TLRPC.messages_Dialogs buildDialogs(boolean pinnedOnly) {
