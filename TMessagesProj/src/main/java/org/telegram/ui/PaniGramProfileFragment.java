@@ -58,7 +58,8 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         scroll.setFillViewport(true);
         content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(18), dp(12), dp(18), dp(24));
+        content.setPadding(0, dp(8), 0, dp(28));
+        content.setClipToPadding(false);
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new LinearLayout.LayoutParams(
@@ -97,18 +98,21 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         LinearLayout header = new LinearLayout(getParentActivity());
         header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER_HORIZONTAL);
-        header.setPadding(0, dp(18), 0, dp(18));
+        header.setPadding(dp(20), dp(24), dp(20), dp(22));
 
         ImageView avatar = new ImageView(getParentActivity());
         AvatarDrawable drawable = new AvatarDrawable();
         long avatarId = profile.publicId == null ? 1L : profile.publicId.hashCode();
         drawable.setInfo(avatarId == 0 ? 1 : avatarId, displayName, "");
         avatar.setImageDrawable(drawable);
-        header.addView(avatar, new LinearLayout.LayoutParams(dp(96), dp(96)));
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avatar.setContentDescription("Аватар профиля");
+        header.addView(avatar, new LinearLayout.LayoutParams(dp(104), dp(104)));
 
         TextView name = new TextView(getParentActivity());
         name.setText(displayName);
         name.setTextSize(22);
+        name.setIncludeFontPadding(false);
         name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         name.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
         LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
@@ -119,55 +123,70 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         TextView username = new TextView(getParentActivity());
         username.setText("@" + fallback(profile.username, "unknown"));
         username.setTextSize(14);
+        username.setIncludeFontPadding(false);
         username.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
         header.addView(username);
         content.addView(header);
+        addSectionLabel("ИНФОРМАЦИЯ");
+
 
         TextCell idCell = new TextCell(getParentActivity());
         idCell.setTextAndValue("PaniGram ID", fallback(profile.publicId, "не указан"), false);
         idCell.setOnClickListener(v -> copy(fallback(profile.publicId, ""), "PaniGram ID"));
         content.addView(idCell, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+        addDivider();
 
         TextCell userCell = new TextCell(getParentActivity());
         userCell.setTextAndValue("Имя пользователя",
                 "@" + fallback(profile.username, "unknown"), false);
         userCell.setOnClickListener(v -> copy("@" + fallback(profile.username, ""), "Имя пользователя"));
         content.addView(userCell, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+        addDivider();
+        addSectionLabel("О СЕБЕ");
 
         TextView bioLabel = new TextView(getParentActivity());
         bioLabel.setText("О себе");
         bioLabel.setTextSize(13);
         bioLabel.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
-        bioLabel.setPadding(dp(18), dp(16), dp(18), dp(5));
+        bioLabel.setPadding(dp(18), dp(12), dp(18), dp(7));
         content.addView(bioLabel);
 
         bioInput = new EditText(getParentActivity());
         bioInput.setText(profile.bio == null ? "" : profile.bio);
         bioInput.setHint("Расскажи немного о себе");
-        bioInput.setTextSize(15);
+        bioInput.setTextSize(16);
+        bioInput.setPadding(dp(16), dp(12), dp(16), dp(12));
+        bioInput.setBackground(roundBackground(
+                color(Theme.key_windowBackgroundWhiteInputField, 0xff263442),
+                color(Theme.key_windowBackgroundWhiteInputField, 0xff263442), dp(12)));
         bioInput.setMinLines(2);
         bioInput.setMaxLines(4);
         bioInput.setGravity(Gravity.TOP | Gravity.START);
         bioInput.setFilters(new android.text.InputFilter[]{
                 new android.text.InputFilter.LengthFilter(160)});
-        content.addView(bioInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams bioParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bioParams.setMargins(dp(16), 0, dp(16), dp(4));
+        content.addView(bioInput, bioParams);
 
         saveButton = new TextCell(getParentActivity());
         saveButton.setText("Сохранить описание", true);
         saveButton.setTextColor(color(Theme.key_windowBackgroundWhiteBlueText, 0xff8a78d6));
         saveButton.setOnClickListener(v -> saveBio());
-        content.addView(saveButton, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
+        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        saveParams.setMargins(dp(4), dp(4), dp(4), dp(8));
+        content.addView(saveButton, saveParams);
+        addSectionLabel("ПРОФИЛЬ");
 
         TextCell avatarCell = new TextCell(getParentActivity());
         avatarCell.setTextAndValue("Аватар",
                 profile.avatarUrl == null || profile.avatarUrl.isEmpty()
                         ? "Не установлен" : "Ссылка сохранена", false);
         content.addView(avatarCell, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
     }
 
     private void saveBio() {
@@ -194,6 +213,37 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
                 }
             }
         });
+    }
+
+    private void addSectionLabel(String title) {
+        TextView label = new TextView(getParentActivity());
+        label.setText(title);
+        label.setTextSize(12);
+        label.setLetterSpacing(0.05f);
+        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        label.setTextColor(color(Theme.key_windowBackgroundWhiteBlueText, 0xff3390ec));
+        label.setPadding(dp(18), dp(14), dp(18), dp(8));
+        content.addView(label, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void addDivider() {
+        View divider = new View(getParentActivity());
+        divider.setBackgroundColor(color(Theme.key_divider, 0x332f3b48));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(0.5f));
+        params.setMargins(dp(72), 0, 0, 0);
+        content.addView(divider, params);
+    }
+
+    private android.graphics.drawable.GradientDrawable roundBackground(
+            int strokeColor, int fillColor, int radius) {
+        android.graphics.drawable.GradientDrawable drawable =
+                new android.graphics.drawable.GradientDrawable();
+        drawable.setColor(fillColor);
+        drawable.setCornerRadius(radius);
+        if (strokeColor != fillColor) drawable.setStroke(dp(1), strokeColor);
+        return drawable;
     }
 
     private void copy(String value, String label) {
