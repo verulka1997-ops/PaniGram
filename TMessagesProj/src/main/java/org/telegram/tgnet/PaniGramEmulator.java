@@ -96,6 +96,24 @@ public final class PaniGramEmulator {
     private String selfPublicId = "";
     private String selfUsername = "";
 
+    private final PaniGramGifts gifts = new PaniGramGifts(this);
+
+    void replyPublic(RequestDelegate d, RequestDelegateTimestamp dt, TLObject response) {
+        reply(d, dt, response);
+    }
+
+    void failPublic(RequestDelegate d, RequestDelegateTimestamp dt, int code, String text) {
+        fail(d, dt, code, text);
+    }
+
+    TLRPC.User buildSelfUserPublic() {
+        return buildSelfUser();
+    }
+
+    PaniGramModels.Member memberForUserId(long userId) {
+        return usersById.get(userId);
+    }
+
     private Context context() {
         return ApplicationLoader.applicationContext;
     }
@@ -297,7 +315,19 @@ public final class PaniGramEmulator {
         }
         if (selfId == 0) bindSession();
         try {
-            if (req instanceof TLRPC.TL_help_getAppConfig) {
+            if (req instanceof org.telegram.tgnet.tl.TL_stars.getStarGifts) {
+                gifts.handleGetStarGifts(onComplete, onCompleteTimestamp);
+            } else if (req instanceof org.telegram.tgnet.tl.TL_stars.getSavedStarGifts) {
+                gifts.handleGetSavedStarGifts((org.telegram.tgnet.tl.TL_stars.getSavedStarGifts) req, onComplete, onCompleteTimestamp);
+            } else if (req instanceof org.telegram.tgnet.tl.TL_stars.getStarGiftUpgradePreview) {
+                gifts.handleUpgradePreview((org.telegram.tgnet.tl.TL_stars.getStarGiftUpgradePreview) req, onComplete, onCompleteTimestamp);
+            } else if (req instanceof TLRPC.TL_payments_getPaymentForm && gifts.handleGetPaymentForm((TLRPC.TL_payments_getPaymentForm) req, onComplete, onCompleteTimestamp)) {
+                // handled by the gifts layer
+            } else if (req instanceof org.telegram.tgnet.tl.TL_stars.TL_payments_sendStarsForm && gifts.handleSendStarsForm((org.telegram.tgnet.tl.TL_stars.TL_payments_sendStarsForm) req, onComplete, onCompleteTimestamp)) {
+                // handled by the gifts layer
+            } else if (req instanceof TLRPC.TL_upload_getFile && gifts.handleGetFile((TLRPC.TL_upload_getFile) req, onComplete, onCompleteTimestamp)) {
+                // gift sticker bytes served from bundled assets
+            } else if (req instanceof TLRPC.TL_help_getAppConfig) {
                 reply(onComplete, onCompleteTimestamp, buildAppConfig());
             } else if (req instanceof TLRPC.TL_users_getUsers) {
                 handleGetUsers((TLRPC.TL_users_getUsers) req, onComplete, onCompleteTimestamp);
