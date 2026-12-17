@@ -134,8 +134,8 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         premiumBadge.setTextSize(13);
         premiumBadge.setIncludeFontPadding(false);
         premiumBadge.setTextColor(profile.premium
-                ? color(Theme.key_windowBackgroundWhiteBlueText, 0xff3390ec)
-                : color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+                ? Theme.getColor(Theme.key_windowBackgroundWhiteBlueText)
+                : Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
         LinearLayout.LayoutParams premiumParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         premiumParams.topMargin = dp(8);
