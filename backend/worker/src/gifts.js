@@ -92,29 +92,37 @@ function safeJson(value) {
 // These are PaniGram-native attributes, not claims about Telegram's exact variants.
 function withCollectibleTemplates(attributes, upgradePrice) {
   const result = attributes && typeof attributes === "object" ? { ...attributes } : {};
-  const hasAll = ["models", "patterns", "backdrops"].every(
-    (key) => Array.isArray(result[key]) && result[key].length > 0
-  );
-  if (hasAll || !(Number(upgradePrice) > 0)) return result;
-  result.models = [
-    { id: "pg-model-classic", name: "Классическая", rarity: { permille: 500 } },
-    { id: "pg-model-golden", name: "Золотая", rarity: { permille: 300 } },
-    { id: "pg-model-prismatic", name: "Призматическая", rarity: { permille: 150 } },
-    { id: "pg-model-cosmic", name: "Космическая", rarity: { permille: 50 } },
-  ];
-  result.patterns = [
-    { id: "pg-pattern-stars", name: "Звёзды", rarity: { permille: 400 } },
-    { id: "pg-pattern-ornament", name: "Орнамент", rarity: { permille: 300 } },
-    { id: "pg-pattern-sparkles", name: "Искры", rarity: { permille: 200 } },
-    { id: "pg-pattern-geometry", name: "Геометрия", rarity: { permille: 100 } },
-  ];
-  result.backdrops = [
-    { id: "pg-backdrop-sapphire", name: "Сапфировый", rarity: { permille: 350 } },
-    { id: "pg-backdrop-amethyst", name: "Аметистовый", rarity: { permille: 300 } },
-    { id: "pg-backdrop-graphite", name: "Графитовый", rarity: { permille: 250 } },
-    { id: "pg-backdrop-sunrise", name: "Рассвет", rarity: { permille: 100 } },
-  ];
-  result.templateSource = "panigram_generated";
+  if (!(Number(upgradePrice) > 0)) return result;
+
+  const fallback = {
+    models: [
+      { id: "pg-model-classic", name: "Классическая", rarity: { permille: 500 } },
+      { id: "pg-model-golden", name: "Золотая", rarity: { permille: 300 } },
+      { id: "pg-model-prismatic", name: "Призматическая", rarity: { permille: 150 } },
+      { id: "pg-model-cosmic", name: "Космическая", rarity: { permille: 50 } },
+    ],
+    patterns: [
+      { id: "pg-pattern-stars", name: "Звёзды", rarity: { permille: 400 } },
+      { id: "pg-pattern-ornament", name: "Орнамент", rarity: { permille: 300 } },
+      { id: "pg-pattern-sparkles", name: "Искры", rarity: { permille: 200 } },
+      { id: "pg-pattern-geometry", name: "Геометрия", rarity: { permille: 100 } },
+    ],
+    backdrops: [
+      { id: "pg-backdrop-sapphire", name: "Сапфировый", rarity: { permille: 350 } },
+      { id: "pg-backdrop-amethyst", name: "Аметистовый", rarity: { permille: 300 } },
+      { id: "pg-backdrop-graphite", name: "Графитовый", rarity: { permille: 250 } },
+      { id: "pg-backdrop-sunrise", name: "Рассвет", rarity: { permille: 100 } },
+    ],
+  };
+
+  let generated = false;
+  for (const key of ["models", "patterns", "backdrops"]) {
+    if (!Array.isArray(result[key]) || result[key].length === 0) {
+      result[key] = fallback[key];
+      generated = true;
+    }
+  }
+  if (generated) result.templateSource = "panigram_generated";
   return result;
 }
 
