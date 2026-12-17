@@ -107,7 +107,8 @@ def make_item(gift: Any, upgrade_attributes: list[Any], convert_period_max: int 
         "telegramRequirePremium": flags["requirePremium"] or bool(value(gift, "is_premium", False)),
         # Do not erase a preview imported earlier through the Bot API.
         "imageUrl": None,
-        "catalogSource": "telegram_mtproto",
+        "stickerFileId": value(sticker, "file_id"),
+        "catalogSource": "telegram_mtproto" if not isinstance(gift, dict) else "telegram_bot_api",
         "attributes": {**groups, "sticker": serialize(sticker),
                        "background": serialize(getattr(gift, "background", None)),
                        "flags": flags},
