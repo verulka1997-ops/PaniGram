@@ -66,7 +66,7 @@ async function catalog(db) {
             image_url AS imageUrl, animation_url AS animationUrl,
             price_pani_stars AS pricePaniStars, is_collectible AS isCollectible,
             rarity, attributes_json AS attributesJson, source
-     FROM gift_catalog WHERE is_active = 1 ORDER BY is_collectible, price_pani_stars, id`,
+     FROM gift_catalog WHERE is_active = 1 AND is_collectible = 0 ORDER BY price_pani_stars, id`,
   ).all();
   return json({ items: (rows.results || []).map((item) => ({
     ...item,
