@@ -270,6 +270,12 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             }
             bubble.setElevation(highlighted ? dp(4) : 0);
             bubble.setAlpha(highlighted ? 0.78f : 1.0f);
+            String accessibleSender = outgoing ? "Вы" :
+                    (message.senderName == null || message.senderName.isEmpty()
+                            ? message.senderUsername : message.senderName);
+            bubble.setContentDescription(accessibleSender + ", " + text
+                    + (time.isEmpty() ? "" : ", " + time));
+            bubble.setFocusable(true);
             bubble.setOnLongClickListener(v -> {
                 String selectedText = body.getText().toString();
                 if (selectedText.isEmpty()) return true;
