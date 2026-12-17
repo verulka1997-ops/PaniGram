@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - feature/panigram-independent-messenger
+      - feature/panigram-upstream-2026-base
     paths:
       - "backend/worker/**"
       - ".github/workflows/worker-check.yml"
