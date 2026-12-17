@@ -279,7 +279,18 @@ public final class PaniGramNavigationActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (authenticated && navigationLayout != null) navigationLayout.onResume();
+        if (authenticated && navigationLayout != null) {
+            navigationLayout.onResume();
+            org.telegram.messenger.PaniGramRepository.getInstance().refreshAppConfig(this,
+                    new org.telegram.messenger.PaniGramRepository.Result<org.json.JSONObject>() {
+                        @Override public void onSuccess(org.json.JSONObject value) {
+                            applyCachedRemoteLabels();
+                        }
+                        @Override public void onError(int statusCode, String message) {
+                            // Keep the last known-good cached configuration when offline.
+                        }
+                    });
+        }
     }
 
     @Override
