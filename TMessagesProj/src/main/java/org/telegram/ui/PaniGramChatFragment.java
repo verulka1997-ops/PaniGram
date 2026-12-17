@@ -223,7 +223,6 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         LinearLayout.LayoutParams composerParams = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         composerParams.leftMargin = dp(4);
-        composerRow.addView(composer, composerParams);
 
         attachButton = new ImageView(context);
         attachButton.setImageResource(R.drawable.msg_input_attach2);
@@ -236,6 +235,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         LinearLayout.LayoutParams attachParams = new LinearLayout.LayoutParams(dp(42), dp(48));
         attachParams.leftMargin = dp(2);
         composerRow.addView(attachButton, attachParams);
+        composerRow.addView(composer, composerParams);
 
         sendButton = new ImageView(context);
         sendButton.setImageResource(R.drawable.msg_send);
