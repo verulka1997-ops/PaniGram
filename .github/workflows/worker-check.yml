@@ -14,6 +14,7 @@ on:
       - feature/panigram-gifts-economy
       - feature/panigram-finish-requests
       - feature/panigram-finish-claude
+      - feature/panigram-full-gift-catalog
       - feature/panigram-upstream-2026-base
     paths:
       - "backend/worker/**"
@@ -62,6 +63,7 @@ jobs:
               "backend/worker/migrations/0002_gifts_economy.sql",
               "backend/worker/migrations/0003_messaging.sql",
               "backend/worker/migrations/0004_entitlements_and_owner_stars.sql",
+              "backend/worker/migrations/0005_telegram_gift_catalog.sql",
           ):
               db.executescript(Path(migration).read_text())
           db.executescript(Path("backend/worker/migrations/0004_entitlements_and_owner_stars.sql").read_text())

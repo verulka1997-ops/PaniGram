@@ -19,5 +19,7 @@ This is the current catalogue returned by Telegram's official API, not a promise
 
 Never commit or send these values in chat. PaniGram user accounts remain independent from Telegram.
 
+Apply migrations 0002_gifts_economy.sql and 0005_telegram_gift_catalog.sql before syncing.
+
 ## Test prices
 For testing, base prices and upgrade prices map 1:1 from Telegram Stars to internal PaniStars. This is only an in-app test scale; PaniStars are not money and cannot be withdrawn. Upgrade prices are stored separately from base prices.
