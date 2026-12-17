@@ -40,6 +40,7 @@ public final class PaniGramNavigationActivity extends Activity {
     private LinearLayout bottomBar;
     private final ImageView[] tabIcons = new ImageView[4];
     private final TextView[] tabLabels = new TextView[4];
+    private final View[] tabItems = new View[4];
     private boolean authStarted;
     private boolean authenticated;
     private int selectedTab;
@@ -119,12 +120,17 @@ public final class PaniGramNavigationActivity extends Activity {
         bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
         bottomBar.setGravity(Gravity.CENTER);
+        bottomBar.setPadding(0, dp(5), 0, dp(3));
         GradientDrawable barBackground = new GradientDrawable();
         barBackground.setColor(color(Theme.key_actionBarDefault, 0xff17171d));
         barBackground.setCornerRadii(new float[]{dp(14), dp(14), dp(14), dp(14),
                 0, 0, 0, 0});
         bottomBar.setBackground(barBackground);
-        bottomBar.setElevation(dp(10));
+        bottomBar.setElevation(dp(8));
+        View topDivider = new View(this);
+        topDivider.setBackgroundColor(color(Theme.key_divider, 0x332f3b48));
+        // Keep the divider subtle; the bar itself remains a single native surface.
+        bottomBar.setClipToPadding(false);
 
         String[] labels = {"Чаты", "Контакты", "Настройки", "Профиль"};
         int[] icons = {R.drawable.msg_viewchats, R.drawable.msg_contacts,
@@ -136,7 +142,10 @@ public final class PaniGramNavigationActivity extends Activity {
             item.setGravity(Gravity.CENTER);
             item.setFocusable(true);
             item.setClickable(true);
-            item.setBackgroundResource(android.R.drawable.list_selector_background);
+            android.util.TypedValue selectable = new android.util.TypedValue();
+            if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, selectable, true)) {
+                item.setBackgroundResource(selectable.resourceId);
+            }
             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.MATCH_PARENT, 1f);
             bottomBar.addView(item, itemParams);
@@ -148,10 +157,12 @@ public final class PaniGramNavigationActivity extends Activity {
             LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(25), dp(25));
             item.addView(icon, iconParams);
             tabIcons[i] = icon;
+            tabItems[i] = item;
 
             TextView label = new TextView(this);
             label.setText(labels[i]);
             label.setTextSize(10);
+            label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             label.setGravity(Gravity.CENTER);
             label.setSingleLine(true);
             label.setIncludeFontPadding(false);
@@ -199,12 +210,17 @@ public final class PaniGramNavigationActivity extends Activity {
         for (int i = 0; i < tabIcons.length; i++) {
             if (tabIcons[i] != null) {
                 tabIcons[i].setColorFilter(i == selectedTab ? active : inactive);
-                tabIcons[i].setAlpha(i == selectedTab ? 1f : 0.78f);
+                tabIcons[i].setAlpha(i == selectedTab ? 1f : 0.72f);
+                float targetScale = i == selectedTab ? 1.04f : 1f;
+                tabIcons[i].animate().scaleX(targetScale).scaleY(targetScale)
+                        .setDuration(150).start();
             }
             if (tabLabels[i] != null) {
                 tabLabels[i].setTextColor(i == selectedTab ? active : inactive);
                 tabLabels[i].setTypeface(Typeface.create("sans-serif-medium",
                         i == selectedTab ? Typeface.BOLD : Typeface.NORMAL));
+                tabLabels[i].animate().alpha(i == selectedTab ? 1f : 0.82f)
+                        .setDuration(150).start();
             }
         }
     }
