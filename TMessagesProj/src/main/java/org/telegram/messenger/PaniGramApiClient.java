@@ -145,6 +145,17 @@ public final class PaniGramApiClient {
                 token, body, callback);
     }
 
+    public void convertGift(String token, long instanceId, Callback callback) {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("instanceId", instanceId);
+        } catch (Exception e) {
+            deliverError(callback, 0, e.getMessage());
+            return;
+        }
+        request("POST", "/v1/gifts/convert", token, body, callback);
+    }
+
     public void upgradeGift(String token, long instanceId, boolean keepOriginalDetails,
                              Callback callback) {
         JSONObject body = new JSONObject();
