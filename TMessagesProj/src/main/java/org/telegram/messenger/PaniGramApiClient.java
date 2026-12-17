@@ -96,6 +96,10 @@ public final class PaniGramApiClient {
         request("POST", "/v1/auth/login", null, body, callback);
     }
 
+    public void getAppConfig(String token, Callback callback) {
+        request("GET", "/v1/app/config", token, null, callback);
+    }
+
     public void me(String token, Callback callback) {
         request("GET", "/v1/me", token, null, callback);
     }
