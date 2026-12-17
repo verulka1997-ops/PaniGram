@@ -61,7 +61,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         root.addView(status);
 
         balance = new TextView(context);
-        balance.setText("— PaniStars");
+        balance.setText("— " + PaniGramRepository.getInstance().remoteCurrencyLabel(context));
         balance.setTextSize(25);
         balance.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         balance.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
@@ -130,7 +130,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         loading = false;
         content.removeAllViews();
         if (result[0] != null) {
-            balance.setText(result[0].optLong("balance", 0L) + " PaniStars");
+            balance.setText(result[0].optLong("balance", 0L) + " " + PaniGramRepository.getInstance().remoteCurrencyLabel(getParentActivity()));
             section("История операций");
             JSONArray txs = result[0].optJSONArray("transactions");
             if (txs == null || txs.length() == 0) text("Операций пока нет.");
