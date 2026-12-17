@@ -13,10 +13,15 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.PaniGramRepository;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCell;
+
+import java.util.ArrayList;
+import java.util.Collections;
 
 /** Independent PaniGram settings, presented as the current main Settings tab. */
 public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
@@ -127,6 +132,18 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
         content.addView(wallet, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
 
+        TextCell premium = new TextCell(context);
+        premium.setTextAndValue("PaniGram Premium", "Активен для всех аккаунтов", false);
+        content.addView(premium, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
+
+        addSection(content, "ОБЩИЕ");
+        TextCell language = new TextCell(context);
+        language.setTextAndValue("Язык", LocaleController.getCurrentLanguageName(), false);
+        language.setOnClickListener(v -> showLanguageDialog(language));
+        content.addView(language, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
+
         addSection(content, "БЕЗОПАСНОСТЬ");
         TextCell security = new TextCell(context);
         security.setTextAndValue("Завершить сеанс", "Выйти из аккаунта на этом устройстве", false);
@@ -153,6 +170,41 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
         return root;
     }
 
+    private void showLanguageDialog(TextCell cell) {
+        if (getParentActivity() == null) return;
+        LocaleController controller = LocaleController.getInstance();
+        ArrayList<LocaleController.LocaleInfo> languages = new ArrayList<>();
+        for (LocaleController.LocaleInfo info : controller.languagesDict.values()) {
+            if (info != null && info.name != null && info.shortName != null
+                    && !info.shortName.isEmpty()) {
+                languages.add(info);
+            }
+        }
+        Collections.sort(languages, (left, right) -> left.name.compareToIgnoreCase(right.name));
+        if (languages.isEmpty()) return;
+
+        String[] names = new String[languages.size()];
+        int selected = 0;
+        String currentCode = controller.getCurrentLocale() == null
+                ? "" : controller.getCurrentLocale().getLanguage();
+        for (int i = 0; i < languages.size(); i++) {
+            LocaleController.LocaleInfo info = languages.get(i);
+            names[i] = info.name;
+            if (info.shortName.equalsIgnoreCase(currentCode)) selected = i;
+        }
+
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("Язык")
+                .setSingleChoiceItems(names, selected, (dialog, which) -> {
+                    LocaleController.LocaleInfo info = languages.get(which);
+                    controller.applyLanguage(info, true, false, UserConfig.selectedAccount);
+                    dialog.dismiss();
+                    cell.setTextAndValue("Язык", info.name, false);
+                    getParentActivity().recreate();
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
     private String currentMessageStyle(Context context) {
         boolean plain = context.getSharedPreferences("panigram_ui", Context.MODE_PRIVATE)
                 .getBoolean("plain_incoming_messages", false);
