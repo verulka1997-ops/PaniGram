@@ -351,7 +351,7 @@ async function upgradeGift(request, env, user) {
   const metadata = {
     ...originalMetadata,
     isCollectible: true,
-    upgradeSource: "telegram_star_gift_rules",
+    upgradeSource: "panigram_internal_upgrade",
     upgradedAt: now,
     attributes: chosen,
     serialNumber: uniqueNumber,
