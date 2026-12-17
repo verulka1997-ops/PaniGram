@@ -201,13 +201,18 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
 
         DialogRow(Context context) {
             super(context);
-            setMinimumHeight(dp(72));
-            setBackgroundResource(android.R.drawable.list_selector_background);
+            setMinimumHeight(dp(76));
+            setFocusable(true);
+            setClickable(true);
+            android.util.TypedValue selectable = new android.util.TypedValue();
+            if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, selectable, true)) {
+                setBackgroundResource(selectable.resourceId);
+            }
 
             avatar = new ImageView(context);
             avatar.setScaleType(ImageView.ScaleType.CENTER);
             avatar.setImageDrawable(avatarDrawable);
-            FrameLayout.LayoutParams avatarParams = new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER_VERTICAL | Gravity.LEFT);
+            FrameLayout.LayoutParams avatarParams = new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER_VERTICAL | Gravity.LEFT);
             avatarParams.leftMargin = dp(12);
             addView(avatar, avatarParams);
 
@@ -216,8 +221,8 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             textBlock.setGravity(Gravity.CENTER_VERTICAL);
             FrameLayout.LayoutParams textParams = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            textParams.leftMargin = dp(78);
-            textParams.rightMargin = dp(68);
+            textParams.leftMargin = dp(82);
+            textParams.rightMargin = dp(72);
             addView(textBlock, textParams);
 
             name = new TextView(context);
@@ -236,7 +241,7 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             preview.setTextColor(color(Theme.key_chats_message, 0xff8e8e93));
             LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            previewParams.topMargin = dp(4);
+            previewParams.topMargin = dp(3);
             textBlock.addView(preview, previewParams);
 
             time = new TextView(context);
@@ -245,15 +250,15 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             FrameLayout.LayoutParams timeParams = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.RIGHT | Gravity.TOP);
-            timeParams.rightMargin = dp(14);
-            timeParams.topMargin = dp(13);
+            timeParams.rightMargin = dp(16);
+            timeParams.topMargin = dp(14);
             addView(time, timeParams);
 
             divider = new View(context);
             divider.setBackgroundColor(color(Theme.key_divider, 0x22000000));
             FrameLayout.LayoutParams dividerParams = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(0.5f), Gravity.BOTTOM);
-            dividerParams.leftMargin = dp(78);
+            dividerParams.leftMargin = dp(82);
             addView(divider, dividerParams);
         }
 
