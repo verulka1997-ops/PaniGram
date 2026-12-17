@@ -77,13 +77,45 @@ async function catalog(db) {
     telegramSoldOut: Boolean(item.telegramSoldOut),
     telegramIsAuction: Boolean(item.telegramIsAuction),
     telegramRequirePremium: Boolean(item.telegramRequirePremium),
-    attributes: safeJson(item.attributesJson),
+    attributes: withCollectibleTemplates(safeJson(item.attributesJson), item.telegramUpgradeStarCount),
     attributesJson: undefined,
   })) });
 }
 
 function safeJson(value) {
   try { return JSON.parse(value || "{}"); } catch { return {}; }
+}
+
+// Telegram exposes collectible upgrade templates only to user-authorized MTProto
+// clients. Until an authorized catalogue reader is configured, PaniGram provides
+// clearly identified in-app templates so its own upgrade flow remains testable.
+// These are PaniGram-native attributes, not claims about Telegram's exact variants.
+function withCollectibleTemplates(attributes, upgradePrice) {
+  const result = attributes && typeof attributes === "object" ? { ...attributes } : {};
+  const hasAll = ["models", "patterns", "backdrops"].every(
+    (key) => Array.isArray(result[key]) && result[key].length > 0
+  );
+  if (hasAll || !(Number(upgradePrice) > 0)) return result;
+  result.models = [
+    { id: "pg-model-classic", name: "Классическая", rarity: { permille: 500 } },
+    { id: "pg-model-golden", name: "Золотая", rarity: { permille: 300 } },
+    { id: "pg-model-prismatic", name: "Призматическая", rarity: { permille: 150 } },
+    { id: "pg-model-cosmic", name: "Космическая", rarity: { permille: 50 } },
+  ];
+  result.patterns = [
+    { id: "pg-pattern-stars", name: "Звёзды", rarity: { permille: 400 } },
+    { id: "pg-pattern-ornament", name: "Орнамент", rarity: { permille: 300 } },
+    { id: "pg-pattern-sparkles", name: "Искры", rarity: { permille: 200 } },
+    { id: "pg-pattern-geometry", name: "Геометрия", rarity: { permille: 100 } },
+  ];
+  result.backdrops = [
+    { id: "pg-backdrop-sapphire", name: "Сапфировый", rarity: { permille: 350 } },
+    { id: "pg-backdrop-amethyst", name: "Аметистовый", rarity: { permille: 300 } },
+    { id: "pg-backdrop-graphite", name: "Графитовый", rarity: { permille: 250 } },
+    { id: "pg-backdrop-sunrise", name: "Рассвет", rarity: { permille: 100 } },
+  ];
+  result.templateSource = "panigram_generated";
+  return result;
 }
 
 
@@ -137,7 +169,7 @@ async function inventory(user, db) {
     ...item,
     isCollectible: Boolean(item.isCollectible),
     metadata: safeJson(item.metadataJson),
-    attributes: safeJson(item.catalogAttributesJson),
+    attributes: withCollectibleTemplates(safeJson(item.catalogAttributesJson), item.telegramUpgradeStarCount),
     metadataJson: undefined,
     catalogAttributesJson: undefined,
   })) });
@@ -257,7 +289,7 @@ async function upgrade(request, env, user) {
   if (!item) return json({ error: "gift_not_owned_or_unavailable" }, 404);
   if (item.is_collectible) return json({ error: "gift_already_collectible" }, 409);
 
-  const selected = chooseCollectibleAttributes(safeJson(item.attributes_json));
+  const selected = chooseCollectibleAttributes(withCollectibleTemplates(safeJson(item.attributes_json), item.telegram_upgrade_star_count));
   if (!selected) return json({
     error: "upgrade_attributes_unavailable",
     message: "Для подарка ещё не загружены варианты улучшения. Обнови каталог и попробуй позже.",
