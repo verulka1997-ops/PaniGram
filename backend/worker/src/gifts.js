@@ -240,9 +240,9 @@ async function upgrade(request, env, user) {
   const instanceId = parseId(body?.instanceId);
   if (!instanceId) return json({ error: "invalid_instance_id" }, 400);
   const item = await env.DB.prepare(
-    \`SELECT gi.id, gi.gift_id, gi.is_collectible, gc.telegram_upgrade_star_count, gc.attributes_json
+    `SELECT gi.id, gi.gift_id, gi.is_collectible, gc.telegram_upgrade_star_count, gc.attributes_json
      FROM gift_instances gi JOIN gift_catalog gc ON gc.id = gi.gift_id
-     WHERE gi.id = ? AND gi.owner_user_id = ? AND gi.status = 'active'\`,
+     WHERE gi.id = ? AND gi.owner_user_id = ? AND gi.status = 'active'`,
   ).bind(instanceId, user.id).first();
   if (!item) return json({ error: "gift_not_owned_or_unavailable" }, 404);
   if (item.is_collectible) return json({ error: "gift_already_collectible" }, 409);
@@ -271,14 +271,14 @@ async function upgrade(request, env, user) {
   try {
     const results = await env.DB.batch([
       env.DB.prepare(
-        \`UPDATE gift_instances SET is_collectible = 1, unique_number = ?, metadata_json = ?,
+        `UPDATE gift_instances SET is_collectible = 1, unique_number = ?, metadata_json = ?,
          last_operation_id = ?, updated_at = ?
-         WHERE id = ? AND owner_user_id = ? AND gift_id = ? AND status = 'active' AND is_collectible = 0\`,
+         WHERE id = ? AND owner_user_id = ? AND gift_id = ? AND status = 'active' AND is_collectible = 0`,
       ).bind(serial, metadata, op, now, instanceId, user.id, item.gift_id),
       env.DB.prepare(
-        \`INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
+        `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
          SELECT ?, ?, 'gift_upgrade', 'Улучшение подарка', ?, ?
-         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE id = ? AND last_operation_id = ?)\`,
+         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE id = ? AND last_operation_id = ?)`,
       ).bind(user.id, -cost, op, now, instanceId, op),
     ]);
     if (!results[0]?.meta?.changes) return json({ error: "upgrade_unavailable" }, 409);
@@ -404,7 +404,7 @@ async function syncCatalog(request, env) {
       return Number.isSafeInteger(number) && number >= 0 ? number : null;
     };
     statements.push(env.DB.prepare(
-      \`INSERT INTO gift_catalog
+      `INSERT INTO gift_catalog
        (telegram_gift_id, telegram_star_count, telegram_upgrade_star_count, telegram_total_count,
         telegram_remaining_count, telegram_unique_variant_count, slug, name, description, image_url,
         price_pani_stars, is_collectible, attributes_json, source, telegram_sold_out, telegram_is_auction,
@@ -420,7 +420,7 @@ async function syncCatalog(request, env) {
         price_pani_stars = excluded.price_pani_stars, attributes_json = excluded.attributes_json,
         telegram_sold_out = excluded.telegram_sold_out, telegram_is_auction = excluded.telegram_is_auction,
         telegram_require_premium = excluded.telegram_require_premium,
-        catalog_sync_at = excluded.catalog_sync_at, is_active = 1, updated_at = excluded.updated_at\`,
+        catalog_sync_at = excluded.catalog_sync_at, is_active = 1, updated_at = excluded.updated_at`,
     ).bind(
       giftId, price, optionalInt(item.telegramUpgradeStarCount), optionalInt(item.telegramTotalCount),
       optionalInt(item.telegramRemainingCount), optionalInt(item.telegramUniqueVariantCount),
