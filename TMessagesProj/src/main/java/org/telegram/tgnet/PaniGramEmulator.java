@@ -38,8 +38,15 @@ public final class PaniGramEmulator {
 
     private volatile int activeState = 0; // 0 = unknown, 1 = PaniGram session present, 2 = none
 
-    /** True while a PaniGram session exists: all Telegram traffic is then answered locally. */
+    /**
+     * PaniGram is a private server: the native Telegram network stack is never used, with or
+     * without a signed-in user, so the app can never reach Telegram's servers.
+     */
     public boolean isActive() {
+        return true;
+    }
+
+    private boolean hasSession() {
         int state = activeState;
         if (state == 0) {
             boolean logged = false;
@@ -282,8 +289,9 @@ public final class PaniGramEmulator {
 
     /** @return true if the request was handled here and must not reach the native network. */
     public boolean handle(int account, TLObject req, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp) {
-        if (!isActive()) {
-            return false;
+        if (!hasSession()) {
+            fail(onComplete, onCompleteTimestamp, 401, "AUTH_KEY_UNREGISTERED");
+            return true;
         }
         if (selfId == 0) bindSession();
         try {
@@ -322,6 +330,8 @@ public final class PaniGramEmulator {
             } else if (req instanceof TLRPC.TL_messages_getFullChat) {
                 final TLRPC.TL_messages_getFullChat r = (TLRPC.TL_messages_getFullChat) req;
                 withChats(false, onComplete, onCompleteTimestamp, () -> handleGetFullChat(r, onComplete, onCompleteTimestamp));
+            } else if (req instanceof org.telegram.tgnet.tl.TL_stars.TL_payments_getStarsStatus) {
+                handleStarsStatus(onComplete, onCompleteTimestamp);
             } else if (req instanceof TLRPC.TL_auth_logOut) {
                 PaniGramRepository.getInstance().logout(context(), new PaniGramRepository.Result<Boolean>() {
                     @Override
@@ -617,6 +627,38 @@ public final class PaniGramEmulator {
         result.full_chat = full;
         result.chats.add(buildChat(chat));
         reply(d, dt, result);
+    }
+
+    /** PaniStars balance and history rendered by Telegram's own Stars screens. */
+    private void handleStarsStatus(RequestDelegate d, RequestDelegateTimestamp dt) {
+        PaniGramRepository.getInstance().loadWallet(context(), new PaniGramRepository.Result<JSONObject>() {
+            @Override
+            public void onSuccess(JSONObject wallet) {
+                org.telegram.tgnet.tl.TL_stars.TL_payments_starsStatus status = new org.telegram.tgnet.tl.TL_stars.TL_payments_starsStatus();
+                status.balance = org.telegram.tgnet.tl.TL_stars.StarsAmount.ofStars(wallet.optLong("balance", 0L));
+                org.json.JSONArray txs = wallet.optJSONArray("transactions");
+                if (txs != null) {
+                    for (int i = 0; i < txs.length(); i++) {
+                        JSONObject tx = txs.optJSONObject(i);
+                        if (tx == null) continue;
+                        org.telegram.tgnet.tl.TL_stars.TL_starsTransaction t = new org.telegram.tgnet.tl.TL_stars.TL_starsTransaction();
+                        t.id = tx.optString("id", "panigram_" + i);
+                        t.amount = org.telegram.tgnet.tl.TL_stars.StarsAmount.ofStars(tx.optLong("amount", 0L));
+                        long created = tx.optLong("createdAt", System.currentTimeMillis() / 1000);
+                        t.date = (int) (created > 100000000000L ? created / 1000 : created);
+                        t.title = tx.optString("description", tx.optString("type", "PaniStars"));
+                        t.peer = new org.telegram.tgnet.tl.TL_stars.TL_starsTransactionPeerUnsupported();
+                        status.history.add(t);
+                    }
+                }
+                reply(d, dt, status);
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                fail(d, dt, 400, "PANIGRAM_WALLET_UNAVAILABLE");
+            }
+        });
     }
 
     private TLRPC.messages_Dialogs buildDialogs(boolean pinnedOnly) {
