@@ -302,24 +302,6 @@ async function purchase(request, env, user, collectible = false) {
   }
 }
 
-function chooseWeighted(items) {
-  const available = (Array.isArray(items) ? items : []).filter((item) => item && typeof item === "object");
-  if (!available.length) return null;
-  const weighted = available.map((item) => {
-    const rarity = item.rarity && typeof item.rarity === "object" ? item.rarity : {};
-    const raw = Number(rarity.permille ?? rarity.weight ?? item.weight ?? 1);
-    return { item, weight: Number.isFinite(raw) && raw > 0 ? raw : 1 };
-  });
-  const total = weighted.reduce((sum, entry) => sum + entry.weight, 0);
-  const bytes = crypto.getRandomValues(new Uint32Array(1));
-  let cursor = (bytes[0] / 0x100000000) * total;
-  for (const entry of weighted) {
-    cursor -= entry.weight;
-    if (cursor < 0) return entry.item;
-  }
-  return weighted[weighted.length - 1].item;
-}
-
 async function upgradeGift(request, env, user) {
   const body = await bodyJson(request);
   const instanceId = parseId(body?.instanceId);
@@ -347,14 +329,21 @@ async function upgradeGift(request, env, user) {
   if (!models.length || !patterns.length || !backdrops.length) {
     return json({ error: "upgrade_templates_unavailable", message: "Шаблоны улучшения ещё не загружены. Подарок не изменён." }, 409);
   }
-  const chosen = {
-    model: chooseWeighted(models),
-    pattern: chooseWeighted(patterns),
-    backdrop: chooseWeighted(backdrops),
-  };
-  if (!chosen.model || !chosen.pattern || !chosen.backdrop) {
-    return json({ error: "upgrade_templates_invalid" }, 409);
+  const modelIndex = body?.modelIndex;
+  const patternIndex = body?.patternIndex;
+  const backdropIndex = body?.backdropIndex;
+  if (![modelIndex, patternIndex, backdropIndex].every(
+    (index) => Number.isSafeInteger(index) && index >= 0
+  ) || modelIndex >= models.length || patternIndex >= patterns.length ||
+      backdropIndex >= backdrops.length) {
+    return json({ error: "upgrade_selection_required",
+      message: "Выбери модель, узор и фон перед улучшением." }, 400);
   }
+  const chosen = {
+    model: models[modelIndex],
+    pattern: patterns[patternIndex],
+    backdrop: backdrops[backdropIndex],
+  };
   const keepOriginalDetails = body?.keepOriginalDetails === true;
   const uniqueNumber = "PG-" + randomId(7).toUpperCase();
   const operation = randomId();
