@@ -93,9 +93,15 @@ async function collectibleCatalog(db) {
      FROM gift_catalog WHERE is_active = 1 AND is_collectible = 1
      ORDER BY price_pani_stars, id`,
   ).all();
-  return json({ items: (rows.results || []).map((item) => ({
-    ...item, isCollectible: true, attributes: safeJson(item.attributesJson), attributesJson: undefined,
-  })) });
+  return json({ items: (rows.results || []).map((item) => {
+    const attributes = safeJson(item.attributesJson);
+    return {
+      ...item, isCollectible: true,
+      uniqueNumber: attributes.uniqueNumber || attributes.serialNumber || null,
+      uniqueSlug: attributes.uniqueSlug || item.slug,
+      attributes, attributesJson: undefined,
+    };
+  }) });
 }
 
 function safeJson(value) {
@@ -210,7 +216,10 @@ async function purchase(request, env, user, collectible = false) {
   const now = Math.floor(Date.now() / 1000);
   const op = randomId();
   const instance = randomId();
-  const serial = collectible ? String(gift.slug || "") : null;
+  const catalogMetadata = safeJson(gift.attributes_json);
+  const serial = collectible
+    ? String(catalogMetadata.uniqueNumber || catalogMetadata.serialNumber || gift.slug || "")
+    : null;
   if (collectible && !serial) return json({ error: "collectible_serial_missing" }, 409);
   try {
     const statements = [
