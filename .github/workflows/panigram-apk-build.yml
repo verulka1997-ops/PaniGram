@@ -9,6 +9,7 @@ on:
       - feature/panigram-regular-gifts-and-core-fixes
       - feature/panigram-gift-flow-polish
     paths:
+      - "backend/worker/**"
       - "TMessagesProj/**"
       - "TMessagesProj_App/**"
       - "gradle/**"
