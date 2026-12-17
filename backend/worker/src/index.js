@@ -335,7 +335,7 @@ async function syncRegularGiftCatalog(env) {
     throw new Error("Telegram returned an empty or invalid regular gift catalogue");
   }
 
-  const apiUrl = "https://panigram-api.workers.dev";
+  const apiUrl = "https://panigram-api.verulka1997.workers.dev";
   const items = payload.result.gifts.map((gift) => {
     const sticker = gift.sticker || {};
     const thumb = sticker.thumbnail || sticker.thumb || {};
@@ -380,7 +380,7 @@ async function syncRegularGiftCatalog(env) {
     };
   });
 
-  for ( (let start = 0; start < items.length; start += 50) {
+  for (let start = 0; start < items.length; start += 50) {
     const batch = items.slice(start, start + 50);
     const request = new Request("https://panigram-internal/internal/catalog/sync", {
       method: "POST",
