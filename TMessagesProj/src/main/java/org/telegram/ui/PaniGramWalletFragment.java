@@ -229,6 +229,27 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         }
         text(collectible ? "Коллекционный подарок" : "Обычный подарок · куплен в PaniGram");
         JSONObject metadata = gift.optJSONObject("metadata");
+        if (metadata != null) {
+            String sender = metadata.optString("giftedBy", "");
+            String note = metadata.optString("giftMessage", "");
+            if (!sender.isEmpty()) text("Отправитель: " + sender);
+            if (!note.isEmpty()) text("Сообщение: " + note);
+        }
+        if (!collectible && gift.optBoolean("canConvert", false)) {
+            long convertAmount = gift.optLong("convertStarsPaniStars", 0L);
+            Button convert = new Button(getParentActivity());
+            convert.setText("Обменять на " + convertAmount + " PaniStars");
+            convert.setAllCaps(false);
+            convert.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
+                    .setTitle("Обменять подарок?")
+                    .setMessage("Подарок будет навсегда удалён из коллекции, а на баланс поступит "
+                            + convertAmount + " PaniStars. Отменить это действие нельзя.")
+                    .setNegativeButton("Оставить подарок", null)
+                    .setPositiveButton("Обменять", (dialog, which) -> convertGift(instanceId))
+                    .show());
+            content.addView(convert, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+        }
         JSONObject chosen = metadata == null ? null : metadata.optJSONObject("attributes");
         if (chosen != null) {
             appendAttribute(chosen, "model", "Модель");
@@ -259,6 +280,32 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         action.setOnClickListener(v -> showTransferDialog(instanceId));
         content.addView(action, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+    }
+
+    private void convertGift(long instanceId) {
+        if (loading || getParentActivity() == null) return;
+        loading = true;
+        status.setText("Обмениваем подарок…");
+        PaniGramRepository.getInstance().convertGift(getParentActivity(), instanceId,
+                new PaniGramRepository.Result<JSONObject>() {
+            @Override public void onSuccess(JSONObject response) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                long amount = response.optLong("convertedPaniStars", 0L);
+                Toast.makeText(getParentActivity(), "Начислено " + amount + " PaniStars",
+                        Toast.LENGTH_LONG).show();
+                loadAll();
+            }
+            @Override public void onError(int code, String message) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                loading = false;
+                status.setText(message == null ? "Не удалось обменять подарок" : message);
+                if (code == 401) {
+                    PaniGramSession.clear(getParentActivity().getApplicationContext());
+                    finishFragment();
+                }
+            }
+        });
     }
 
     private void upgradeGift(long instanceId, boolean keepOriginalDetails) {
