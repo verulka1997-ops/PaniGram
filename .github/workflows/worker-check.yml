@@ -79,12 +79,22 @@ jobs:
       - name: Validate Telegram gift catalog importer
         run: |
           python -m pip install -r backend/worker/catalog-sync/requirements.txt
-          python -m py_compile backend/worker/catalog-sync/sync_catalog.py
+          python -m py_compile backend/worker/catalog-sync/sync_catalog.py backend/worker/catalog-sync/sync_collectibles.py
           python - <<'PY'
           from pyrogram import raw
           assert hasattr(raw.functions.payments, "GetStarGifts")
           assert hasattr(raw.functions.payments, "GetStarGiftUpgradeAttributes")
           print("Telegram gift catalog MTProto methods are available.")
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path("backend/worker/catalog-sync").resolve()))
+          from sync_collectibles import make_item
+          item = make_item({"name": "sample-slug", "base_name": "Sample", "number": 123,
+                            "model": {"name": "Model"}, "symbol": {"name": "Symbol"},
+                            "backdrop": {"name": "Backdrop"}}, "sample-slug")
+          assert item["isCollectible"] is True and item["pricePaniStars"] == 0
+          assert item["attributes"]["uniqueNumber"] == "123"
+          print("Unique collectible importer preserves serials and never invents a price.")
           PY
 
       - name: Validate Wrangler bundle without deploying
