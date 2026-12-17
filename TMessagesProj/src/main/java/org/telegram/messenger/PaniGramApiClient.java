@@ -329,9 +329,11 @@ public final class PaniGramApiClient {
                 URL url = new URL(BASE_URL + path);
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod(method);
-                connection.setConnectTimeout(15000);
-                connection.setReadTimeout(20000);
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(12000);
                 connection.setUseCaches(false);
+                connection.setInstanceFollowRedirects(true);
+                connection.setRequestProperty("Connection", "close");
                 connection.setRequestProperty("Accept", "application/json");
                 if (token != null && !token.isEmpty()) {
                     connection.setRequestProperty("Authorization", "Bearer " + token);
