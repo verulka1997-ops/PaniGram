@@ -60,6 +60,7 @@ def make_item(gift: dict, requested_slug: str) -> dict:
         raise ValueError(f"Invalid collectible slug: {requested_slug!r}")
     number = gift.get("number")
     base_name = str(gift.get("base_name") or "Telegram collectible")[:120]
+    unique_title = str(gift.get("name") or slug)[:120]
     model = gift.get("model")
     symbol = gift.get("symbol")
     backdrop = gift.get("backdrop")
@@ -68,8 +69,8 @@ def make_item(gift: dict, requested_slug: str) -> dict:
     return {
         "telegramGiftId": unique_id,
         "slug": slug,
-        "name": base_name,
-        "description": "Коллекционный подарок Telegram. Уникальные данные импортированы по официальному slug.",
+        "name": unique_title,
+        "description": "Коллекционный подарок Telegram: " + base_name + ". Уникальные данные импортированы по официальному slug.",
         "telegramStarCount": 0,
         "pricePaniStars": 0,
         "isCollectible": True,
@@ -80,6 +81,7 @@ def make_item(gift: dict, requested_slug: str) -> dict:
             "uniqueNumber": serial,
             "isFromBlockchain": bool(gift.get("is_from_blockchain", False)),
             "baseName": base_name,
+            "uniqueTitle": unique_title,
             "attributes": {
                 "model": model,
                 "pattern": symbol,
