@@ -133,11 +133,8 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
         folderScroll.setFillViewport(false);
         folderTabs = new LinearLayout(context);
         folderTabs.setOrientation(LinearLayout.HORIZONTAL);
-        folderTabs.setPadding(dp(7), dp(4), dp(7), dp(4));
-        GradientDrawable folderBackground = new GradientDrawable();
-        folderBackground.setColor(color(Theme.key_windowBackgroundWhite, 0xff242424));
-        folderBackground.setCornerRadius(dp(24));
-        folderTabs.setBackground(folderBackground);
+        folderTabs.setPadding(0, 0, 0, dp(4));
+        folderTabs.setBackgroundColor(Color.TRANSPARENT);
         folderScroll.addView(folderTabs, new HorizontalScrollView.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addFolderTab(context, 0, "Все");
@@ -237,11 +234,12 @@ public final class PaniGramDialogsFragment extends PaniGramBaseFragment {
             if (tab == null) continue;
             boolean selected = i == selectedFolder;
             GradientDrawable background = new GradientDrawable();
-            background.setColor(selected ? 0xff49345f : Color.TRANSPARENT);
-            background.setCornerRadius(dp(20));
+            background.setColor(Color.TRANSPARENT);
+            background.setCornerRadius(0);
             tab.setBackground(background);
-            tab.setTextColor(selected ? 0xffd0a8ff
-                    : color(Theme.key_windowBackgroundWhiteGrayText2, 0xffa4a4a8));
+            tab.setTextColor(selected
+                    ? color(Theme.key_chats_actionMessage, 0xff3390ec)
+                    : color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
             tab.setTypeface(android.graphics.Typeface.create(
                     "sans-serif-medium", selected ? android.graphics.Typeface.BOLD
                             : android.graphics.Typeface.NORMAL));
