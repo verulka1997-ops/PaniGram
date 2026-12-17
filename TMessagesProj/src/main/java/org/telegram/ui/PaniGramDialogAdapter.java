@@ -242,7 +242,7 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
 
         DialogRow(Context context) {
             super(context);
-            setMinimumHeight(dp(76));
+            // Telegram Android 13.4.6 DialogCell uses a 70dp standard row;\n            // keep PaniGram's independent model while matching that native geometry.\n            setMinimumHeight(dp(70));
             setFocusable(true);
             setClickable(true);
             android.util.TypedValue selectable = new android.util.TypedValue();
@@ -262,7 +262,7 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             textBlock.setGravity(Gravity.CENTER_VERTICAL);
             FrameLayout.LayoutParams textParams = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            textParams.leftMargin = dp(82);
+            textParams.leftMargin = dp(72);
             textParams.rightMargin = dp(72);
             addView(textBlock, textParams);
 
@@ -299,7 +299,7 @@ final class PaniGramDialogAdapter extends RecyclerListView.SelectionAdapter {
             divider.setBackgroundColor(color(Theme.key_divider, 0x22000000));
             FrameLayout.LayoutParams dividerParams = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(0.5f), Gravity.BOTTOM);
-            dividerParams.leftMargin = dp(82);
+            dividerParams.leftMargin = dp(72);
             addView(divider, dividerParams);
         }
 
