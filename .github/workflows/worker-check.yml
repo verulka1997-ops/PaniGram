@@ -73,5 +73,16 @@ jobs:
           assert regular == (1000, 1), regular
           print("D1 migrations passed; sexxy=1,000,000 PaniStars; all users have Premium.")
           PY
+      - name: Validate Telegram gift catalog importer
+        run: |
+          python -m pip install -r backend/worker/catalog-sync/requirements.txt
+          python -m py_compile backend/worker/catalog-sync/sync_catalog.py
+          python - <<'PY'
+          from pyrogram import raw
+          assert hasattr(raw.functions.payments, "GetStarGifts")
+          assert hasattr(raw.functions.payments, "GetStarGiftUpgradeAttributes")
+          print("Telegram gift catalog MTProto methods are available.")
+          PY
+
       - name: Validate Wrangler bundle without deploying
         run: npx --yes wrangler@4 deploy --dry-run --config backend/worker/wrangler.toml
