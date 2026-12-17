@@ -96,7 +96,7 @@ def main() -> None:
     sync_token = os.environ.get("CATALOG_SYNC_TOKEN", "").strip() or token
     raw_slugs = os.environ.get("TG_COLLECTIBLE_SLUGS", "")
     slugs = list(dict.fromkeys(
-        value.strip() for value in re.split(r"[,\\n\\r]+", raw_slugs) if value.strip()
+        value.strip() for value in raw_slugs.replace("\\r", "\\n").replace("\\n", ",").split(",") if value.strip()
     ))
     if not slugs:
         print("No TG_COLLECTIBLE_SLUGS configured; skipping unique collectible import.")
