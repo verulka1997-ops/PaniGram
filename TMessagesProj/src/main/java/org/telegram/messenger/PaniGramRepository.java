@@ -132,6 +132,51 @@ public final class PaniGramRepository {
         };
     }
 
+    /**
+     * Refreshes server-controlled app settings and keeps the last good response
+     * locally so the app can continue using it while offline.
+     */
+    public void refreshAppConfig(android.content.Context context, Result<JSONObject> callback) {
+        String token = PaniGramSession.token(context);
+        if (token == null || token.isEmpty()) return;
+        api.getAppConfig(token, new PaniGramApiClient.Callback() {
+            @Override
+            public void onResult(JSONObject response) {
+                try {
+                    if (response.optInt("configVersion", 0) <= 0
+                            || response.optJSONObject("features") == null
+                            || response.optJSONObject("currency") == null) {
+                        if (callback != null) callback.onError(0, "Некорректная конфигурация PaniGram");
+                        return;
+                    }
+                    context.getApplicationContext().getSharedPreferences(
+                            "panigram_remote_config", android.content.Context.MODE_PRIVATE)
+                            .edit().putString("last_good_config", response.toString()).apply();
+                    if (callback != null) callback.onSuccess(response);
+                } catch (Exception error) {
+                    if (callback != null) callback.onError(0, "Не удалось сохранить настройки PaniGram");
+                }
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                if (callback != null) callback.onError(statusCode, message);
+            }
+        });
+    }
+
+    /** Returns the last successfully downloaded config, or an empty object on first launch. */
+    public JSONObject cachedAppConfig(android.content.Context context) {
+        String raw = context.getApplicationContext().getSharedPreferences(
+                "panigram_remote_config", android.content.Context.MODE_PRIVATE)
+                .getString("last_good_config", "{}");
+        try {
+            return new JSONObject(raw);
+        } catch (Exception ignored) {
+            return new JSONObject();
+        }
+    }
+
     public void loadProfile(android.content.Context context, Result<PaniGramModels.Profile> callback) {
         String token = requireToken(context, callback);
         if (token == null) return;
