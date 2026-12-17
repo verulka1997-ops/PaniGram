@@ -143,7 +143,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         if (result[1] != null) {
             section("Каталог подарков");
             JSONArray items = result[1].optJSONArray("items");
-            if (items == null || items.length() == 0) text("Каталог пока пуст.");
+            if (items == null || items.length() == 0) text("Каталог пока пуст. Сервер ещё не получил список обычных подарков.");
             else for (int i = 0; i < items.length(); i++) {
                 JSONObject item = items.optJSONObject(i);
                 if (item != null) renderGift(item);
@@ -185,7 +185,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         if (item.optBoolean("telegramSoldOut", false)) text("Сейчас распродан");
         if (item.optBoolean("telegramIsAuction", false)) text("Только через аукцион Telegram");
         Button buy = new Button(getParentActivity());
-        buy.setText("Купить");
+        buy.setText("Купить себе");
         buy.setAllCaps(false);
         buy.setEnabled(id > 0 && price >= 0 &&
                 !item.optBoolean("telegramSoldOut", false) &&
@@ -212,7 +212,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             preview.setImage(imageUrl, "120_120", null);
             content.addView(preview, new LinearLayout.LayoutParams(dp(112), dp(112)));
         }
-        text(collectible ? "Коллекционный подарок" : "Базовый подарок · доступно улучшение");
+        text(collectible ? "Коллекционный подарок" : "Обычный подарок · куплен в PaniGram");
         JSONObject metadata = gift.optJSONObject("metadata");
         JSONObject chosen = metadata == null ? null : metadata.optJSONObject("attributes");
         if (chosen != null) {
@@ -227,13 +227,10 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             action.setText("Передать");
             action.setOnClickListener(v -> showTransferDialog(instanceId));
         } else {
-            action.setText("Улучшить");
-            action.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
-                    .setTitle("Улучшить подарок?")
-                    .setMessage("Сервер проверит доступный рецепт и стоимость улучшения.")
-                    .setNegativeButton("Отмена", null)
-                    .setPositiveButton("Улучшить", (d, w) -> upgrade(instanceId))
-                    .show());
+            // Unique/NFT-style upgrades are deliberately postponed to a later phase.
+            // Do not expose a button that cannot succeed for regular Bot API gifts.
+            action.setText("Улучшения появятся позже");
+            action.setEnabled(false);
         }
         content.addView(action, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
