@@ -191,8 +191,12 @@ async function purchase(request, env, user, collectible = false) {
          (public_id, gift_id, owner_user_id, unique_number, is_collectible, metadata_json,
           creation_operation_id, created_at, updated_at)
          SELECT ?, id, ?, ?, is_collectible, attributes_json, ?, ?, ?
-         FROM gift_catalog WHERE id = ? AND is_active = 1 AND is_collectible = ?`,
-      ).bind(instance, user.id, serial, op, now, now, giftId, collectible ? 1 : 0),
+         FROM gift_catalog WHERE id = ? AND is_active = 1 AND is_collectible = ?
+           AND (? = 0 OR NOT EXISTS (
+             SELECT 1 FROM gift_instances WHERE gift_id = gift_catalog.id
+               AND status = 'active' AND is_collectible = 1
+           ))`,
+      ).bind(instance, user.id, serial, op, now, now, giftId, collectible ? 1 : 0, collectible ? 1 : 0),
       env.DB.prepare(
         `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
          SELECT ?, ?, ?, ?, ?, ?
@@ -203,7 +207,7 @@ async function purchase(request, env, user, collectible = false) {
         collectible ? "Покупка коллекционного подарка" : "Покупка обычного подарка",
         op, now, op, user.id, gift.price_pani_stars),
     ]);
-    if (!results[0]?.meta?.changes) return json({ error: "gift_not_found" }, 404);
+    if (!results[0]?.meta?.changes) return json({ error: collectible ? "collectible_already_owned" : "gift_not_found" }, collectible ? 409 : 404);
     const created = await env.DB.prepare(
       "SELECT id, public_id, unique_number FROM gift_instances WHERE public_id = ? AND owner_user_id = ?",
     ).bind(instance, user.id).first();
@@ -413,7 +417,7 @@ async function syncCatalog(request, env) {
       giftId, price, optionalInt(item.telegramUpgradeStarCount), optionalInt(item.telegramTotalCount),
       optionalInt(item.telegramRemainingCount), optionalInt(item.telegramUniqueVariantCount),
       typeof item.stickerFileId === "string" ? item.stickerFileId.slice(0, 512) : null,
-      "telegram-gift-" + giftId, name, String(item.description || "").slice(0, 500),
+      String(item.slug || ("telegram-gift-" + giftId)).slice(0, 128), name, String(item.description || "").slice(0, 500),
       typeof item.imageUrl === "string" ? item.imageUrl.slice(0, 1000) : null,
       paniPrice, item.isCollectible === true ? 1 : 0, attributes,
       item.catalogSource === "telegram_mtproto" ? "telegram_mtproto" : "telegram_bot_api",
@@ -429,7 +433,8 @@ export async function handleGiftRequest(request, env) {
   const path = url.pathname;
   if (request.method === "POST" && path === "/internal/catalog/sync") return await syncCatalog(request, env);
   if (request.method === "GET" && path === "/v1/gifts/sticker") return await giftSticker(request, env);
-  if (request.method === "GET" && path === "/v1/gifts/catalog") return await catalog(env.DB);\n  if (request.method === "GET" && path === "/v1/gifts/collectibles") return await collectibleCatalog(env.DB);
+  if (request.method === "GET" && path === "/v1/gifts/catalog") return await catalog(env.DB);
+  if (request.method === "GET" && path === "/v1/gifts/collectibles") return await collectibleCatalog(env.DB);
   if (request.method === "GET" && path === "/v1/gifts/recipes") return await recipes(env.DB);
   if (!path.startsWith("/v1/wallet") && !path.startsWith("/v1/gifts/")) return null;
 
@@ -439,7 +444,8 @@ export async function handleGiftRequest(request, env) {
 
   if (request.method === "GET" && path === "/v1/wallet") return await walletResponse(user.id, env.DB);
   if (request.method === "GET" && path === "/v1/gifts/inventory") return await inventory(user, env.DB);
-  if (request.method === "POST" && path === "/v1/gifts/purchase") return await purchase(request, env, user, false);\n  if (request.method === "POST" && path === "/v1/gifts/collectibles/purchase") return await purchase(request, env, user, true);
+  if (request.method === "POST" && path === "/v1/gifts/purchase") return await purchase(request, env, user, false);
+  if (request.method === "POST" && path === "/v1/gifts/collectibles/purchase") return await purchase(request, env, user, true);
   if (request.method === "POST" && path === "/v1/gifts/transfer") return await transfer(request, env, user);
   if (request.method === "POST" && path === "/v1/gifts/upgrade") return json({ error: "ordinary_gifts_are_not_upgradeable" }, 410);
   if (request.method === "POST" && path === "/v1/gifts/craft") return await craft(request, env, user);

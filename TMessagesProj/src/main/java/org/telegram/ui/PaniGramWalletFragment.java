@@ -97,10 +97,12 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         final boolean[] errors = new boolean[4];
         PaniGramRepository.Result<JSONObject> walletCb = callback(0, done, result, errors);
         PaniGramRepository.Result<JSONObject> catalogCb = callback(1, done, result, errors);
-        PaniGramRepository.Result<JSONObject> inventoryCb = callback(2, done, result, errors);\n        PaniGramRepository.Result<JSONObject> collectibleCb = callback(3, done, result, errors);
+        PaniGramRepository.Result<JSONObject> inventoryCb = callback(2, done, result, errors);
+        PaniGramRepository.Result<JSONObject> collectibleCb = callback(3, done, result, errors);
         PaniGramRepository.getInstance().loadWallet(getParentActivity(), walletCb);
         PaniGramRepository.getInstance().loadGiftCatalog(catalogCb);
-        PaniGramRepository.getInstance().loadGiftInventory(getParentActivity(), inventoryCb);\n        PaniGramRepository.getInstance().loadCollectibleCatalog(collectibleCb);
+        PaniGramRepository.getInstance().loadGiftInventory(getParentActivity(), inventoryCb);
+        PaniGramRepository.getInstance().loadCollectibleCatalog(collectibleCb);
     }
 
     private PaniGramRepository.Result<JSONObject> callback(int index, boolean[] done, JSONObject[] result, boolean[] errors) {
@@ -167,7 +169,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                 if (gift != null) renderInventoryGift(gift);
             }
         }
-        status.setText(errors[0] || errors[1] || errors[2] || errors[3]
+        status.setText(errors[0] || errors[1] || errors[2] || errors[3] || errors[3]
                 ? "Часть данных недоступна — попробуй обновить"
                 : "Данные PaniGram обновлены");
     }
