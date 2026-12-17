@@ -19,6 +19,7 @@ import org.telegram.messenger.PaniGramSession;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BackupImageView;
 
 /** Wallet and gift catalog inside the native PaniGram navigation stack. */
 public final class PaniGramWalletFragment extends PaniGramBaseFragment {
@@ -167,6 +168,13 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         long id = item.optLong("id", 0L);
         long price = item.optLong("pricePaniStars", 0L);
         section(name);
+        String imageUrl = item.optString("imageUrl", "");
+        if (!imageUrl.isEmpty()) {
+            BackupImageView preview = new BackupImageView(getParentActivity());
+            preview.setImage(imageUrl, "120_120", null);
+            content.addView(preview, new LinearLayout.LayoutParams(dp(112), dp(112)));
+        }
+        text("Базовый подарок · без улучшения");
         String description = item.optString("description", "");
         if (!description.isEmpty()) text(description);
         text("Цена: " + price + " PaniStars");
@@ -190,6 +198,13 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         long instanceId = gift.optLong("instanceId", 0L);
         boolean collectible = gift.optBoolean("isCollectible", false);
         section(name + (serial.isEmpty() ? "" : " · " + serial));
+        String imageUrl = gift.optString("imageUrl", "");
+        if (!imageUrl.isEmpty()) {
+            BackupImageView preview = new BackupImageView(getParentActivity());
+            preview.setImage(imageUrl, "120_120", null);
+            content.addView(preview, new LinearLayout.LayoutParams(dp(112), dp(112)));
+        }
+        text(collectible ? "Коллекционный подарок" : "Базовый подарок · доступно улучшение");
         text("PaniGram ID подарка: " + gift.optString("publicId", ""));
         Button action = new Button(getParentActivity());
         action.setAllCaps(false);
