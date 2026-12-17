@@ -7,5 +7,3 @@ binding = "DB"
 database_name = "panigram-db"
 database_id = "d6bf927f-46d2-4df5-9569-422be4d73d28"
 
-[triggers]
-crons = ["17 */6 * * *"]
