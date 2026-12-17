@@ -67,11 +67,14 @@ jobs:
               "backend/worker/migrations/0003_messaging.sql",
               "backend/worker/migrations/0004_entitlements_and_owner_stars.sql",
               "backend/worker/migrations/0005_telegram_gift_catalog.sql",
+              "backend/worker/migrations/0006_gift_assets_d1.sql",
           ):
               db.executescript(Path(migration).read_text())
           db.executescript(Path("backend/worker/migrations/0004_entitlements_and_owner_stars.sql").read_text())
           owner = db.execute("SELECT w.balance, e.premium_enabled FROM users u JOIN wallets w ON w.user_id=u.id JOIN user_entitlements e ON e.user_id=u.id WHERE u.username='sexxy'").fetchone()
           regular = db.execute("SELECT w.balance, e.premium_enabled FROM users u JOIN wallets w ON w.user_id=u.id JOIN user_entitlements e ON e.user_id=u.id WHERE u.username='tester'").fetchone()
+          asset_columns = {row[1] for row in db.execute("PRAGMA table_info(gift_assets)")}
+          assert {"asset_key", "content_type", "data", "source_slug", "created_at"} <= asset_columns
           assert owner == (1000000, 1), owner
           assert regular == (1000, 1), regular
           print("D1 migrations passed; sexxy=1,000,000 PaniStars; all users have Premium.")
