@@ -240,6 +240,12 @@ public final class PaniGramRepository {
     public void purchaseGift(android.content.Context context, long giftId, boolean collectible,
                              String recipientPublicId, String giftMessage,
                              Result<JSONObject> callback) {
+        purchaseGift(context, giftId, collectible, recipientPublicId, giftMessage, false, callback);
+    }
+
+    public void purchaseGift(android.content.Context context, long giftId, boolean collectible,
+                             String recipientPublicId, String giftMessage, boolean prepayUpgrade,
+                             Result<JSONObject> callback) {
         String token = requireToken(context, callback);
         if (token == null) return;
         if (giftId <= 0L) {
@@ -251,7 +257,7 @@ public final class PaniGramRepository {
             return;
         }
         api.purchaseGift(token, giftId, collectible, recipientPublicId, giftMessage,
-                mapped(callback, response -> response));
+                prepayUpgrade, mapped(callback, response -> response));
     }
 
     public void updateGiftProfileState(android.content.Context context, long instanceId,
