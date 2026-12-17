@@ -195,7 +195,7 @@ async function transfer(request, env, user) {
   const results = await env.DB.batch([
     env.DB.prepare(
       `UPDATE gift_instances SET owner_user_id = ?, last_operation_id = ?, updated_at = ?
-       WHERE id = ? AND owner_user_id = ? AND status = 'active' AND is_collectible = 1`,
+       WHERE id = ? AND owner_user_id = ? AND status = 'active'`,
     ).bind(target.id, op, now, instanceId, user.id),
     env.DB.prepare(
       `INSERT INTO gift_transfers (instance_id, from_user_id, to_user_id, operation_id, created_at)
@@ -442,15 +442,16 @@ async function syncCatalog(request, env) {
         telegram_remaining_count, telegram_unique_variant_count, sticker_file_id, slug, name,
         description, image_url, price_pani_stars, is_collectible, attributes_json, source,
         is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'telegram_bot_api', 1, ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 1, ?, ?)
        ON CONFLICT(telegram_gift_id) DO UPDATE SET
         telegram_star_count = excluded.telegram_star_count,
         telegram_upgrade_star_count = excluded.telegram_upgrade_star_count,
         telegram_total_count = excluded.telegram_total_count,
         telegram_remaining_count = excluded.telegram_remaining_count,
         telegram_unique_variant_count = excluded.telegram_unique_variant_count,
-        sticker_file_id = excluded.sticker_file_id,
-        name = excluded.name, description = excluded.description, image_url = excluded.image_url,
+        sticker_file_id = COALESCE(excluded.sticker_file_id, gift_catalog.sticker_file_id),
+        name = excluded.name, description = excluded.description,
+        image_url = COALESCE(excluded.image_url, gift_catalog.image_url),
         price_pani_stars = excluded.price_pani_stars, attributes_json = excluded.attributes_json,
         source = excluded.source, is_active = 1, updated_at = excluded.updated_at`,
     ).bind(
@@ -459,7 +460,9 @@ async function syncCatalog(request, env) {
       typeof item.stickerFileId === "string" ? item.stickerFileId.slice(0, 512) : null,
       "telegram-gift-" + giftId, name, String(item.description || "").slice(0, 500),
       typeof item.imageUrl === "string" ? item.imageUrl.slice(0, 1000) : null,
-      paniPrice, attributes, now, now
+      paniPrice, attributes,
+      item.catalogSource === "telegram_mtproto" ? "telegram_mtproto" : "telegram_bot_api",
+      now, now
     ));
   }
   await env.DB.batch(statements);
