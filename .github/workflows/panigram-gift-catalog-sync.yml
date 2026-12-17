@@ -1,4 +1,4 @@
-name: PaniGram Telegram gift catalog sync
+name: PaniGram legacy MTProto gift import (paused)
 
 on:
   workflow_dispatch:
