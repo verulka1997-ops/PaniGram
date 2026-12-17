@@ -173,6 +173,19 @@ async function purchase(request, env, user, collectible = false) {
   const body = await bodyJson(request);
   const giftId = parseId(body?.giftId);
   if (!giftId) return json({ error: "invalid_gift_id" }, 400);
+  const recipientPublicId = typeof body?.recipientPublicId === "string"
+    ? body.recipientPublicId.trim().toUpperCase() : "";
+  const giftMessage = typeof body?.giftMessage === "string" ? body.giftMessage.trim().slice(0, 256) : "";
+  let ownerId = user.id;
+  let recipient = null;
+  if (recipientPublicId) {
+    if (!/^[A-Z0-9]{8,20}$/.test(recipientPublicId)) return json({ error: "invalid_recipient_id" }, 400);
+    recipient = await env.DB.prepare("SELECT id, public_id FROM users WHERE public_id = ?")
+      .bind(recipientPublicId).first();
+    if (!recipient) return json({ error: "recipient_not_found" }, 404);
+    if (recipient.id === user.id) return json({ error: "cannot_gift_to_self", message: "Чтобы купить подарок себе, выбери «Купить себе»." }, 400);
+    ownerId = recipient.id;
+  }
   const gift = await env.DB.prepare(
     `SELECT id, slug, attributes_json, price_pani_stars, is_collectible,
             json_extract(attributes_json, '$.flags.soldOut') AS telegram_sold_out,
@@ -184,47 +197,59 @@ async function purchase(request, env, user, collectible = false) {
   if (gift.telegram_sold_out || gift.telegram_is_auction || gift.telegram_remaining_count === 0) {
     return json({ error: "gift_unavailable", message: "Этот подарок сейчас недоступен для покупки." }, 409);
   }
+  if (!Number.isSafeInteger(gift.price_pani_stars) || gift.price_pani_stars <= 0) {
+    return json({ error: "gift_price_unavailable", message: "Покупка пока недоступна: цена не импортирована." }, 409);
+  }
   const now = Math.floor(Date.now() / 1000);
   const op = randomId();
   const instance = randomId();
   const serial = collectible ? String(gift.slug || "") : null;
   if (collectible && !serial) return json({ error: "collectible_serial_missing" }, 409);
-  if (collectible) {
-    const alreadyOwned = await env.DB.prepare(
-      "SELECT id FROM gift_instances WHERE gift_id = ? AND status = 'active' LIMIT 1",
-    ).bind(giftId).first();
-    if (alreadyOwned) return json({ error: "collectible_already_owned", message: "Этот уникальный экземпляр уже приобретён." }, 409);
-  }
   try {
-    const results = await env.DB.batch([
+    const statements = [
       env.DB.prepare(
         `INSERT INTO gift_instances
          (public_id, gift_id, owner_user_id, unique_number, is_collectible, metadata_json,
           creation_operation_id, created_at, updated_at)
-         SELECT ?, id, ?, ?, is_collectible, attributes_json, ?, ?, ?
+         SELECT ?, id, ?, ?, is_collectible,
+           CASE WHEN ? = 1 THEN json_patch(attributes_json, json_object(
+             'giftedBy', ?, 'giftMessage', ?
+           )) ELSE attributes_json END,
+           ?, ?, ?
          FROM gift_catalog WHERE id = ? AND is_active = 1 AND is_collectible = ?
            AND (? = 0 OR NOT EXISTS (
              SELECT 1 FROM gift_instances WHERE gift_id = gift_catalog.id
                AND status = 'active' AND is_collectible = 1
            ))`,
-      ).bind(instance, user.id, serial, op, now, now, giftId, collectible ? 1 : 0, collectible ? 1 : 0),
+      ).bind(instance, ownerId, serial, recipient ? 1 : 0, user.public_id,
+        giftMessage, op, now, now, giftId, collectible ? 1 : 0, collectible ? 1 : 0),
       env.DB.prepare(
         `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
          SELECT ?, ?, ?, ?, ?, ?
-         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE creation_operation_id = ? AND owner_user_id = ?)
-           AND ? > 0`,
+         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE creation_operation_id = ? AND owner_user_id = ?)`,
       ).bind(user.id, -gift.price_pani_stars,
         collectible ? "collectible_purchase" : "gift_purchase",
-        collectible ? "Покупка коллекционного подарка" : "Покупка обычного подарка",
-        op, now, op, user.id, gift.price_pani_stars),
-    ]);
-    if (!results[0]?.meta?.changes) return json({ error: collectible ? "collectible_already_owned" : "gift_not_found" }, collectible ? 409 : 404);
+        recipient ? "Покупка подарка для " + recipient.public_id : (collectible ? "Покупка коллекционного подарка" : "Покупка обычного подарка"),
+        op, now, op, ownerId),
+    ];
+    if (recipient) {
+      statements.push(env.DB.prepare(
+        `INSERT INTO gift_transfers (instance_id, from_user_id, to_user_id, operation_id, created_at)
+         SELECT id, ?, ?, ?, ? FROM gift_instances
+         WHERE public_id = ? AND owner_user_id = ? AND creation_operation_id = ?`,
+      ).bind(user.id, ownerId, op, now, instance, ownerId, op));
+    }
+    const results = await env.DB.batch(statements);
+    if (!results[0]?.meta?.changes) {
+      return json({ error: collectible ? "collectible_already_owned" : "gift_unavailable" }, 409);
+    }
     const created = await env.DB.prepare(
       "SELECT id, public_id, unique_number FROM gift_instances WHERE public_id = ? AND owner_user_id = ?",
-    ).bind(instance, user.id).first();
+    ).bind(instance, ownerId).first();
     if (!created) return json({ error: "gift_creation_failed" }, 500);
     return json({ ok: true, instanceId: created.id, publicId: created.public_id,
-      uniqueNumber: created.unique_number, wallet: await getWallet(user.id, env.DB) });
+      uniqueNumber: created.unique_number, gifted: Boolean(recipient),
+      recipientPublicId: recipient?.public_id || null, wallet: await getWallet(user.id, env.DB) });
   } catch (error) {
     if (String(error?.message || error).includes("insufficient_pani_stars")) {
       return json({ error: "insufficient_pani_stars", message: "Недостаточно PaniStars." }, 409);
