@@ -645,11 +645,17 @@ async function syncCatalog(request, env) {
         !Number.isSafeInteger(paniPrice) || paniPrice < 0) {
       return json({ error: "invalid_catalog_item" }, 400);
     }
-    const importedAsset = await importGiftAsset(
-      typeof item.stickerFileId === "string" ? item.stickerFileId.slice(0, 512) : "",
-      item.slug || giftId,
-      env
-    );
+    let importedAsset = null;
+    try {
+      importedAsset = await importGiftAsset(
+        typeof item.stickerFileId === "string" ? item.stickerFileId.slice(0, 512) : "",
+        item.slug || giftId,
+        env
+      );
+    } catch (error) {
+      // A single unsupported/oversized sticker must not block importing the whole gift catalogue.
+      console.warn("Gift preview import skipped:", String(item.slug || giftId), String(error?.message || error));
+    }
     const storedImageUrl = importedAsset?.url ||
       (typeof item.imageUrl === "string" ? item.imageUrl.slice(0, 1000) : null);
     const attributes = JSON.stringify(item.attributes || {});
