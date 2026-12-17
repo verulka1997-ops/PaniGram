@@ -2771,27 +2771,16 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                         data = Uri.parse(url);
                                         chatLinkSlug = data.getQueryParameter("slug");
                                     } else if (url.startsWith("tg:stars_topup") || url.startsWith("tg://stars_topup")) {
-                                        url = url.replace("tg:stars_topup", "tg://telegram.org").replace("tg://stars_topup", "tg://telegram.org");
-                                        data = Uri.parse(url);
-                                        long balance = 0;
-                                        try {
-                                            balance = (int) Long.parseLong(data.getQueryParameter("balance"));
-                                            if (balance < 0 || balance >= Integer.MAX_VALUE) balance = 0;
-                                        } catch (Exception e) {
-                                            FileLog.e(e);
-                                        }
-                                        String purpose = data.getQueryParameter("purpose");
-                                        StarsController.getInstance(intentAccount[0]).showStarsTopup(this, balance, purpose);
+                                        if (progress != null) progress.end();
+                                        android.widget.Toast.makeText(this,
+                                                "Пополнение Telegram Stars отключено. В PaniGram используется внутренний баланс PaniStars.",
+                                                android.widget.Toast.LENGTH_LONG).show();
+                                        return pushOpened;
                                     } else if (url.startsWith("tg:ton") || url.startsWith("tg://ton")) {
-                                        if (progress != null) {
-                                            progress.end();
-                                        }
-                                        // the built-in wallet, as the settings' Money row; without it the Gram Earnings
-                                        if (MessagesController.getInstance(intentAccount[0]).config.walletAvailable.get()) {
-                                            presentFragment(new org.telegram.ui.Wallet.WalletActivity());
-                                        } else {
-                                            presentFragment(new TONIntroActivity());
-                                        }
+                                        if (progress != null) progress.end();
+                                        android.widget.Toast.makeText(this,
+                                                "TON-кошелёк в PaniGram не используется.",
+                                                android.widget.Toast.LENGTH_LONG).show();
                                         return pushOpened;
                                     } else if (url.startsWith("tg:stars") || url.startsWith("tg://stars")) {
                                         if (progress != null) {
