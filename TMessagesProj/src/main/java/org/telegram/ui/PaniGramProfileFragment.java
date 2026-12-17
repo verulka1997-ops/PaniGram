@@ -25,6 +25,9 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Components.AvatarDrawable;
+import org.telegram.ui.Components.BackupImageView;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /** PaniGram profile rendered in the upstream fragment navigation stack. */
 public final class PaniGramProfileFragment extends PaniGramBaseFragment {
@@ -33,6 +36,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
     private EditText bioInput;
     private TextCell saveButton;
     private boolean loading;
+    private LinearLayout giftsContainer;
 
     @Override
     protected View createView(Context context) {
@@ -80,6 +84,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
                 loading = false;
                 status.setText("Аккаунт PaniGram");
                 render(profile);
+                loadGiftProfile(profile.publicId);
             }
             @Override public void onError(int code, String message) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
@@ -250,6 +255,80 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
                         ? "Не установлен" : "Ссылка сохранена", false);
         content.addView(avatarCell, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+
+        addSectionLabel("ПОДАРКИ В ПРОФИЛЕ");
+        giftsContainer = new LinearLayout(getParentActivity());
+        giftsContainer.setOrientation(LinearLayout.VERTICAL);
+        giftsContainer.setPadding(dp(16), dp(4), dp(16), dp(16));
+        content.addView(giftsContainer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addGiftText("Загружаем подарки…");
+    }
+
+    private void loadGiftProfile(String publicId) {
+        if (getParentActivity() == null || giftsContainer == null) return;
+        PaniGramRepository.getInstance().loadGiftProfile(publicId,
+                new PaniGramRepository.Result<JSONObject>() {
+            @Override public void onSuccess(JSONObject response) {
+                if (isFinished || getParentActivity() == null || fragmentView == null || giftsContainer == null) return;
+                giftsContainer.removeAllViews();
+                JSONArray gifts = response.optJSONArray("gifts");
+                if (gifts == null || gifts.length() == 0) {
+                    addGiftText("Подарки, которые пользователь показывает в профиле, появятся здесь.");
+                    return;
+                }
+                for (int i = 0; i < gifts.length(); i++) {
+                    JSONObject gift = gifts.optJSONObject(i);
+                    if (gift == null) continue;
+                    String name = gift.optString("name", "Подарок");
+                    String serial = gift.optString("uniqueNumber", "");
+                    LinearLayout card = new LinearLayout(getParentActivity());
+                    card.setOrientation(LinearLayout.VERTICAL);
+                    card.setPadding(dp(12), dp(10), dp(12), dp(10));
+                    card.setBackground(roundBackground(color(Theme.key_divider, 0x22000000),
+                            color(Theme.key_windowBackgroundWhite, Color.WHITE), dp(10)));
+                    LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    cardParams.bottomMargin = dp(8);
+                    giftsContainer.addView(card, cardParams);
+                    String imageUrl = gift.optString("imageUrl", "");
+                    if (!imageUrl.isEmpty()) {
+                        BackupImageView preview = new BackupImageView(getParentActivity());
+                        preview.setImage(imageUrl, "120_120", null);
+                        card.addView(preview, new LinearLayout.LayoutParams(dp(96), dp(96)));
+                    }
+                    TextView title = new TextView(getParentActivity());
+                    title.setText(name + (serial.isEmpty() ? "" : " · " + serial));
+                    title.setTextSize(15);
+                    title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                    title.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.BLACK));
+                    card.addView(title);
+                    TextView kind = new TextView(getParentActivity());
+                    kind.setText(gift.optBoolean("isCollectible", false)
+                            ? "Коллекционный подарок" : "Обычный подарок");
+                    kind.setTextSize(12);
+                    kind.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+                    card.addView(kind);
+                }
+            }
+            @Override public void onError(int code, String message) {
+                if (isFinished || getParentActivity() == null || fragmentView == null) return;
+                if (giftsContainer != null) {
+                    giftsContainer.removeAllViews();
+                    addGiftText("Не удалось загрузить подарки профиля.");
+                }
+            }
+        });
+    }
+
+    private void addGiftText(String value) {
+        if (giftsContainer == null || getParentActivity() == null) return;
+        TextView text = new TextView(getParentActivity());
+        text.setText(value);
+        text.setTextSize(13);
+        text.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        text.setPadding(dp(4), dp(8), dp(4), dp(8));
+        giftsContainer.addView(text);
     }
 
     private TextView profileAction(String symbol, String label) {
