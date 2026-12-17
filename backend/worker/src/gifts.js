@@ -579,11 +579,10 @@ function constantTimeEqual(a, b) {
 async function importGiftAsset(fileId, slug, env) {
   if (!fileId) return null;
   const token = env.TELEGRAM_BOT_TOKEN;
-  if (!token || !env.GIFT_ASSETS) throw new Error("gift_asset_import_not_configured");
+  if (!token) throw new Error("gift_asset_import_not_configured");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(fileId)));
   const key = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  const objectKey = "gifts/" + key;
-  const existing = await env.GIFT_ASSETS.head(objectKey);
+  const existing = await env.DB.prepare("SELECT asset_key FROM gift_assets WHERE asset_key = ?").bind(key).first();
   if (existing) return { url: "/v1/gifts/assets/" + key };
   const api = "https://api.telegram.org/bot" + token;
   const fileResponse = await fetch(api + "/getFile", {
@@ -594,39 +593,36 @@ async function importGiftAsset(fileId, slug, env) {
   if (!fileResponse.ok) throw new Error("gift_asset_file_lookup_failed");
   const fileData = await fileResponse.json();
   const filePath = fileData?.ok ? fileData?.result?.file_path : null;
-  if (!filePath || filePath.includes("..") || filePath.startsWith("/")) {
-    throw new Error("gift_asset_file_unavailable");
-  }
+  if (!filePath || filePath.includes("..") || filePath.startsWith("/")) throw new Error("gift_asset_file_unavailable");
   const imageResponse = await fetch("https://api.telegram.org/file/bot" + token + "/" + filePath);
   if (!imageResponse.ok) throw new Error("gift_asset_download_failed");
-  const contentType = imageResponse.headers.get("content-type") || "application/octet-stream";
-  if (!/^image\/(webp|jpeg|png|gif)$/.test(contentType)) {
-    throw new Error("unsupported_gift_asset_type");
-  }
-  const bytes = await imageResponse.arrayBuffer();
-  if (!bytes.byteLength || bytes.byteLength > 8 * 1024 * 1024) {
-    throw new Error("gift_asset_size_out_of_range");
-  }
-  await env.GIFT_ASSETS.put(objectKey, bytes, {
-    httpMetadata: { contentType, cacheControl: "public, max-age=31536000, immutable" },
-    customMetadata: { source: "catalog-import", slug: String(slug || "").slice(0, 128) },
-  });
+  const contentType = (imageResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!/^image\/(webp|jpeg|png|gif)$/.test(contentType)) throw new Error("unsupported_gift_asset_type");
+  const bytes = new Uint8Array(await imageResponse.arrayBuffer());
+  // D1 is the no-card storage fallback. Keep each image comfortably below SQLite's row limit.
+  if (!bytes.byteLength || bytes.byteLength > 900 * 1024) throw new Error("gift_asset_size_out_of_range");
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO gift_assets (asset_key, content_type, data, source_slug, created_at) VALUES (?, ?, ?, ?, ?)"
+  ).bind(key, contentType, bytes, String(slug || "").slice(0, 128), Math.floor(Date.now() / 1000)).run();
   return { url: "/v1/gifts/assets/" + key };
 }
 
 async function serveGiftAsset(request, env) {
   const key = new URL(request.url).pathname.split("/").pop() || "";
   if (!/^[a-f0-9]{64}$/.test(key)) return json({ error: "invalid_asset_key" }, 400);
-  if (!env.GIFT_ASSETS) return json({ error: "gift_assets_not_configured" }, 503);
-  const object = await env.GIFT_ASSETS.get("gifts/" + key);
-  if (!object) return json({ error: "gift_asset_not_found" }, 404);
-  const headers = new Headers();
-  object.writeHttpMetadata(headers);
-  headers.set("cache-control", "public, max-age=31536000, immutable");
-  headers.set("x-content-type-options", "nosniff");
-  return new Response(object.body, { status: 200, headers });
+  const asset = await env.DB.prepare(
+    "SELECT content_type, data FROM gift_assets WHERE asset_key = ?"
+  ).bind(key).first();
+  if (!asset?.data) return json({ error: "gift_asset_not_found" }, 404);
+  return new Response(asset.data, {
+    status: 200,
+    headers: {
+      "content-type": asset.content_type,
+      "cache-control": "public, max-age=31536000, immutable",
+      "x-content-type-options": "nosniff",
+    },
+  });
 }
-
 async function syncCatalog(request, env) {
   const expected = env.CATALOG_SYNC_TOKEN;
   const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
