@@ -8,6 +8,8 @@ on:
       - feature/panigram-independent-messenger
       - feature/panigram-gifts-economy
       - feature/panigram-finish-requests
+      - feature/panigram-finish-claude
+      - feature/panigram-upstream-2026-base
     paths:
       - "backend/worker/**"
       - ".github/workflows/deploy-worker.yml"
