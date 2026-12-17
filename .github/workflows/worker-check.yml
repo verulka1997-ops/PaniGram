@@ -16,6 +16,7 @@ on:
       - feature/panigram-finish-claude
       - feature/panigram-regular-gifts-and-core-fixes
       - feature/panigram-gift-flow-polish
+      - feature/panigram-telegram-gifts-independent
       - feature/panigram-full-gift-catalog
       - feature/panigram-upstream-2026-base
     paths:

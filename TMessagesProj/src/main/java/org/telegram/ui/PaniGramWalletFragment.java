@@ -92,15 +92,15 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         loading = true;
         status.setText("Обновляем данные…");
         content.removeAllViews();
-        final boolean[] done = {false, false, false};
-        final JSONObject[] result = new JSONObject[3];
-        final boolean[] errors = new boolean[3];
+        final boolean[] done = {false, false, false, false};
+        final JSONObject[] result = new JSONObject[4];
+        final boolean[] errors = new boolean[4];
         PaniGramRepository.Result<JSONObject> walletCb = callback(0, done, result, errors);
         PaniGramRepository.Result<JSONObject> catalogCb = callback(1, done, result, errors);
-        PaniGramRepository.Result<JSONObject> inventoryCb = callback(2, done, result, errors);
+        PaniGramRepository.Result<JSONObject> inventoryCb = callback(2, done, result, errors);\n        PaniGramRepository.Result<JSONObject> collectibleCb = callback(3, done, result, errors);
         PaniGramRepository.getInstance().loadWallet(getParentActivity(), walletCb);
         PaniGramRepository.getInstance().loadGiftCatalog(catalogCb);
-        PaniGramRepository.getInstance().loadGiftInventory(getParentActivity(), inventoryCb);
+        PaniGramRepository.getInstance().loadGiftInventory(getParentActivity(), inventoryCb);\n        PaniGramRepository.getInstance().loadCollectibleCatalog(collectibleCb);
     }
 
     private PaniGramRepository.Result<JSONObject> callback(int index, boolean[] done, JSONObject[] result, boolean[] errors) {
@@ -126,7 +126,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
     }
 
     private void renderWhenReady(boolean[] done, JSONObject[] result, boolean[] errors) {
-        if (!done[0] || !done[1] || !done[2]) return;
+        if (!done[0] || !done[1] || !done[2] || !done[3]) return;
         loading = false;
         content.removeAllViews();
         if (result[0] != null) {
@@ -146,7 +146,16 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             if (items == null || items.length() == 0) text("Каталог пока пуст. Сервер ещё не получил список обычных подарков.");
             else for (int i = 0; i < items.length(); i++) {
                 JSONObject item = items.optJSONObject(i);
-                if (item != null) renderGift(item);
+                if (item != null) renderGift(item, false);
+            }
+        }
+        if (result[3] != null) {
+            section("Коллекционные подарки");
+            JSONArray collectibleItems = result[3].optJSONArray("items");
+            if (collectibleItems == null || collectibleItems.length() == 0) text("Коллекционный каталог пока не импортирован.");
+            else for (int i = 0; i < collectibleItems.length(); i++) {
+                JSONObject item = collectibleItems.optJSONObject(i);
+                if (item != null) renderGift(item, true);
             }
         }
         if (result[2] != null) {
@@ -163,8 +172,8 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                 : "Данные PaniGram обновлены");
     }
 
-    private void renderGift(JSONObject item) {
-        String name = item.optString("name", "Подарок");
+    private void renderGift(JSONObject item, boolean collectible) {
+        String name = item.optString("name", collectible ? "Коллекционный подарок" : "Подарок");
         long id = item.optLong("id", 0L);
         long price = item.optLong("pricePaniStars", 0L);
         section(name);
@@ -174,18 +183,14 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             preview.setImage(imageUrl, "120_120", null);
             content.addView(preview, new LinearLayout.LayoutParams(dp(112), dp(112)));
         }
-        text("Базовый подарок · без улучшения");
+        text(collectible ? "Коллекционный подарок Telegram" : "Обычный подарок Telegram");
         String description = item.optString("description", "");
         if (!description.isEmpty()) text(description);
         text("Цена: " + price + " PaniStars");
-        long upgradePrice = item.optLong("telegramUpgradeStarCount", 0L);
-        long variants = item.optLong("telegramUniqueVariantCount", 0L);
-        if (variants > 0) text("Вариантов после улучшения: " + variants);
-        if (upgradePrice > 0) text("Улучшение: " + upgradePrice + " PaniStars");
         if (item.optBoolean("telegramSoldOut", false)) text("Сейчас распродан");
         if (item.optBoolean("telegramIsAuction", false)) text("Только через аукцион Telegram");
         Button buy = new Button(getParentActivity());
-        buy.setText("Купить себе");
+        buy.setText(collectible ? "Купить коллекционный подарок" : "Купить себе");
         buy.setAllCaps(false);
         buy.setEnabled(id > 0 && price >= 0 &&
                 !item.optBoolean("telegramSoldOut", false) &&
@@ -194,7 +199,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                 .setTitle("Купить «" + name + "»?")
                 .setMessage("Стоимость: " + price + " PaniStars.")
                 .setNegativeButton("Отмена", null)
-                .setPositiveButton("Купить", (d, w) -> purchase(id))
+                .setPositiveButton("Купить", (d, w) -> purchase(id, collectible))
                 .show());
         content.addView(buy, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
@@ -222,50 +227,11 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         }
         text("PaniGram ID подарка: " + gift.optString("publicId", ""));
         Button action = new Button(getParentActivity());
+        action.setText("Передать подарок");
         action.setAllCaps(false);
-        if (collectible) {
-            action.setText("Передать");
-            action.setOnClickListener(v -> showTransferDialog(instanceId));
-        } else {
-            JSONObject catalogAttributes = gift.optJSONObject("attributes");
-            boolean hasModels = catalogAttributes != null &&
-                    catalogAttributes.optJSONArray("models") != null &&
-                    catalogAttributes.optJSONArray("models").length() > 0;
-            boolean hasPatterns = catalogAttributes != null &&
-                    catalogAttributes.optJSONArray("patterns") != null &&
-                    catalogAttributes.optJSONArray("patterns").length() > 0;
-            boolean hasBackdrops = catalogAttributes != null &&
-                    catalogAttributes.optJSONArray("backdrops") != null &&
-                    catalogAttributes.optJSONArray("backdrops").length() > 0;
-            long upgradePrice = gift.optLong("telegramUpgradeStarCount", 0L);
-            boolean canUpgrade = hasModels && hasPatterns && hasBackdrops &&
-                    upgradePrice > 0 && instanceId > 0;
-            if (catalogAttributes != null &&
-                    "panigram_generated".equals(catalogAttributes.optString("templateSource"))) {
-                text("Доступны фирменные варианты PaniGram: модель, узор и фон.");
-            }
-            action.setText(canUpgrade
-                    ? "Улучшить за " + upgradePrice + " PaniStars"
-                    : "Варианты улучшения ещё не загружены");
-            action.setEnabled(canUpgrade);
-            action.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
-                    .setTitle("Улучшить подарок?")
-                    .setMessage("Будут случайно выбраны модель, узор и фон. Стоимость: " +
-                            upgradePrice + " PaniStars.")
-                    .setNegativeButton("Отмена", null)
-                    .setPositiveButton("Улучшить", (dialog, which) -> upgrade(instanceId))
-                    .show());
-        }
+        action.setOnClickListener(v -> showTransferDialog(instanceId));
         content.addView(action, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
-        if (!collectible) {
-            Button transferButton = new Button(getParentActivity());
-            transferButton.setText("Передать подарок");
-            transferButton.setAllCaps(false);
-            transferButton.setOnClickListener(v -> showTransferDialog(instanceId));
-            content.addView(transferButton, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
-        }
     }
 
     private void appendAttribute(JSONObject attributes, String key, String label) {
@@ -319,35 +285,11 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         });
     }
 
-    private void upgrade(long instanceId) {
-        if (loading || getParentActivity() == null) return;
-        loading = true;
-        status.setText("Улучшаем подарок…");
-        PaniGramRepository.getInstance().upgradeGift(getParentActivity(), instanceId,
-                new PaniGramRepository.Result<JSONObject>() {
-            @Override public void onSuccess(JSONObject response) {
-                if (isFinished || getParentActivity() == null || fragmentView == null) return;
-                loading = false;
-                Toast.makeText(getParentActivity(), "Подарок улучшен", Toast.LENGTH_LONG).show();
-                loadAll();
-            }
-            @Override public void onError(int code, String message) {
-                if (isFinished || getParentActivity() == null || fragmentView == null) return;
-                loading = false;
-                status.setText(message == null ? "Не удалось улучшить подарок" : message);
-                if (code == 401) {
-                    PaniGramSession.clear(getParentActivity().getApplicationContext());
-                    finishFragment();
-                }
-            }
-        });
-    }
-
-    private void purchase(long giftId) {
+    private void purchase(long giftId, boolean collectible) {
         if (loading || getParentActivity() == null) return;
         loading = true;
         status.setText("Покупаем подарок…");
-        PaniGramRepository.getInstance().purchaseGift(getParentActivity(), giftId,
+        PaniGramRepository.getInstance().purchaseGift(getParentActivity(), giftId, collectible,
                 new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;

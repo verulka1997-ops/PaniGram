@@ -214,13 +214,17 @@ public final class PaniGramRepository {
         api.getGiftCatalog(mapped(callback, response -> response));
     }
 
+    public void loadCollectibleCatalog(Result<JSONObject> callback) {
+        api.getCollectibleCatalog(mapped(callback, response -> response));
+    }
+
     public void loadGiftInventory(android.content.Context context, Result<JSONObject> callback) {
         String token = requireToken(context, callback);
         if (token == null) return;
         api.getGiftInventory(token, mapped(callback, response -> response));
     }
 
-    public void purchaseGift(android.content.Context context, long giftId,
+    public void purchaseGift(android.content.Context context, long giftId, boolean collectible,
                              Result<JSONObject> callback) {
         String token = requireToken(context, callback);
         if (token == null) return;
@@ -228,7 +232,7 @@ public final class PaniGramRepository {
             callback.onError(0, "Некорректный идентификатор подарка");
             return;
         }
-        api.purchaseGift(token, giftId, mapped(callback, response -> response));
+        api.purchaseGift(token, giftId, collectible, mapped(callback, response -> response));
     }
 
     public void transferGift(android.content.Context context, long instanceId,
@@ -241,17 +245,6 @@ public final class PaniGramRepository {
             return;
         }
         api.transferGift(token, instanceId, recipientPublicId, mapped(callback, response -> response));
-    }
-
-    public void upgradeGift(android.content.Context context, long instanceId,
-                            Result<JSONObject> callback) {
-        String token = requireToken(context, callback);
-        if (token == null) return;
-        if (instanceId <= 0L) {
-            callback.onError(0, "Некорректный ID подарка");
-            return;
-        }
-        api.upgradeGift(token, instanceId, mapped(callback, response -> response));
     }
 
     public void createDirectChat(android.content.Context context, String username,

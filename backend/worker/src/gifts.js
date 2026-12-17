@@ -77,54 +77,30 @@ async function catalog(db) {
     telegramSoldOut: Boolean(item.telegramSoldOut),
     telegramIsAuction: Boolean(item.telegramIsAuction),
     telegramRequirePremium: Boolean(item.telegramRequirePremium),
-    attributes: withCollectibleTemplates(safeJson(item.attributesJson), item.telegramUpgradeStarCount),
+    attributes: safeJson(item.attributesJson),
     attributesJson: undefined,
+  })) });
+}
+
+async function collectibleCatalog(db) {
+  const rows = await db.prepare(
+    `SELECT id, telegram_gift_id AS telegramGiftId, telegram_star_count AS telegramStarCount,
+            telegram_total_count AS telegramTotalCount, telegram_remaining_count AS telegramRemainingCount,
+            sticker_file_id AS stickerFileId, slug, name, description,
+            image_url AS imageUrl, animation_url AS animationUrl,
+            price_pani_stars AS pricePaniStars, rarity,
+            attributes_json AS attributesJson, source
+     FROM gift_catalog WHERE is_active = 1 AND is_collectible = 1
+     ORDER BY price_pani_stars, id`,
+  ).all();
+  return json({ items: (rows.results || []).map((item) => ({
+    ...item, isCollectible: true, attributes: safeJson(item.attributesJson), attributesJson: undefined,
   })) });
 }
 
 function safeJson(value) {
   try { return JSON.parse(value || "{}"); } catch { return {}; }
 }
-
-// Telegram exposes collectible upgrade templates only to user-authorized MTProto
-// clients. Until an authorized catalogue reader is configured, PaniGram provides
-// clearly identified in-app templates so its own upgrade flow remains testable.
-// These are PaniGram-native attributes, not claims about Telegram's exact variants.
-function withCollectibleTemplates(attributes, upgradePrice) {
-  const result = attributes && typeof attributes === "object" ? { ...attributes } : {};
-  if (!(Number(upgradePrice) > 0)) return result;
-  let generated = false;
-  if (!Array.isArray(result.models) || result.models.length === 0) {
-    result.models = [
-      { id: "pg-model-classic", name: "Классическая", rarity: { permille: 500 } },
-      { id: "pg-model-golden", name: "Золотая", rarity: { permille: 300 } },
-      { id: "pg-model-prismatic", name: "Призматическая", rarity: { permille: 150 } },
-      { id: "pg-model-cosmic", name: "Космическая", rarity: { permille: 50 } },
-    ];
-    generated = true;
-  }
-  if (!Array.isArray(result.patterns) || result.patterns.length === 0) {
-    result.patterns = [
-      { id: "pg-pattern-stars", name: "Звёзды", rarity: { permille: 400 } },
-      { id: "pg-pattern-ornament", name: "Орнамент", rarity: { permille: 300 } },
-      { id: "pg-pattern-sparkles", name: "Искры", rarity: { permille: 200 } },
-      { id: "pg-pattern-geometry", name: "Геометрия", rarity: { permille: 100 } },
-    ];
-    generated = true;
-  }
-  if (!Array.isArray(result.backdrops) || result.backdrops.length === 0) {
-    result.backdrops = [
-      { id: "pg-backdrop-sapphire", name: "Сапфировый", rarity: { permille: 350 } },
-      { id: "pg-backdrop-amethyst", name: "Аметистовый", rarity: { permille: 300 } },
-      { id: "pg-backdrop-graphite", name: "Графитовый", rarity: { permille: 250 } },
-      { id: "pg-backdrop-sunrise", name: "Рассвет", rarity: { permille: 100 } },
-    ];
-    generated = true;
-  }
-  if (generated) result.templateSource = "panigram_generated";
-  return result;
-}
-
 
 async function recipes(db) {
   const upgrades = await db.prepare(
@@ -176,52 +152,57 @@ async function inventory(user, db) {
     ...item,
     isCollectible: Boolean(item.isCollectible),
     metadata: safeJson(item.metadataJson),
-    attributes: withCollectibleTemplates(safeJson(item.catalogAttributesJson), item.telegramUpgradeStarCount),
+    attributes: safeJson(item.catalogAttributesJson),
     metadataJson: undefined,
     catalogAttributesJson: undefined,
   })) });
 }
 
-async function purchase(request, env, user) {
+async function purchase(request, env, user, collectible = false) {
   const body = await bodyJson(request);
   const giftId = parseId(body?.giftId);
   if (!giftId) return json({ error: "invalid_gift_id" }, 400);
   const gift = await env.DB.prepare(
-    "SELECT id, price_pani_stars, is_collectible, json_extract(attributes_json, '$.flags.soldOut') AS telegram_sold_out, json_extract(attributes_json, '$.flags.auction') AS telegram_is_auction, telegram_remaining_count FROM gift_catalog WHERE id = ? AND is_active = 1 AND is_collectible = 0",
-  ).bind(giftId).first();
+    `SELECT id, price_pani_stars, is_collectible,
+            json_extract(attributes_json, '$.flags.soldOut') AS telegram_sold_out,
+            json_extract(attributes_json, '$.flags.auction') AS telegram_is_auction,
+            telegram_remaining_count
+     FROM gift_catalog WHERE id = ? AND is_active = 1 AND is_collectible = ?`,
+  ).bind(giftId, collectible ? 1 : 0).first();
   if (!gift) return json({ error: "gift_not_found" }, 404);
   if (gift.telegram_sold_out || gift.telegram_is_auction || gift.telegram_remaining_count === 0) {
     return json({ error: "gift_unavailable", message: "Этот подарок сейчас недоступен для покупки." }, 409);
   }
-
   const now = Math.floor(Date.now() / 1000);
   const op = randomId();
   const instance = randomId();
+  const serial = collectible ? "PG-" + randomId(6).toUpperCase() : null;
   try {
     const results = await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO gift_instances
-         (public_id, gift_id, owner_user_id, is_collectible, creation_operation_id, created_at, updated_at)
-         SELECT ?, id, ?, is_collectible, ?, ?, ? FROM gift_catalog
-         WHERE id = ? AND is_active = 1`,
-      ).bind(instance, user.id, op, now, now, giftId),
+         (public_id, gift_id, owner_user_id, unique_number, is_collectible, metadata_json,
+          creation_operation_id, created_at, updated_at)
+         SELECT ?, id, ?, ?, is_collectible, attributes_json, ?, ?, ?
+         FROM gift_catalog WHERE id = ? AND is_active = 1 AND is_collectible = ?`,
+      ).bind(instance, user.id, serial, op, now, now, giftId, collectible ? 1 : 0),
       env.DB.prepare(
         `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
-         SELECT ?, ?, 'gift_purchase', 'Покупка подарка', ?, ?
-         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE creation_operation_id = ?) AND ? > 0`,
-      ).bind(user.id, -gift.price_pani_stars, op, now, op, gift.price_pani_stars),
+         SELECT ?, ?, ?, ?, ?, ?
+         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE creation_operation_id = ? AND owner_user_id = ?)
+           AND ? > 0`,
+      ).bind(user.id, -gift.price_pani_stars,
+        collectible ? "collectible_purchase" : "gift_purchase",
+        collectible ? "Покупка коллекционного подарка" : "Покупка обычного подарка",
+        op, now, op, user.id, gift.price_pani_stars),
     ]);
     if (!results[0]?.meta?.changes) return json({ error: "gift_not_found" }, 404);
     const created = await env.DB.prepare(
-      "SELECT id, public_id FROM gift_instances WHERE public_id = ? AND owner_user_id = ?"
+      "SELECT id, public_id, unique_number FROM gift_instances WHERE public_id = ? AND owner_user_id = ?",
     ).bind(instance, user.id).first();
     if (!created) return json({ error: "gift_creation_failed" }, 500);
-    return json({
-      ok: true,
-      instanceId: created.id,
-      publicId: created.public_id,
-      wallet: await getWallet(user.id, env.DB)
-    });
+    return json({ ok: true, instanceId: created.id, publicId: created.public_id,
+      uniqueNumber: created.unique_number, wallet: await getWallet(user.id, env.DB) });
   } catch (error) {
     if (String(error?.message || error).includes("insufficient_pani_stars")) {
       return json({ error: "insufficient_pani_stars", message: "Недостаточно PaniStars." }, 409);
@@ -255,90 +236,6 @@ async function transfer(request, env, user) {
   ]);
   if (!results[0]?.meta?.changes) return json({ error: "gift_not_owned_or_unavailable" }, 404);
   return json({ ok: true });
-}
-
-function weightedChoice(items) {
-  const valid = (items || []).filter((item) => item && !item.crafted);
-  if (!valid.length) return null;
-  const weights = valid.map((item) => {
-    const rarity = item.rarity || {};
-    const value = Number(rarity.permille ?? rarity.value ?? item.rarityPermille ?? 0);
-    return Number.isFinite(value) && value > 0 ? value : 1;
-  });
-  const total = weights.reduce((sum, value) => sum + value, 0);
-  const random = new Uint32Array(1);
-  crypto.getRandomValues(random);
-  let cursor = (random[0] / 0x100000000) * total;
-  for (let i = 0; i < valid.length; i++) {
-    cursor -= weights[i];
-    if (cursor < 0) return valid[i];
-  }
-  return valid[valid.length - 1];
-}
-
-function chooseCollectibleAttributes(source) {
-  const models = (source.models || []).filter((item) => !item.crafted);
-  const patterns = source.patterns || [];
-  const backdrops = source.backdrops || [];
-  if (!models.length || !patterns.length || !backdrops.length) return null;
-  return { model: weightedChoice(models), pattern: weightedChoice(patterns), backdrop: weightedChoice(backdrops) };
-}
-
-async function upgrade(request, env, user) {
-  const body = await bodyJson(request);
-  const instanceId = parseId(body?.instanceId);
-  if (!instanceId) return json({ error: "invalid_instance_id" }, 400);
-  const item = await env.DB.prepare(
-    `SELECT gi.id, gi.gift_id, gi.is_collectible, gc.telegram_upgrade_star_count, gc.attributes_json
-     FROM gift_instances gi JOIN gift_catalog gc ON gc.id = gi.gift_id
-     WHERE gi.id = ? AND gi.owner_user_id = ? AND gi.status = 'active'`,
-  ).bind(instanceId, user.id).first();
-  if (!item) return json({ error: "gift_not_owned_or_unavailable" }, 404);
-  if (item.is_collectible) return json({ error: "gift_already_collectible" }, 409);
-
-  const selected = chooseCollectibleAttributes(withCollectibleTemplates(safeJson(item.attributes_json), item.telegram_upgrade_star_count));
-  if (!selected) return json({
-    error: "upgrade_attributes_unavailable",
-    message: "Для подарка ещё не загружены варианты улучшения. Обнови каталог и попробуй позже.",
-  }, 409);
-
-  let cost = Number(item.telegram_upgrade_star_count || 0);
-  if (!Number.isSafeInteger(cost) || cost <= 0) {
-    const recipe = await env.DB.prepare(
-      "SELECT cost_pani_stars FROM gift_upgrade_recipes WHERE input_gift_id = ? AND is_active = 1 LIMIT 1",
-    ).bind(item.gift_id).first();
-    cost = Number(recipe?.cost_pani_stars || 0);
-  }
-  if (!Number.isSafeInteger(cost) || cost <= 0) {
-    return json({ error: "upgrade_unavailable", message: "Стоимость улучшения пока не загружена." }, 409);
-  }
-
-  const op = randomId();
-  const serial = "PG-" + randomId(6).toUpperCase();
-  const now = Math.floor(Date.now() / 1000);
-  const metadata = JSON.stringify({ baseGiftId: item.gift_id, upgradedAt: now, attributes: selected });
-  try {
-    const results = await env.DB.batch([
-      env.DB.prepare(
-        `UPDATE gift_instances SET is_collectible = 1, unique_number = ?, metadata_json = ?,
-         last_operation_id = ?, updated_at = ?
-         WHERE id = ? AND owner_user_id = ? AND gift_id = ? AND status = 'active' AND is_collectible = 0`,
-      ).bind(serial, metadata, op, now, instanceId, user.id, item.gift_id),
-      env.DB.prepare(
-        `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
-         SELECT ?, ?, 'gift_upgrade', 'Улучшение подарка', ?, ?
-         WHERE EXISTS (SELECT 1 FROM gift_instances WHERE id = ? AND last_operation_id = ?)`,
-      ).bind(user.id, -cost, op, now, instanceId, op),
-    ]);
-    if (!results[0]?.meta?.changes) return json({ error: "upgrade_unavailable" }, 409);
-    return json({ ok: true, uniqueNumber: serial, attributes: selected, costPaniStars: cost,
-      wallet: await getWallet(user.id, env.DB) });
-  } catch (error) {
-    if (String(error?.message || error).includes("insufficient_pani_stars")) {
-      return json({ error: "insufficient_pani_stars", message: "Недостаточно PaniStars." }, 409);
-    }
-    throw error;
-  }
 }
 
 async function craft(request, env, user) {
@@ -491,7 +388,7 @@ async function syncCatalog(request, env) {
         telegram_remaining_count, telegram_unique_variant_count, sticker_file_id, slug, name,
         description, image_url, price_pani_stars, is_collectible, attributes_json, source,
         is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 1, ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
        ON CONFLICT(telegram_gift_id) DO UPDATE SET
         telegram_star_count = excluded.telegram_star_count,
         telegram_upgrade_star_count = excluded.telegram_upgrade_star_count,
@@ -502,6 +399,7 @@ async function syncCatalog(request, env) {
         name = excluded.name, description = excluded.description,
         image_url = COALESCE(excluded.image_url, gift_catalog.image_url),
         price_pani_stars = excluded.price_pani_stars,
+        is_collectible = excluded.is_collectible,
         attributes_json = json_patch(gift_catalog.attributes_json, excluded.attributes_json),
         source = excluded.source, is_active = 1, updated_at = excluded.updated_at`,
     ).bind(
@@ -510,7 +408,7 @@ async function syncCatalog(request, env) {
       typeof item.stickerFileId === "string" ? item.stickerFileId.slice(0, 512) : null,
       "telegram-gift-" + giftId, name, String(item.description || "").slice(0, 500),
       typeof item.imageUrl === "string" ? item.imageUrl.slice(0, 1000) : null,
-      paniPrice, attributes,
+      paniPrice, item.isCollectible === true ? 1 : 0, attributes,
       item.catalogSource === "telegram_mtproto" ? "telegram_mtproto" : "telegram_bot_api",
       now, now
     ));
@@ -524,7 +422,7 @@ export async function handleGiftRequest(request, env) {
   const path = url.pathname;
   if (request.method === "POST" && path === "/internal/catalog/sync") return await syncCatalog(request, env);
   if (request.method === "GET" && path === "/v1/gifts/sticker") return await giftSticker(request, env);
-  if (request.method === "GET" && path === "/v1/gifts/catalog") return await catalog(env.DB);
+  if (request.method === "GET" && path === "/v1/gifts/catalog") return await catalog(env.DB);\n  if (request.method === "GET" && path === "/v1/gifts/collectibles") return await collectibleCatalog(env.DB);
   if (request.method === "GET" && path === "/v1/gifts/recipes") return await recipes(env.DB);
   if (!path.startsWith("/v1/wallet") && !path.startsWith("/v1/gifts/")) return null;
 
@@ -534,9 +432,9 @@ export async function handleGiftRequest(request, env) {
 
   if (request.method === "GET" && path === "/v1/wallet") return await walletResponse(user.id, env.DB);
   if (request.method === "GET" && path === "/v1/gifts/inventory") return await inventory(user, env.DB);
-  if (request.method === "POST" && path === "/v1/gifts/purchase") return await purchase(request, env, user);
+  if (request.method === "POST" && path === "/v1/gifts/purchase") return await purchase(request, env, user, false);\n  if (request.method === "POST" && path === "/v1/gifts/collectibles/purchase") return await purchase(request, env, user, true);
   if (request.method === "POST" && path === "/v1/gifts/transfer") return await transfer(request, env, user);
-  if (request.method === "POST" && path === "/v1/gifts/upgrade") return await upgrade(request, env, user);
+  if (request.method === "POST" && path === "/v1/gifts/upgrade") return json({ error: "ordinary_gifts_are_not_upgradeable" }, 410);
   if (request.method === "POST" && path === "/v1/gifts/craft") return await craft(request, env, user);
   return json({ error: "not_found" }, 404);
 }

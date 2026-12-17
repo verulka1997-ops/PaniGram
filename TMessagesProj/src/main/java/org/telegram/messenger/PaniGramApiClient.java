@@ -116,11 +116,15 @@ public final class PaniGramApiClient {
         request("GET", "/v1/gifts/catalog", null, null, callback);
     }
 
+    public void getCollectibleCatalog(Callback callback) {
+        request("GET", "/v1/gifts/collectibles", null, null, callback);
+    }
+
     public void getGiftInventory(String token, Callback callback) {
         request("GET", "/v1/gifts/inventory", token, null, callback);
     }
 
-    public void purchaseGift(String token, long giftId, Callback callback) {
+    public void purchaseGift(String token, long giftId, boolean collectible, Callback callback) {
         JSONObject body = new JSONObject();
         try {
             body.put("giftId", giftId);
@@ -128,7 +132,8 @@ public final class PaniGramApiClient {
             deliverError(callback, 0, e.getMessage());
             return;
         }
-        request("POST", "/v1/gifts/purchase", token, body, callback);
+        request("POST", collectible ? "/v1/gifts/collectibles/purchase" : "/v1/gifts/purchase",
+                token, body, callback);
     }
 
     public void transferGift(String token, long instanceId, String recipientPublicId,
@@ -142,17 +147,6 @@ public final class PaniGramApiClient {
             return;
         }
         request("POST", "/v1/gifts/transfer", token, body, callback);
-    }
-
-    public void upgradeGift(String token, long instanceId, Callback callback) {
-        JSONObject body = new JSONObject();
-        try {
-            body.put("instanceId", instanceId);
-        } catch (Exception e) {
-            deliverError(callback, 0, e.getMessage());
-            return;
-        }
-        request("POST", "/v1/gifts/upgrade", token, body, callback);
     }
 
     public void getMyProfile(String token, Callback callback) {
