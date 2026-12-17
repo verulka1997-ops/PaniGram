@@ -383,7 +383,9 @@ async function upgradeGift(request, env, user) {
            WHERE gc.id = gift_instances.gift_id
              AND COALESCE(gc.telegram_upgrade_star_count, 0) = ?
          )`,
-    ).bind(uniqueNumber, JSON.stringify(metadata), operation, now, instanceId, user.id, cost),
+         AND COALESCE(json_extract(gift_instances.metadata_json, '$.prepaidUpgrade'), 0) = ?
+    ).bind(uniqueNumber, JSON.stringify(metadata), operation, now, instanceId, user.id,
+      catalogUpgradeCost, upgradePrepaid ? 1 : 0),
     env.DB.prepare(
       `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
        SELECT ?, ?, 'gift_upgrade', 'Улучшение подарка до коллекционного', ?, ?
