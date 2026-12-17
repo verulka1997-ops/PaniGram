@@ -429,17 +429,17 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
             @Override public void onSuccess(org.json.JSONObject response) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 sending = false;
-                sendButton.setEnabled(true);
+                updateSendButtonState(composer != null && composer.getText() != null
+                        && composer.getText().toString().trim().length() > 0);
                 if (attachButton != null) attachButton.setEnabled(true);
-                sendButton.setAlpha(1.0f);
                 statusView.setText("Файл отправлен");
                 loadMessages(false);
             }
             @Override public void onError(int statusCode, String message) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 sending = false;
-                sendButton.setEnabled(true);
-                sendButton.setAlpha(1.0f);
+                updateSendButtonState(composer != null && composer.getText() != null
+                        && composer.getText().toString().trim().length() > 0);
                 if (attachButton != null) attachButton.setEnabled(true);
                 String detail = statusCode == 404
                         ? "Сервер PaniGram пока не поддерживает отправку файлов"
@@ -467,19 +467,18 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
             @Override public void onSuccess(org.json.JSONObject response) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 sending = false;
-                sendButton.setEnabled(true);
-                if (attachButton != null) attachButton.setEnabled(true);
-                sendButton.setAlpha(1.0f);
                 composer.setText("");
+                updateSendButtonState(false);
+                if (attachButton != null) attachButton.setEnabled(true);
                 loadMessages(true);
             }
 
             @Override public void onError(int statusCode, String message) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 sending = false;
-                sendButton.setEnabled(true);
+                updateSendButtonState(composer != null && composer.getText() != null
+                        && composer.getText().toString().trim().length() > 0);
                 if (attachButton != null) attachButton.setEnabled(true);
-                sendButton.setAlpha(1.0f);
                 String detail = message == null ? "Не удалось отправить сообщение" : message;
                 statusView.setText(detail);
                 if (statusCode == 401) {
