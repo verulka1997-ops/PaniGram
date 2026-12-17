@@ -317,6 +317,11 @@ public final class PaniGramEmulator {
                 withChats(false, onComplete, onCompleteTimestamp, () -> handleGetFullUser(r, onComplete, onCompleteTimestamp));
             } else if (req instanceof TLRPC.TL_contacts_resolveUsername) {
                 handleResolveUsername((TLRPC.TL_contacts_resolveUsername) req, onComplete, onCompleteTimestamp);
+            } else if (req instanceof TLRPC.TL_messages_createChat) {
+                handleCreateChat((TLRPC.TL_messages_createChat) req, onComplete, onCompleteTimestamp);
+            } else if (req instanceof TLRPC.TL_messages_getFullChat) {
+                final TLRPC.TL_messages_getFullChat r = (TLRPC.TL_messages_getFullChat) req;
+                withChats(false, onComplete, onCompleteTimestamp, () -> handleGetFullChat(r, onComplete, onCompleteTimestamp));
             } else if (req instanceof TLRPC.TL_auth_logOut) {
                 PaniGramRepository.getInstance().logout(context(), new PaniGramRepository.Result<Boolean>() {
                     @Override
@@ -535,6 +540,83 @@ public final class PaniGramEmulator {
                 fail(d, dt, 400, "USERNAME_NOT_OCCUPIED");
             }
         });
+    }
+
+    private void handleCreateChat(TLRPC.TL_messages_createChat req, RequestDelegate d, RequestDelegateTimestamp dt) {
+        final org.json.JSONArray usernames = new org.json.JSONArray();
+        for (TLRPC.InputUser input : req.users) {
+            PaniGramModels.Member member = input == null ? null : usersById.get(input.user_id);
+            if (member != null && member.username != null && !member.username.isEmpty()) usernames.put(member.username);
+        }
+        final String title = req.title == null ? "" : req.title;
+        PaniGramRepository.getInstance().createGroupChat(context(), title, usernames, new PaniGramRepository.Result<String>() {
+            @Override
+            public void onSuccess(String chatId) {
+                withChats(false, d, dt, () -> {
+                    for (PaniGramModels.Chat chat : chats) {
+                        if (chat.publicId.equals(chatId)) {
+                            TLRPC.TL_updates updates = new TLRPC.TL_updates();
+                            updates.chats.add(buildChat(chat));
+                            updates.users.add(buildSelfUser());
+                            for (PaniGramModels.Member m : chat.members) updates.users.add(buildUser(m));
+                            updates.date = (int) (System.currentTimeMillis() / 1000);
+                            updates.seq = 0;
+                            TLRPC.TL_messages_invitedUsers invited = new TLRPC.TL_messages_invitedUsers();
+                            invited.updates = updates;
+                            reply(d, dt, invited);
+                            return;
+                        }
+                    }
+                    fail(d, dt, 500, "PANIGRAM_CHAT_NOT_FOUND");
+                });
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                fail(d, dt, 400, "PANIGRAM_CREATE_CHAT_FAILED");
+            }
+        });
+    }
+
+    private void handleGetFullChat(TLRPC.TL_messages_getFullChat req, RequestDelegate d, RequestDelegateTimestamp dt) {
+        String publicId = chatPublicIds.get(req.chat_id);
+        PaniGramModels.Chat chat = null;
+        for (PaniGramModels.Chat c : chats) {
+            if (c.publicId.equals(publicId)) chat = c;
+        }
+        if (chat == null) {
+            fail(d, dt, 400, "CHAT_ID_INVALID");
+            return;
+        }
+        TLRPC.TL_chatFull full = new TLRPC.TL_chatFull();
+        full.id = req.chat_id;
+        full.about = "";
+        full.notify_settings = new TLRPC.TL_peerNotifySettings();
+        TLRPC.TL_chatParticipants participants = new TLRPC.TL_chatParticipants();
+        participants.chat_id = req.chat_id;
+        participants.version = 1;
+        TLRPC.TL_messages_chatFull result = new TLRPC.TL_messages_chatFull();
+        result.users.add(buildSelfUser());
+        for (PaniGramModels.Member m : chat.members) {
+            long uid = idFor(m.publicId);
+            TLRPC.ChatParticipant participant;
+            if ("owner".equals(m.role)) {
+                participant = new TLRPC.TL_chatParticipantCreator();
+            } else if ("admin".equals(m.role)) {
+                participant = new TLRPC.TL_chatParticipantAdmin();
+            } else {
+                participant = new TLRPC.TL_chatParticipant();
+            }
+            participant.user_id = uid;
+            participant.inviter_id = getSelfId();
+            participant.date = (int) chat.updatedAt;
+            participants.participants.add(participant);
+            result.users.add(buildUser(m));
+        }
+        full.participants = participants;
+        result.full_chat = full;
+        result.chats.add(buildChat(chat));
+        reply(d, dt, result);
     }
 
     private TLRPC.messages_Dialogs buildDialogs(boolean pinnedOnly) {
