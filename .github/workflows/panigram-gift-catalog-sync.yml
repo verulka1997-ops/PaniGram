@@ -1,9 +1,9 @@
-name: PaniGram legacy MTProto gift import (paused)
+name: PaniGram Telegram gift catalogue and collectible templates
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "43 3 * * *"
 
 permissions:
   contents: read
@@ -23,12 +23,15 @@ jobs:
           cache-dependency-path: backend/worker/catalog-sync/requirements.txt
       - name: Install catalog reader
         run: python -m pip install -r backend/worker/catalog-sync/requirements.txt
-      - name: Sync official Telegram gift catalog
+      - name: Sync base gifts and optional collectible templates
         working-directory: backend/worker/catalog-sync
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          # Optional: dedicated user-authorized read-only session.
+          # Required only for Telegram's user-only upgrade-attributes method.
           TG_SESSION_STRING: ${{ secrets.TG_SESSION_STRING }}
-          PANIGRAM_API_URL: ${{ secrets.PANIGRAM_API_URL }}
+          PANIGRAM_API_URL: https://panigram-api.verulka1997.workers.dev
           CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
         run: python sync_catalog.py
