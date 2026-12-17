@@ -66,7 +66,7 @@ def sticker_alt(sticker: Any) -> str:
     return ""
 
 
-def make_item(gift: Any, upgrade_attributes: list[Any]) -> dict[str, Any]:
+def make_item(gift: Any, upgrade_attributes: list[Any], convert_period_max: int = 0) -> dict[str, Any]:
     gift_id = str(gift.id)
     stars = int(getattr(gift, "stars", 0) or 0)
     sticker = getattr(gift, "sticker", None)
@@ -84,6 +84,8 @@ def make_item(gift: Any, upgrade_attributes: list[Any]) -> dict[str, Any]:
         "birthday": bool(getattr(gift, "birthday", False)),
         "requirePremium": bool(getattr(gift, "require_premium", False)),
         "peerColorAvailable": bool(getattr(gift, "peer_color_available", False)),
+        "convertStars": int(getattr(gift, "convert_stars", 0) or 0),
+        "convertPeriodMaxSeconds": max(0, int(convert_period_max or 0)),
     }
     return {
         "telegramGiftId": gift_id,
@@ -147,6 +149,12 @@ async def main() -> None:
     ) as bot_client:
         response = await bot_client.invoke(raw.functions.payments.GetStarGifts(hash=0))
         gifts = list(getattr(response, "gifts", []) or [])
+        try:
+            config = await bot_client.invoke(raw.functions.help.GetConfig())
+            convert_period_max = int(getattr(config, "stargifts_convert_period_max", 0) or 0)
+        except Exception as error:
+            print(f"Gift conversion period unavailable: {type(error).__name__}")
+            convert_period_max = 0
         if not gifts:
             raise RuntimeError("Telegram returned an empty catalogue; refusing to sync.")
 
@@ -168,7 +176,7 @@ async def main() -> None:
                 attributes: list[Any] = []
                 if reader_client:
                     attributes = await read_attributes(reader_client, int(gift.id))
-                batch.append(make_item(gift, attributes))
+                batch.append(make_item(gift, attributes, convert_period_max))
                 if len(batch) == 10:
                     post_batch(os.environ["PANIGRAM_API_URL"],
                                os.environ["CATALOG_SYNC_TOKEN"], batch)
