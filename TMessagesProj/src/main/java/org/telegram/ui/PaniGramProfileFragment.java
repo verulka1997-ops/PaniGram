@@ -3,6 +3,7 @@ package org.telegram.ui;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -98,7 +99,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         LinearLayout header = new LinearLayout(getParentActivity());
         header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER_HORIZONTAL);
-        header.setPadding(dp(20), dp(24), dp(20), dp(22));
+        header.setPadding(dp(20), dp(34), dp(20), dp(18));
 
         ImageView avatar = new ImageView(getParentActivity());
         AvatarDrawable drawable = new AvatarDrawable();
@@ -107,7 +108,7 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         avatar.setImageDrawable(drawable);
         avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
         avatar.setContentDescription("Аватар профиля");
-        header.addView(avatar, new LinearLayout.LayoutParams(dp(104), dp(104)));
+        header.addView(avatar, new LinearLayout.LayoutParams(dp(128), dp(128)));
 
         TextView name = new TextView(getParentActivity());
         name.setText(displayName);
@@ -127,6 +128,48 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
         username.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
         header.addView(username);
         content.addView(header);
+
+        LinearLayout actions = new LinearLayout(getParentActivity());
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER);
+        actions.setPadding(dp(14), dp(4), dp(14), dp(18));
+        TextView editAction = profileAction("✎", "Изменить");
+        TextView settingsAction = profileAction("⚙", "Настройки");
+        TextView shareAction = profileAction("↗", "Поделиться");
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0, dp(78), 1f);
+        actionParams.setMargins(dp(4), 0, dp(4), 0);
+        actions.addView(editAction, actionParams);
+        actions.addView(settingsAction, actionParams);
+        actions.addView(shareAction, actionParams);
+        content.addView(actions);
+
+        editAction.setOnClickListener(v -> {
+            if (bioInput != null) {
+                bioInput.requestFocus();
+                bioInput.setSelection(bioInput.length());
+                android.view.inputmethod.InputMethodManager keyboard =
+                        (android.view.inputmethod.InputMethodManager) getParentActivity()
+                                .getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (keyboard != null) keyboard.showSoftInput(bioInput,
+                        android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
+        settingsAction.setOnClickListener(v -> {
+            if (getParentActivity() instanceof PaniGramNavigationActivity) {
+                ((PaniGramNavigationActivity) getParentActivity()).openMainTab(2);
+            }
+        });
+        shareAction.setOnClickListener(v -> {
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType("text/plain");
+            share.putExtra(Intent.EXTRA_TEXT, displayName + " · @" +
+                    fallback(profile.username, "unknown") + " · PaniGram ID: " +
+                    fallback(profile.publicId, "не указан"));
+            try {
+                getParentActivity().startActivity(Intent.createChooser(share, "Поделиться профилем"));
+            } catch (Exception ignored) { }
+        });
+
         addSectionLabel("ИНФОРМАЦИЯ");
 
 
@@ -187,6 +230,21 @@ public final class PaniGramProfileFragment extends PaniGramBaseFragment {
                         ? "Не установлен" : "Ссылка сохранена", false);
         content.addView(avatarCell, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
+    }
+
+    private TextView profileAction(String symbol, String label) {
+        TextView action = new TextView(getParentActivity());
+        action.setText(symbol + "\n" + label);
+        action.setTextSize(15);
+        action.setGravity(Gravity.CENTER);
+        action.setIncludeFontPadding(false);
+        action.setLineSpacing(dp(5), 1f);
+        action.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        action.setTextColor(Color.WHITE);
+        action.setBackground(roundBackground(0, 0xff242424, dp(22)));
+        action.setFocusable(true);
+        action.setClickable(true);
+        return action;
     }
 
     private void saveBio() {
