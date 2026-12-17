@@ -258,7 +258,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         }
         JSONObject metadata = gift.optJSONObject("metadata");
         boolean createdInsidePaniGram = metadata != null
-                && "telegram_star_gift_rules".equals(metadata.optString("upgradeSource", ""));
+                && "panigram_internal_upgrade".equals(metadata.optString("upgradeSource", ""));
         text(collectible
                 ? (createdInsidePaniGram ? "Коллекционный подарок PaniGram" : "Коллекционный подарок Telegram · импортирован")
                 : "Обычный подарок · куплен в PaniGram");
