@@ -25,6 +25,9 @@ import org.telegram.ui.Components.RecyclerListView;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Calendar;
+import java.text.SimpleDateFormat;
+import java.util.Locale;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Comparator;
@@ -165,6 +168,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
     }
 
     private final class MessageRow extends FrameLayout {
+        private final TextView dayLabel;
         private final LinearLayout bubble;
         private final TextView sender;
         private final TextView body;
@@ -173,6 +177,23 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
         MessageRow(Context context) {
             super(context);
             setClipChildren(false);
+            dayLabel = new TextView(context);
+            dayLabel.setTextSize(12);
+            dayLabel.setIncludeFontPadding(false);
+            dayLabel.setGravity(Gravity.CENTER);
+            dayLabel.setTextColor(Color.WHITE);
+            dayLabel.setPadding(dp(10), dp(5), dp(10), dp(5));
+            dayLabel.setBackground(new GradientDrawable() {{
+                setColor(0x66000000);
+                setCornerRadius(dp(14));
+            }});
+            dayLabel.setElevation(dp(1));
+            FrameLayout.LayoutParams dayParams = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            dayParams.topMargin = dp(7);
+            addView(dayLabel, dayParams);
+
             bubble = new LinearLayout(context);
             bubble.setOrientation(LinearLayout.VERTICAL);
             bubble.setPadding(dp(12), dp(8), dp(12), dp(7));
@@ -209,6 +230,33 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                     && Math.abs(current.createdAt - other.createdAt) <= 300L;
         }
 
+        private boolean sameCalendarDay(long firstSeconds, long secondSeconds) {
+            if (firstSeconds <= 0L || secondSeconds <= 0L) return false;
+            Calendar first = Calendar.getInstance();
+            Calendar second = Calendar.getInstance();
+            first.setTimeInMillis(firstSeconds * 1000L);
+            second.setTimeInMillis(secondSeconds * 1000L);
+            return first.get(Calendar.ERA) == second.get(Calendar.ERA)
+                    && first.get(Calendar.YEAR) == second.get(Calendar.YEAR)
+                    && first.get(Calendar.DAY_OF_YEAR) == second.get(Calendar.DAY_OF_YEAR);
+        }
+
+        private String dayTitle(long timestampSeconds) {
+            Calendar messageDay = Calendar.getInstance();
+            messageDay.setTimeInMillis(timestampSeconds * 1000L);
+            Calendar today = Calendar.getInstance();
+            if (sameCalendarDay(timestampSeconds, today.getTimeInMillis() / 1000L)) {
+                return "Сегодня";
+            }
+            Calendar yesterday = (Calendar) today.clone();
+            yesterday.add(Calendar.DAY_OF_YEAR, -1);
+            if (sameCalendarDay(timestampSeconds, yesterday.getTimeInMillis() / 1000L)) {
+                return "Вчера";
+            }
+            return new SimpleDateFormat("d MMMM yyyy", Locale.getDefault())
+                    .format(new Date(timestampSeconds * 1000L));
+        }
+
         void bind(PaniGramModels.Message message, PaniGramModels.Message previous,
                   PaniGramModels.Message next, boolean highlighted) {
             String ownUsername = PaniGramSession.username(context);
@@ -216,6 +264,13 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                     && ownUsername.equalsIgnoreCase(message.senderUsername);
             boolean sameAsPrevious = sameSender(message, previous);
             boolean sameAsNext = sameSender(message, next);
+            boolean firstOfDay = previous == null
+                    || !sameCalendarDay(message.createdAt, previous.createdAt);
+            dayLabel.setVisibility(firstOfDay && message.createdAt > 0L ? VISIBLE : GONE);
+            if (firstOfDay && message.createdAt > 0L) {
+                dayLabel.setText(dayTitle(message.createdAt));
+                dayLabel.setContentDescription("Дата: " + dayLabel.getText());
+            }
             sender.setVisibility(outgoing || sameAsPrevious ? GONE : VISIBLE);
             sender.setText(message.senderName == null || message.senderName.isEmpty()
                     ? message.senderUsername : message.senderName);
@@ -310,7 +365,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                     outgoing ? Gravity.RIGHT : Gravity.LEFT);
             params.leftMargin = dp(outgoing ? 48 : (plainIncoming ? 8 : 6));
             params.rightMargin = dp(outgoing ? 6 : 48);
-            params.topMargin = dp(sameAsPrevious ? 1 : 4);
+            params.topMargin = dp((firstOfDay ? 36 : 0) + (sameAsPrevious ? 1 : 4));
             params.bottomMargin = dp(sameAsNext ? 1 : 4);
             bubble.setLayoutParams(params);
         }
