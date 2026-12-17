@@ -201,6 +201,7 @@ async function purchase(request, env, user, collectible = false) {
   }
   const gift = await env.DB.prepare(
     `SELECT id, slug, attributes_json, price_pani_stars, is_collectible,
+            telegram_upgrade_star_count,
             json_extract(attributes_json, '$.flags.soldOut') AS telegram_sold_out,
             json_extract(attributes_json, '$.flags.auction') AS telegram_is_auction,
             telegram_remaining_count
@@ -213,10 +214,27 @@ async function purchase(request, env, user, collectible = false) {
   if (!Number.isSafeInteger(gift.price_pani_stars) || gift.price_pani_stars <= 0) {
     return json({ error: "gift_price_unavailable", message: "Покупка пока недоступна: цена не импортирована." }, 409);
   }
+  const catalogMetadata = safeJson(gift.attributes_json);
+  const requestedPrepay = body?.prepayUpgrade === true;
+  if (requestedPrepay && (!recipient || collectible)) {
+    return json({ error: "prepaid_upgrade_requires_regular_gift_recipient" }, 400);
+  }
+  const upgradePrice = Number(gift.telegram_upgrade_star_count || 0);
+  const upgradeTemplatesReady =
+    Array.isArray(catalogMetadata.models) && catalogMetadata.models.some((item) => item && !item.crafted) &&
+    Array.isArray(catalogMetadata.patterns) && catalogMetadata.patterns.length > 0 &&
+    Array.isArray(catalogMetadata.backdrops) && catalogMetadata.backdrops.length > 0;
+  if (requestedPrepay && (!Number.isSafeInteger(upgradePrice) || upgradePrice <= 0 || !upgradeTemplatesReady)) {
+    return json({ error: "prepaid_upgrade_unavailable", message: "Для этого подарка пока не загружены все данные улучшения." }, 409);
+  }
+  const prepayUpgrade = requestedPrepay;
+  const totalCost = gift.price_pani_stars + (prepayUpgrade ? upgradePrice : 0);
+  if (!Number.isSafeInteger(totalCost) || totalCost <= 0) {
+    return json({ error: "gift_price_unavailable" }, 409);
+  }
   const now = Math.floor(Date.now() / 1000);
   const op = randomId();
   const instance = randomId();
-  const catalogMetadata = safeJson(gift.attributes_json);
   const serial = collectible
     ? String(catalogMetadata.uniqueNumber || catalogMetadata.serialNumber || gift.slug || "")
     : null;
@@ -242,14 +260,19 @@ async function purchase(request, env, user, collectible = false) {
               convertibleUntil: now + Number(safeJson(gift.attributes_json).flags.convertPeriodMaxSeconds) }
           : {}),
         ...(recipient ? { giftedBy: user.public_id, giftMessage } : {}),
+        ...(prepayUpgrade ? {
+          prepaidUpgrade: true,
+          prepaidUpgradeAmount: upgradePrice,
+          prepaidUpgradeBy: user.public_id,
+        } : {}),
       }), op, now, now, giftId, collectible ? 1 : 0, collectible ? 1 : 0),
       env.DB.prepare(
         `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
          SELECT ?, ?, ?, ?, ?, ?
          WHERE EXISTS (SELECT 1 FROM gift_instances WHERE creation_operation_id = ? AND owner_user_id = ?)`,
-      ).bind(user.id, -gift.price_pani_stars,
-        collectible ? "collectible_purchase" : "gift_purchase",
-        recipient ? "Покупка подарка для " + recipient.public_id : (collectible ? "Покупка коллекционного подарка" : "Покупка обычного подарка"),
+      ).bind(user.id, -totalCost,
+        collectible ? "collectible_purchase" : (prepayUpgrade ? "gift_purchase_prepaid_upgrade" : "gift_purchase"),
+        recipient ? ("Покупка подарка для " + recipient.public_id + (prepayUpgrade ? " с предоплаченным улучшением" : "")) : (collectible ? "Покупка коллекционного подарка" : "Покупка обычного подарка"),
         op, now, op, ownerId),
     ];
     if (recipient) {
@@ -269,7 +292,8 @@ async function purchase(request, env, user, collectible = false) {
     if (!created) return json({ error: "gift_creation_failed" }, 500);
     return json({ ok: true, instanceId: created.id, publicId: created.public_id,
       uniqueNumber: created.unique_number, gifted: Boolean(recipient),
-      recipientPublicId: recipient?.public_id || null, wallet: await getWallet(user.id, env.DB) });
+      recipientPublicId: recipient?.public_id || null, prepaidUpgrade: prepayUpgrade,
+      totalCostPaniStars: totalCost, wallet: await getWallet(user.id, env.DB) });
   } catch (error) {
     if (String(error?.message || error).includes("insufficient_pani_stars")) {
       return json({ error: "insufficient_pani_stars", message: "Недостаточно PaniStars." }, 409);
@@ -308,10 +332,13 @@ async function upgradeGift(request, env, user) {
   ).bind(instanceId, user.id).first();
   if (!gift) return json({ error: "gift_not_found_or_not_owned" }, 404);
   if (gift.is_collectible) return json({ error: "already_collectible" }, 409);
-  const cost = Number(gift.telegram_upgrade_star_count || 0);
-  if (!Number.isSafeInteger(cost) || cost <= 0) {
+  const originalMetadata = safeJson(gift.metadata_json);
+  const upgradePrepaid = originalMetadata.prepaidUpgrade === true;
+  const catalogUpgradeCost = Number(gift.telegram_upgrade_star_count || 0);
+  if (!Number.isSafeInteger(catalogUpgradeCost) || catalogUpgradeCost <= 0) {
     return json({ error: "gift_not_upgradeable", message: "Для этого подарка Telegram не предусмотрено улучшение." }, 409);
   }
+  const cost = upgradePrepaid ? 0 : catalogUpgradeCost;
   const catalogAttributes = safeJson(gift.attributes_json);
   const models = (Array.isArray(catalogAttributes.models) ? catalogAttributes.models : [])
     .filter((item) => item && !item.crafted);
@@ -328,7 +355,6 @@ async function upgradeGift(request, env, user) {
   if (!chosen.model || !chosen.pattern || !chosen.backdrop) {
     return json({ error: "upgrade_templates_invalid" }, 409);
   }
-  const originalMetadata = safeJson(gift.metadata_json);
   const keepOriginalDetails = body?.keepOriginalDetails === true;
   const uniqueNumber = "PG-" + randomId(7).toUpperCase();
   const operation = randomId();
@@ -343,6 +369,8 @@ async function upgradeGift(request, env, user) {
     originalDetails: keepOriginalDetails
       ? (originalMetadata.originalDetails || { giftName: gift.name, kept: true })
       : null,
+    prepaidUpgrade: false,
+    ...(upgradePrepaid ? { prepaidUpgradeConsumedAt: now } : {}),
   };
   const results = await env.DB.batch([
     env.DB.prepare(
@@ -359,17 +387,18 @@ async function upgradeGift(request, env, user) {
     env.DB.prepare(
       `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
        SELECT ?, ?, 'gift_upgrade', 'Улучшение подарка до коллекционного', ?, ?
-       WHERE EXISTS (
+       WHERE ? > 0 AND EXISTS (
          SELECT 1 FROM gift_instances
          WHERE id = ? AND owner_user_id = ? AND last_operation_id = ? AND is_collectible = 1
        )`,
-    ).bind(user.id, -cost, operation, now, instanceId, user.id, operation),
+    ).bind(user.id, -cost, operation, now, cost, instanceId, user.id, operation),
   ]);
   if (!results[0]?.meta?.changes) return json({ error: "gift_not_upgradeable_or_already_changed" }, 409);
   return json({
     ok: true,
     gift: { instanceId, isCollectible: true, uniqueNumber, attributes: chosen, originalDetailsKept: keepOriginalDetails },
     upgradeCostPaniStars: cost,
+    upgradePrepaid,
     wallet: await getWallet(user.id, env.DB),
   });
 }
