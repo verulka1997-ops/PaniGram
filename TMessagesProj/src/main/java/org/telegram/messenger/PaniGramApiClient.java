@@ -136,6 +136,12 @@ public final class PaniGramApiClient {
 
     public void purchaseGift(String token, long giftId, boolean collectible,
                              String recipientPublicId, String giftMessage, Callback callback) {
+        purchaseGift(token, giftId, collectible, recipientPublicId, giftMessage, false, callback);
+    }
+
+    public void purchaseGift(String token, long giftId, boolean collectible,
+                             String recipientPublicId, String giftMessage,
+                             boolean prepayUpgrade, Callback callback) {
         JSONObject body = new JSONObject();
         try {
             body.put("giftId", giftId);
@@ -143,6 +149,7 @@ public final class PaniGramApiClient {
                 body.put("recipientPublicId", recipientPublicId.trim());
                 body.put("giftMessage", giftMessage == null ? "" : giftMessage.trim());
             }
+            if (prepayUpgrade) body.put("prepayUpgrade", true);
         } catch (Exception e) {
             deliverError(callback, 0, e.getMessage());
             return;
