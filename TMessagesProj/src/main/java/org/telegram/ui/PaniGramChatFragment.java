@@ -215,6 +215,7 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 drafts.edit().putString(draftKey, s == null ? "" : s.toString()).apply();
+                updateSendButtonState(s != null && s.toString().trim().length() > 0);
             }
             @Override public void afterTextChanged(android.text.Editable s) {}
         });
@@ -247,6 +248,8 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
         sendButton.setClickable(true);
         sendButton.setFocusable(true);
         sendButton.setOnClickListener(v -> sendMessage());
+        updateSendButtonState(composer.getText() != null
+                && composer.getText().toString().trim().length() > 0);
         LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(dp(46), dp(46));
         sendParams.leftMargin = dp(7);
         composerRow.addView(sendButton, sendParams);
@@ -486,6 +489,12 @@ public final class PaniGramChatFragment extends PaniGramBaseFragment {
                 }
             }
         });
+    }
+
+    private void updateSendButtonState(boolean hasText) {
+        if (sendButton == null || sending) return;
+        sendButton.setEnabled(hasText);
+        sendButton.setAlpha(hasText ? 1.0f : 0.48f);
     }
 
     private void clearExpiredSession() {
