@@ -62,9 +62,9 @@ async function catalog(db) {
             telegram_total_count AS telegramTotalCount,
             telegram_remaining_count AS telegramRemainingCount,
             telegram_unique_variant_count AS telegramUniqueVariantCount,
-            telegram_sold_out AS telegramSoldOut,
-            telegram_is_auction AS telegramIsAuction,
-            telegram_require_premium AS telegramRequirePremium,
+            json_extract(attributes_json, '$.flags.soldOut') AS telegramSoldOut,
+            json_extract(attributes_json, '$.flags.auction') AS telegramIsAuction,
+            json_extract(attributes_json, '$.flags.requirePremium') AS telegramRequirePremium,
             sticker_file_id AS stickerFileId, slug, name, description,
             image_url AS imageUrl, animation_url AS animationUrl,
             price_pani_stars AS pricePaniStars, is_collectible AS isCollectible,
@@ -147,7 +147,7 @@ async function purchase(request, env, user) {
   const giftId = parseId(body?.giftId);
   if (!giftId) return json({ error: "invalid_gift_id" }, 400);
   const gift = await env.DB.prepare(
-    "SELECT id, price_pani_stars, is_collectible, telegram_sold_out, telegram_is_auction, telegram_remaining_count FROM gift_catalog WHERE id = ? AND is_active = 1 AND is_collectible = 0",
+    "SELECT id, price_pani_stars, is_collectible, json_extract(attributes_json, '$.flags.soldOut') AS telegram_sold_out, json_extract(attributes_json, '$.flags.auction') AS telegram_is_auction, telegram_remaining_count FROM gift_catalog WHERE id = ? AND is_active = 1 AND is_collectible = 0",
   ).bind(giftId).first();
   if (!gift) return json({ error: "gift_not_found" }, 404);
   if (gift.telegram_sold_out || gift.telegram_is_auction || gift.telegram_remaining_count === 0) {
@@ -407,9 +407,8 @@ async function syncCatalog(request, env) {
       `INSERT INTO gift_catalog
        (telegram_gift_id, telegram_star_count, telegram_upgrade_star_count, telegram_total_count,
         telegram_remaining_count, telegram_unique_variant_count, slug, name, description, image_url,
-        price_pani_stars, is_collectible, attributes_json, source, telegram_sold_out, telegram_is_auction,
-        telegram_require_premium, catalog_sync_at, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'telegram_mtproto', ?, ?, ?, ?, 1, ?, ?)
+        price_pani_stars, is_collectible, attributes_json, source, is_active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'telegram_mtproto', 1, ?, ?)
        ON CONFLICT(telegram_gift_id) DO UPDATE SET
         telegram_star_count = excluded.telegram_star_count,
         telegram_upgrade_star_count = excluded.telegram_upgrade_star_count,
@@ -418,16 +417,13 @@ async function syncCatalog(request, env) {
         telegram_unique_variant_count = excluded.telegram_unique_variant_count,
         name = excluded.name, description = excluded.description,
         price_pani_stars = excluded.price_pani_stars, attributes_json = excluded.attributes_json,
-        telegram_sold_out = excluded.telegram_sold_out, telegram_is_auction = excluded.telegram_is_auction,
-        telegram_require_premium = excluded.telegram_require_premium,
-        catalog_sync_at = excluded.catalog_sync_at, is_active = 1, updated_at = excluded.updated_at`,
+        source = excluded.source, is_active = 1, updated_at = excluded.updated_at`,
     ).bind(
       giftId, price, optionalInt(item.telegramUpgradeStarCount), optionalInt(item.telegramTotalCount),
       optionalInt(item.telegramRemainingCount), optionalInt(item.telegramUniqueVariantCount),
       "telegram-gift-" + giftId, name, String(item.description || "").slice(0, 500),
       typeof item.imageUrl === "string" ? item.imageUrl.slice(0, 1000) : null,
-      paniPrice, attributes, item.telegramSoldOut ? 1 : 0, item.telegramIsAuction ? 1 : 0,
-      item.telegramRequirePremium ? 1 : 0, now, now, now
+      paniPrice, attributes, now, now
     ));
   }
   await env.DB.batch(statements);
