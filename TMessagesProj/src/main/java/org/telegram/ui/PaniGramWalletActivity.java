@@ -155,23 +155,64 @@ public final class PaniGramWalletActivity extends Activity {
         long instanceId = gift.optLong("instanceId", 0L);
         boolean collectible = gift.optBoolean("isCollectible", false);
         addSection(title + (serial.isEmpty() ? "" : " · " + serial));
-        addText("PaniGram ID подарка: " + gift.optString("publicId", ""));
-        Button action = new Button(this);
-        action.setAllCaps(false);
-        if (collectible) {
-            action.setText("Передать");
-            action.setOnClickListener(v -> showTransferDialog(instanceId));
-        } else {
-            action.setText("Улучшить");
-            action.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle("Улучшить подарок?")
-                    .setMessage("Сервер проверит доступный рецепт и стоимость улучшения.")
-                    .setNegativeButton("Отмена", null)
-                    .setPositiveButton("Улучшить", (dialog, which) -> upgrade(instanceId))
-                    .show());
+        JSONObject metadata = gift.optJSONObject("metadata");
+        JSONObject chosen = metadata == null ? null : metadata.optJSONObject("attributes");
+        if (chosen != null) {
+            appendGiftAttribute(chosen, "model", "Модель");
+            appendGiftAttribute(chosen, "pattern", "Узор");
+            appendGiftAttribute(chosen, "backdrop", "Фон");
         }
-        content.addView(action, new LinearLayout.LayoutParams(
+        if (!collectible && gift.optBoolean("canUpgrade", false)) {
+            long cost = gift.optLong("upgradePricePaniStars", 0L);
+            Button upgrade = new Button(this);
+            upgrade.setText("Улучшить · " + cost + " PaniStars");
+            upgrade.setAllCaps(false);
+            upgrade.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("Улучшить подарок?")
+                    .setMessage("Сохранить сведения об изначальном отправителе?")
+                    .setNegativeButton("Отмена", null)
+                    .setNeutralButton("Без сведений", (d, w) -> upgradeGift(instanceId, false))
+                    .setPositiveButton("Сохранить", (d, w) -> upgradeGift(instanceId, true))
+                    .show());
+            content.addView(upgrade, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+        } else if (!collectible) {
+            addText("У этого обычного подарка нет улучшения в Telegram.");
+        }
+        Button transfer = new Button(this);
+        transfer.setText("Передать подарок");
+        transfer.setAllCaps(false);
+        transfer.setOnClickListener(v -> showTransferDialog(instanceId));
+        content.addView(transfer, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+    }
+
+    private void appendGiftAttribute(JSONObject attributes, String key, String label) {
+        JSONObject value = attributes.optJSONObject(key);
+        if (value == null) return;
+        String name = value.optString("name", value.optString("title", ""));
+        if (!name.isEmpty()) addText(label + ": " + name);
+    }
+
+    private void upgradeGift(long instanceId, boolean keepOriginalDetails) {
+        if (loading) return;
+        loading = true;
+        refreshButton.setEnabled(false);
+        PaniGramRepository.getInstance().upgradeGift(getApplicationContext(), instanceId,
+                keepOriginalDetails, new PaniGramRepository.Result<JSONObject>() {
+            @Override public void onSuccess(JSONObject response) {
+                if (isFinishing() || isDestroyed()) return;
+                Toast.makeText(PaniGramWalletActivity.this, "Подарок стал коллекционным", Toast.LENGTH_LONG).show();
+                loading = false;
+                loadAll();
+            }
+            @Override public void onError(int code, String message) {
+                if (isFinishing() || isDestroyed()) return;
+                loading = false;
+                refreshButton.setEnabled(true);
+                Toast.makeText(PaniGramWalletActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void showTransferDialog(long instanceId) {
