@@ -181,11 +181,15 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             sender.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             sender.setTextColor(color(Theme.key_chat_inReplyNameText, 0xFFB79BFF));
             body = new TextView(context);
-            body.setTextSize(15);
-            body.setMaxWidth(dp(280));
+            body.setTextSize(16);
+            body.setIncludeFontPadding(false);
+            body.setLineSpacing(dp(1), 1.0f);
+            int screenWidth = context.getResources().getDisplayMetrics().widthPixels;
+            body.setMaxWidth(Math.min(dp(360), (screenWidth * 78) / 100));
             body.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
             meta = new TextView(context);
-            meta.setTextSize(10);
+            meta.setTextSize(11);
+            meta.setIncludeFontPadding(false);
             meta.setGravity(Gravity.RIGHT);
             meta.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.LTGRAY));
             bubble.addView(sender, new LinearLayout.LayoutParams(
@@ -212,7 +216,7 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
                     && ownUsername.equalsIgnoreCase(message.senderUsername);
             boolean sameAsPrevious = sameSender(message, previous);
             boolean sameAsNext = sameSender(message, next);
-            sender.setVisibility(outgoing ? GONE : VISIBLE);
+            sender.setVisibility(outgoing || sameAsPrevious ? GONE : VISIBLE);
             sender.setText(message.senderName == null || message.senderName.isEmpty()
                     ? message.senderUsername : message.senderName);
             String text = message.body == null ? "" : message.body;
@@ -298,10 +302,10 @@ final class PaniGramMessageAdapter extends RecyclerListView.SelectionAdapter {
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     outgoing ? Gravity.RIGHT : Gravity.LEFT);
-            params.leftMargin = dp(outgoing ? 48 : (plainIncoming ? 8 : 4));
-            params.rightMargin = dp(outgoing ? 4 : 48);
-            params.topMargin = dp(2);
-            params.bottomMargin = dp(3);
+            params.leftMargin = dp(outgoing ? 48 : (plainIncoming ? 8 : 6));
+            params.rightMargin = dp(outgoing ? 6 : 48);
+            params.topMargin = dp(sameAsPrevious ? 1 : 4);
+            params.bottomMargin = dp(sameAsNext ? 1 : 4);
             bubble.setLayoutParams(params);
         }
     }
