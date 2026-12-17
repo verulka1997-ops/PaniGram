@@ -130,6 +130,7 @@ public final class PaniGramModels {
         public final String displayName;
         public final String avatarUrl;
         public final String bio;
+        public final boolean premium;
 
         private Profile(JSONObject response) {
             JSONObject user = response.optJSONObject("user");
@@ -147,6 +148,7 @@ public final class PaniGramModels {
             if (resolvedAvatarUrl == null) resolvedAvatarUrl = nullable(user, "avatar_url");
             avatarUrl = resolvedAvatarUrl;
             bio = profile.optString("bio", "");
+            premium = user.optBoolean("premium", true);
         }
 
         public static Profile fromResponse(JSONObject response) {

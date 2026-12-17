@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/panigram-upstream-2026-base
+      - feature/panigram-finish-claude
     paths:
       - 'TMessagesProj/src/main/java/**'
       - 'TMessagesProj/src/main/AndroidManifest.xml'
@@ -25,8 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
           fetch-depth: 1
+      - name: Checkout Java-only submodules
+        run: git submodule update --init --depth 1 TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

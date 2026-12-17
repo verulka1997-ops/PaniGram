@@ -1,0 +1,80 @@
+name: Deploy PaniGram API
+# Deploys the Worker, applies D1 schema, and publishes safe schema diagnostics.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/panigram-independent-messenger
+      - feature/panigram-gifts-economy
+      - feature/panigram-finish-requests
+      - feature/panigram-finish-claude
+      - feature/panigram-full-gift-catalog
+      - feature/panigram-upstream-2026-base
+    paths:
+      - "backend/worker/**"
+      - ".github/workflows/deploy-worker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Ensure D1 authentication schema exists
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/schema.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply PaniStars and gifts schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0002_gifts_economy.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply PaniGram messaging schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0003_messaging.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply PaniGram Premium and owner Stars schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0004_entitlements_and_owner_stars.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply Telegram gift catalog metadata schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0005_telegram_gift_catalog.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Configure catalog sync token
+        env:
+          CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+        run: |
+          if [ -n "$CATALOG_SYNC_TOKEN" ]; then
+            printf '%s' "$CATALOG_SYNC_TOKEN" | npx --yes wrangler@4 secret put CATALOG_SYNC_TOKEN --config backend/worker/wrangler.toml
+          else
+            echo "CATALOG_SYNC_TOKEN is not set yet; catalog import endpoint will remain disabled."
+          fi
+
+      - name: Deploy Worker
+        run: npx --yes wrangler@4 deploy --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"

@@ -19,6 +19,7 @@ import org.telegram.messenger.PaniGramSession;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BackupImageView;
 
 /** Wallet and gift catalog inside the native PaniGram navigation stack. */
 public final class PaniGramWalletFragment extends PaniGramBaseFragment {
@@ -167,13 +168,28 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         long id = item.optLong("id", 0L);
         long price = item.optLong("pricePaniStars", 0L);
         section(name);
+        String imageUrl = item.optString("imageUrl", "");
+        if (!imageUrl.isEmpty()) {
+            BackupImageView preview = new BackupImageView(getParentActivity());
+            preview.setImage(imageUrl, "120_120", null);
+            content.addView(preview, new LinearLayout.LayoutParams(dp(112), dp(112)));
+        }
+        text("Базовый подарок · без улучшения");
         String description = item.optString("description", "");
         if (!description.isEmpty()) text(description);
         text("Цена: " + price + " PaniStars");
+        long upgradePrice = item.optLong("telegramUpgradeStarCount", 0L);
+        long variants = item.optLong("telegramUniqueVariantCount", 0L);
+        if (variants > 0) text("Вариантов после улучшения: " + variants);
+        if (upgradePrice > 0) text("Улучшение: " + upgradePrice + " PaniStars");
+        if (item.optBoolean("telegramSoldOut", false)) text("Сейчас распродан");
+        if (item.optBoolean("telegramIsAuction", false)) text("Только через аукцион Telegram");
         Button buy = new Button(getParentActivity());
         buy.setText("Купить");
         buy.setAllCaps(false);
-        buy.setEnabled(id > 0 && price >= 0);
+        buy.setEnabled(id > 0 && price >= 0 &&
+                !item.optBoolean("telegramSoldOut", false) &&
+                !item.optBoolean("telegramIsAuction", false));
         buy.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
                 .setTitle("Купить «" + name + "»?")
                 .setMessage("Стоимость: " + price + " PaniStars.")
@@ -190,6 +206,20 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         long instanceId = gift.optLong("instanceId", 0L);
         boolean collectible = gift.optBoolean("isCollectible", false);
         section(name + (serial.isEmpty() ? "" : " · " + serial));
+        String imageUrl = gift.optString("imageUrl", "");
+        if (!imageUrl.isEmpty()) {
+            BackupImageView preview = new BackupImageView(getParentActivity());
+            preview.setImage(imageUrl, "120_120", null);
+            content.addView(preview, new LinearLayout.LayoutParams(dp(112), dp(112)));
+        }
+        text(collectible ? "Коллекционный подарок" : "Базовый подарок · доступно улучшение");
+        JSONObject metadata = gift.optJSONObject("metadata");
+        JSONObject chosen = metadata == null ? null : metadata.optJSONObject("attributes");
+        if (chosen != null) {
+            appendAttribute(chosen, "model", "Модель");
+            appendAttribute(chosen, "pattern", "Узор");
+            appendAttribute(chosen, "backdrop", "Фон");
+        }
         text("PaniGram ID подарка: " + gift.optString("publicId", ""));
         Button action = new Button(getParentActivity());
         action.setAllCaps(false);
@@ -207,6 +237,13 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         }
         content.addView(action, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+    }
+
+    private void appendAttribute(JSONObject attributes, String key, String label) {
+        JSONObject value = attributes.optJSONObject(key);
+        if (value == null) return;
+        String name = value.optString("name", value.optString("title", ""));
+        if (!name.isEmpty()) text(label + ": " + name);
     }
 
     private void showTransferDialog(long instanceId) {
