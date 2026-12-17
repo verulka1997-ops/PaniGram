@@ -218,6 +218,14 @@ public final class PaniGramRepository {
         api.getCollectibleCatalog(mapped(callback, response -> response));
     }
 
+    public void loadGiftProfile(String publicId, Result<JSONObject> callback) {
+        if (publicId == null || !publicId.trim().matches("[A-Za-z0-9]{8,20}")) {
+            callback.onError(0, "Некорректный PaniGram ID");
+            return;
+        }
+        api.getGiftProfile(publicId, mapped(callback, response -> response));
+    }
+
     public void loadGiftInventory(android.content.Context context, Result<JSONObject> callback) {
         String token = requireToken(context, callback);
         if (token == null) return;
