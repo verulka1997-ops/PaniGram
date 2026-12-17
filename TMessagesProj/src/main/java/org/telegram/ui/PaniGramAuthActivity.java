@@ -73,6 +73,12 @@ public final class PaniGramAuthActivity extends Activity {
                 setBusy(false);
                 setResult(RESULT_OK, new android.content.Intent()
                         .putExtra(EXTRA_PUBLIC_ID, profile.publicId));
+                if (getIntent().getBooleanExtra("launch_main", false)) {
+                    org.telegram.messenger.PaniGramBootstrap.ensureActivated(getApplicationContext(), 0);
+                    startActivity(new android.content.Intent(PaniGramAuthActivity.this, LaunchActivity.class)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                                    | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                }
                 finish();
             }
 
@@ -262,6 +268,12 @@ public final class PaniGramAuthActivity extends Activity {
                 setBusy(false);
                 setResult(RESULT_OK, new android.content.Intent()
                         .putExtra(EXTRA_PUBLIC_ID, profile.publicId));
+                if (getIntent().getBooleanExtra("launch_main", false)) {
+                    org.telegram.messenger.PaniGramBootstrap.ensureActivated(getApplicationContext(), 0);
+                    startActivity(new android.content.Intent(PaniGramAuthActivity.this, LaunchActivity.class)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                                    | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                }
                 finish();
             }
 
