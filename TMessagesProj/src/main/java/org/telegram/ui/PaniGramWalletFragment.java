@@ -256,8 +256,12 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             preview.setImage(imageUrl, "120_120", null);
             content.addView(preview, new LinearLayout.LayoutParams(dp(112), dp(112)));
         }
-        text(collectible ? "Коллекционный подарок" : "Обычный подарок · куплен в PaniGram");
         JSONObject metadata = gift.optJSONObject("metadata");
+        boolean createdInsidePaniGram = metadata != null
+                && "telegram_star_gift_rules".equals(metadata.optString("upgradeSource", ""));
+        text(collectible
+                ? (createdInsidePaniGram ? "Коллекционный подарок PaniGram" : "Коллекционный подарок Telegram · импортирован")
+                : "Обычный подарок · куплен в PaniGram");
         if (metadata != null) {
             String sender = metadata.optString("giftedBy", "");
             String note = metadata.optString("giftMessage", "");
