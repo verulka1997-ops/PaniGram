@@ -6,6 +6,7 @@ on:
     branches:
       - feature/panigram-full-gift-catalog
       - feature/panigram-finish-claude
+      - feature/panigram-regular-gifts-and-core-fixes
     paths:
       - "TMessagesProj/**"
       - "TMessagesProj_App/**"
