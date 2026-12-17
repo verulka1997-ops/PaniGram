@@ -240,6 +240,10 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             long upgradePrice = gift.optLong("telegramUpgradeStarCount", 0L);
             boolean canUpgrade = hasModels && hasPatterns && hasBackdrops &&
                     upgradePrice > 0 && instanceId > 0;
+            if (catalogAttributes != null &&
+                    "panigram_generated".equals(catalogAttributes.optString("templateSource"))) {
+                text("Доступны фирменные варианты PaniGram: модель, узор и фон.");
+            }
             action.setText(canUpgrade
                     ? "Улучшить за " + upgradePrice + " PaniStars"
                     : "Варианты улучшения ещё не загружены");
