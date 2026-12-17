@@ -148,14 +148,25 @@ async function inventory(user, db) {
      WHERE gi.owner_user_id = ? AND gi.status = 'active'
      ORDER BY gi.created_at DESC`,
   ).bind(userId).all();
-  return json({ gifts: (rows.results || []).map((item) => ({
-    ...item,
-    isCollectible: Boolean(item.isCollectible),
-    metadata: safeJson(item.metadataJson),
-    attributes: safeJson(item.catalogAttributesJson),
-    metadataJson: undefined,
-    catalogAttributesJson: undefined,
-  })) });
+  return json({ gifts: (rows.results || []).map((item) => {
+    const metadata = safeJson(item.metadataJson);
+    const attributes = safeJson(item.catalogAttributesJson);
+    const upgradePrice = Number(item.telegramUpgradeStarCount || 0);
+    const models = Array.isArray(attributes.models) ? attributes.models.filter((x) => !x?.crafted) : [];
+    const patterns = Array.isArray(attributes.patterns) ? attributes.patterns : [];
+    const backdrops = Array.isArray(attributes.backdrops) ? attributes.backdrops : [];
+    const isCollectible = Boolean(item.isCollectible);
+    return {
+      ...item,
+      isCollectible,
+      canUpgrade: !isCollectible && upgradePrice > 0 && models.length > 0 && patterns.length > 0 && backdrops.length > 0,
+      upgradePricePaniStars: upgradePrice,
+      metadata,
+      attributes: isCollectible && metadata.attributes ? metadata.attributes : attributes,
+      metadataJson: undefined,
+      catalogAttributesJson: undefined,
+    };
+  }) });
 }
 
 async function purchase(request, env, user, collectible = false) {
@@ -220,6 +231,102 @@ async function purchase(request, env, user, collectible = false) {
     }
     throw error;
   }
+}
+
+function chooseWeighted(items) {
+  const available = (Array.isArray(items) ? items : []).filter((item) => item && typeof item === "object");
+  if (!available.length) return null;
+  const weighted = available.map((item) => {
+    const rarity = item.rarity && typeof item.rarity === "object" ? item.rarity : {};
+    const raw = Number(rarity.permille ?? rarity.weight ?? item.weight ?? 1);
+    return { item, weight: Number.isFinite(raw) && raw > 0 ? raw : 1 };
+  });
+  const total = weighted.reduce((sum, entry) => sum + entry.weight, 0);
+  const bytes = crypto.getRandomValues(new Uint32Array(1));
+  let cursor = (bytes[0] / 0x100000000) * total;
+  for (const entry of weighted) {
+    cursor -= entry.weight;
+    if (cursor < 0) return entry.item;
+  }
+  return weighted[weighted.length - 1].item;
+}
+
+async function upgradeGift(request, env, user) {
+  const body = await bodyJson(request);
+  const instanceId = parseId(body?.instanceId);
+  if (!instanceId) return json({ error: "invalid_instance_id" }, 400);
+  const gift = await env.DB.prepare(
+    `SELECT gi.id, gi.gift_id, gi.metadata_json, gi.is_collectible,
+            gc.name, gc.telegram_upgrade_star_count, gc.attributes_json
+     FROM gift_instances gi JOIN gift_catalog gc ON gc.id = gi.gift_id
+     WHERE gi.id = ? AND gi.owner_user_id = ? AND gi.status = 'active'`,
+  ).bind(instanceId, user.id).first();
+  if (!gift) return json({ error: "gift_not_found_or_not_owned" }, 404);
+  if (gift.is_collectible) return json({ error: "already_collectible" }, 409);
+  const cost = Number(gift.telegram_upgrade_star_count || 0);
+  if (!Number.isSafeInteger(cost) || cost <= 0) {
+    return json({ error: "gift_not_upgradeable", message: "Для этого подарка Telegram не предусмотрено улучшение." }, 409);
+  }
+  const catalogAttributes = safeJson(gift.attributes_json);
+  const models = (Array.isArray(catalogAttributes.models) ? catalogAttributes.models : [])
+    .filter((item) => item && !item.crafted);
+  const patterns = Array.isArray(catalogAttributes.patterns) ? catalogAttributes.patterns : [];
+  const backdrops = Array.isArray(catalogAttributes.backdrops) ? catalogAttributes.backdrops : [];
+  if (!models.length || !patterns.length || !backdrops.length) {
+    return json({ error: "upgrade_templates_unavailable", message: "Шаблоны улучшения ещё не загружены. Подарок не изменён." }, 409);
+  }
+  const chosen = {
+    model: chooseWeighted(models),
+    pattern: chooseWeighted(patterns),
+    backdrop: chooseWeighted(backdrops),
+  };
+  if (!chosen.model || !chosen.pattern || !chosen.backdrop) {
+    return json({ error: "upgrade_templates_invalid" }, 409);
+  }
+  const originalMetadata = safeJson(gift.metadata_json);
+  const keepOriginalDetails = body?.keepOriginalDetails === true;
+  const uniqueNumber = "PG-" + randomId(7).toUpperCase();
+  const operation = randomId();
+  const now = Math.floor(Date.now() / 1000);
+  const metadata = {
+    ...originalMetadata,
+    isCollectible: true,
+    upgradeSource: "telegram_star_gift_rules",
+    upgradedAt: now,
+    attributes: chosen,
+    serialNumber: uniqueNumber,
+    originalDetails: keepOriginalDetails
+      ? (originalMetadata.originalDetails || { giftName: gift.name, kept: true })
+      : null,
+  };
+  const results = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE gift_instances
+       SET is_collectible = 1, unique_number = ?, metadata_json = ?,
+           last_operation_id = ?, updated_at = ?
+       WHERE id = ? AND owner_user_id = ? AND status = 'active' AND is_collectible = 0
+         AND EXISTS (
+           SELECT 1 FROM gift_catalog gc
+           WHERE gc.id = gift_instances.gift_id
+             AND COALESCE(gc.telegram_upgrade_star_count, 0) = ?
+         )`,
+    ).bind(uniqueNumber, JSON.stringify(metadata), operation, now, instanceId, user.id, cost),
+    env.DB.prepare(
+      `INSERT INTO wallet_transactions (user_id, amount, type, description, operation_id, created_at)
+       SELECT ?, ?, 'gift_upgrade', 'Улучшение подарка до коллекционного', ?, ?
+       WHERE EXISTS (
+         SELECT 1 FROM gift_instances
+         WHERE id = ? AND owner_user_id = ? AND last_operation_id = ? AND is_collectible = 1
+       )`,
+    ).bind(user.id, -cost, operation, now, instanceId, user.id, operation),
+  ]);
+  if (!results[0]?.meta?.changes) return json({ error: "gift_not_upgradeable_or_already_changed" }, 409);
+  return json({
+    ok: true,
+    gift: { instanceId, isCollectible: true, uniqueNumber, attributes: chosen, originalDetailsKept: keepOriginalDetails },
+    upgradeCostPaniStars: cost,
+    wallet: await getWallet(user.id, env.DB),
+  });
 }
 
 async function transfer(request, env, user) {
@@ -447,7 +554,7 @@ export async function handleGiftRequest(request, env) {
   if (request.method === "POST" && path === "/v1/gifts/purchase") return await purchase(request, env, user, false);
   if (request.method === "POST" && path === "/v1/gifts/collectibles/purchase") return await purchase(request, env, user, true);
   if (request.method === "POST" && path === "/v1/gifts/transfer") return await transfer(request, env, user);
-  if (request.method === "POST" && path === "/v1/gifts/upgrade") return json({ error: "ordinary_gifts_are_not_upgradeable" }, 410);
+  if (request.method === "POST" && path === "/v1/gifts/upgrade") return await upgradeGift(request, env, user);
   if (request.method === "POST" && path === "/v1/gifts/craft") return await craft(request, env, user);
   return json({ error: "not_found" }, 404);
 }
