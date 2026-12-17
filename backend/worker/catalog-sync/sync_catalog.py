@@ -143,7 +143,7 @@ async def read_attributes(client: Client, gift_id: int) -> list[Any]:
 def get_available_gifts(token: str) -> list[dict[str, Any]]:
     request = urllib.request.Request(
         "https://api.telegram.org/bot" + token + "/getAvailableGifts",
-        headers={"User-Agent": "PaniGram-Gift-Catalog-Sync/2.1"},
+        headers={"User-Agent": "PaniGram-Gift-Catalog-Sync/2.2"},
         method="GET")
     with urllib.request.urlopen(request, timeout=60) as response:
         payload = json.loads(response.read().decode("utf-8"))
