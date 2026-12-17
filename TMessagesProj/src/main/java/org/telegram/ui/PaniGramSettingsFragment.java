@@ -3,6 +3,9 @@ package org.telegram.ui;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.widget.ImageView;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -45,7 +48,57 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
         scroll.setFillViewport(true);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(0, dp(8), 0, dp(24));
+        content.setPadding(0, dp(8), 0, dp(28));
+        content.setClipToPadding(false);
+
+        // Account entry at the top follows Telegram Android's settings hierarchy.
+        LinearLayout account = new LinearLayout(context);
+        account.setOrientation(LinearLayout.HORIZONTAL);
+        account.setGravity(Gravity.CENTER_VERTICAL);
+        account.setPadding(dp(18), dp(14), dp(18), dp(14));
+        account.setBackground(makeRounded(
+                color(Theme.key_windowBackgroundWhite, 0xff263442), dp(14)));
+        account.setClickable(true);
+        account.setFocusable(true);
+        ImageView accountIcon = new ImageView(context);
+        accountIcon.setImageResource(org.telegram.messenger.R.drawable.msg_openprofile);
+        accountIcon.setColorFilter(color(Theme.key_chats_actionMessage, 0xff3390ec));
+        accountIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        account.addView(accountIcon, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        LinearLayout accountText = new LinearLayout(context);
+        accountText.setOrientation(LinearLayout.VERTICAL);
+        accountText.setPadding(dp(14), 0, 0, 0);
+        TextView accountTitle = new TextView(context);
+        accountTitle.setText("PaniGram");
+        accountTitle.setTextSize(17);
+        accountTitle.setTypeface(android.graphics.Typeface.create(
+                "sans-serif-medium", android.graphics.Typeface.NORMAL));
+        accountTitle.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
+        accountText.addView(accountTitle);
+        TextView accountSubtitle = new TextView(context);
+        accountSubtitle.setText("Настройки аккаунта и профиля");
+        accountSubtitle.setTextSize(13);
+        accountSubtitle.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subtitleParams.topMargin = dp(3);
+        accountText.addView(accountSubtitle, subtitleParams);
+        account.addView(accountText, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView arrow = new TextView(context);
+        arrow.setText("›");
+        arrow.setTextSize(28);
+        arrow.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
+        account.addView(arrow);
+        LinearLayout.LayoutParams accountParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        accountParams.setMargins(dp(16), dp(8), dp(16), dp(12));
+        content.addView(account, accountParams);
+        account.setOnClickListener(v -> {
+            if (getParentActivity() instanceof PaniGramNavigationActivity) {
+                ((PaniGramNavigationActivity) getParentActivity()).openMainTab(3);
+            }
+        });
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new LinearLayout.LayoutParams(
@@ -136,6 +189,13 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
         label.setPadding(dp(18), dp(18), dp(18), dp(7));
         parent.addView(label, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private GradientDrawable makeRounded(int fill, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fill);
+        drawable.setCornerRadius(radius);
+        return drawable;
     }
 
     private void confirmLogout() {
