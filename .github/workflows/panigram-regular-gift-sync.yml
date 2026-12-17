@@ -1,4 +1,5 @@
 name: PaniGram regular Telegram gift catalog sync
+# Uses CATALOG_SYNC_TOKEN when set; otherwise the bot token authenticates the internal sync request.
 
 on:
   workflow_dispatch:
