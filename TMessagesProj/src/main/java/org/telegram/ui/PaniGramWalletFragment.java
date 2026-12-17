@@ -246,6 +246,13 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         if (!name.isEmpty()) text(label + ": " + name);
     }
 
+    private void appendAttribute(JSONObject attributes, String key, String label) {
+        JSONObject value = attributes.optJSONObject(key);
+        if (value == null) return;
+        String name = value.optString("name", value.optString("title", ""));
+        if (!name.isEmpty()) text(label + ": " + name);
+    }
+
     private void showTransferDialog(long instanceId) {
         if (getParentActivity() == null) return;
         EditText recipient = new EditText(getParentActivity());
