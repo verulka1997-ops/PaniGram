@@ -166,6 +166,8 @@ async function inventory(user, db) {
       canConvert: !isCollectible && convertStars > 0 && convertibleUntil > Math.floor(Date.now() / 1000),
       convertStarsPaniStars: convertStars,
       convertibleUntil,
+      isSaved: metadata.isSaved === true,
+      isPinned: metadata.isPinned === true,
       metadata,
       attributes: isCollectible && metadata.attributes ? metadata.attributes : attributes,
       metadataJson: undefined,
@@ -361,6 +363,43 @@ async function upgradeGift(request, env, user) {
     upgradeCostPaniStars: cost,
     wallet: await getWallet(user.id, env.DB),
   });
+}
+
+async function profileGifts(db, publicId) {
+  const id = typeof publicId === "string" ? publicId.trim().toUpperCase() : "";
+  if (!/^[A-Z0-9]{8,20}$/.test(id)) return json({ error: "invalid_public_id" }, 400);
+  const rows = await db.prepare(
+    `SELECT gi.public_id AS publicId, gi.unique_number AS uniqueNumber,
+            gi.is_collectible AS isCollectible, gi.metadata_json AS metadataJson,
+            gi.created_at AS createdAt, gc.name, gc.slug, gc.description,
+            gc.image_url AS imageUrl, gc.animation_url AS animationUrl
+     FROM gift_instances gi JOIN gift_catalog gc ON gc.id = gi.gift_id
+     JOIN users u ON u.id = gi.owner_user_id
+     WHERE u.public_id = ? AND gi.status = 'active'
+       AND json_extract(gi.metadata_json, '$.isSaved') = 1
+     ORDER BY json_extract(gi.metadata_json, '$.isPinned') DESC, gi.created_at DESC`,
+  ).bind(id).all();
+  return json({ publicId: id, gifts: (rows.results || []).map((item) => ({
+    ...item, isCollectible: Boolean(item.isCollectible), metadata: safeJson(item.metadataJson),
+    metadataJson: undefined,
+  })) });
+}
+
+async function updateGiftProfileState(request, env, user) {
+  const body = await bodyJson(request);
+  const instanceId = parseId(body?.instanceId);
+  if (!instanceId) return json({ error: "invalid_instance_id" }, 400);
+  const saved = body?.saved === true;
+  const pinned = saved && body?.pinned === true;
+  const now = Math.floor(Date.now() / 1000);
+  const result = await env.DB.prepare(
+    `UPDATE gift_instances SET metadata_json = json_set(
+       metadata_json, '$.isSaved', json(?), '$.isPinned', json(?)
+     ), updated_at = ?
+     WHERE id = ? AND owner_user_id = ? AND status = 'active'`,
+  ).bind(saved ? "true" : "false", pinned ? "true" : "false", now, instanceId, user.id).run();
+  if (!result?.meta?.changes) return json({ error: "gift_not_found_or_not_owned" }, 404);
+  return json({ ok: true, isSaved: saved, isPinned: pinned });
 }
 
 async function convertGift(request, env, user) {
@@ -616,6 +655,9 @@ export async function handleGiftRequest(request, env) {
   if (request.method === "GET" && path === "/v1/gifts/catalog") return await catalog(env.DB);
   if (request.method === "GET" && path === "/v1/gifts/collectibles") return await collectibleCatalog(env.DB);
   if (request.method === "GET" && path === "/v1/gifts/recipes") return await recipes(env.DB);
+  if (request.method === "GET" && path === "/v1/gifts/profile") {
+    return await profileGifts(env.DB, url.searchParams.get("publicId"));
+  }
   if (!path.startsWith("/v1/wallet") && !path.startsWith("/v1/gifts/")) return null;
 
   const auth = await requireUser(request, env);
@@ -629,6 +671,7 @@ export async function handleGiftRequest(request, env) {
   if (request.method === "POST" && path === "/v1/gifts/transfer") return await transfer(request, env, user);
   if (request.method === "POST" && path === "/v1/gifts/upgrade") return await upgradeGift(request, env, user);
   if (request.method === "POST" && path === "/v1/gifts/convert") return await convertGift(request, env, user);
+  if (request.method === "POST" && path === "/v1/gifts/profile-state") return await updateGiftProfileState(request, env, user);
   if (request.method === "POST" && path === "/v1/gifts/craft") return await craft(request, env, user);
   return json({ error: "not_found" }, 404);
 }
