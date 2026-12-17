@@ -2783,157 +2783,18 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                                 android.widget.Toast.LENGTH_LONG).show();
                                         return pushOpened;
                                     } else if (url.startsWith("tg:stars") || url.startsWith("tg://stars")) {
-                                        if (progress != null) {
-                                            progress.end();
-                                        }
-                                        presentFragment(new StarsIntroActivity());
+                                        if (progress != null) progress.end();
+                                        android.widget.Toast.makeText(this,
+                                                "Баланс PaniGram и подарки находятся в разделе PaniStars.",
+                                                android.widget.Toast.LENGTH_LONG).show();
                                         return pushOpened;
                                     } else if (url.startsWith("tg:send_gift") || url.startsWith("tg://send_gift")) {
-                                        String toParam = data.getQueryParameter("to");
-                                        if (toParam != null && toParam.startsWith("@")) {
-                                            toParam = toParam.substring(1);
-                                        }
-                                        final String to = toParam;
-                                        if (TextUtils.isEmpty(to)) {
-                                            if (progress != null) {
-                                                progress.end();
-                                            }
-                                            GiftRecipientSheet.open(BirthdayController.getInstance(currentAccount).getState());
-                                            return pushOpened;
-                                        }
-
-                                        long toId = 0;
-                                        try {
-                                            toId = Long.parseLong(to);
-                                        } catch (Exception e) {}
-
-                                        if (toId != 0) {
-                                            if (progress != null) {
-                                                progress.end();
-                                            }
-                                            final TLObject obj = MessagesController.getInstance(currentAccount).getUserOrChat(toId);
-                                            if (obj == null) {
-                                                BaseFragment lastFragment = LaunchActivity.getLastFragment();
-                                                if (lastFragment != null) {
-                                                    if (lastFragment instanceof ChatActivity) {
-                                                        ((ChatActivity) lastFragment).shakeContent();
-                                                    }
-                                                }
-                                                return pushOpened;
-                                            }
-                                            new GiftSheet(this, intentAccount[0], toId, null)
-                                                .show();
-                                            return pushOpened;
-                                        }
-
-                                        if (progress != null) {
-                                            progress.init();
-                                        }
-                                        final Runnable cancel = MessagesController.getInstance(intentAccount[0]).getUserNameResolver().resolve(to, null, (peerId) -> {
-                                            if (progress != null) {
-                                                progress.end();
-                                            }
-
-                                            final TLObject obj = peerId == null ? null : MessagesController.getInstance(currentAccount).getUserOrChat(peerId);
-                                            if (obj == null) {
-                                                BaseFragment lastFragment = LaunchActivity.getLastFragment();
-                                                if (lastFragment != null) {
-                                                    if (lastFragment instanceof ChatActivity) {
-                                                        ((ChatActivity) lastFragment).shakeContent();
-                                                    }
-                                                }
-                                                return;
-                                            }
-
-                                            new GiftSheet(this, intentAccount[0], peerId, null)
-                                                .show();
-                                        });
-                                        if (progress != null && cancel != null) {
-                                            progress.onCancel(cancel);
-                                        }
-
+                                        if (progress != null) progress.end();
+                                        android.widget.Toast.makeText(this,
+                                                "Используй внутренний каталог подарков PaniGram за PaniStars.",
+                                                android.widget.Toast.LENGTH_LONG).show();
                                         return pushOpened;
-                                    } else {
-                                        unsupportedUrl = url.replace("tg://", "").replace("tg:", "");
-                                        int index;
-                                        if ((index = unsupportedUrl.indexOf('?')) >= 0) {
-                                            unsupportedUrl = unsupportedUrl.substring(0, index);
-                                        }
-                                    }
-                                    break;
-                                }
-                            }
-                        }
-                        if (intent.hasExtra(EXTRA_ACTION_TOKEN)) {
-                            final boolean success = UserConfig.getInstance(currentAccount).isClientActivated() && "tg".equals(scheme) && unsupportedUrl == null;
-                            final Action assistAction = new AssistActionBuilder()
-                                    .setActionToken(intent.getStringExtra(EXTRA_ACTION_TOKEN))
-                                    .setActionStatus(success ? Action.Builder.STATUS_TYPE_COMPLETED : Action.Builder.STATUS_TYPE_FAILED)
-                                    .build();
-                            FirebaseUserActions.getInstance(this).end(assistAction);
-                            intent.removeExtra(EXTRA_ACTION_TOKEN);
-                        }
-                        if (code != null || UserConfig.getInstance(currentAccount).isClientActivated()) {
-                            if (phone != null || phoneHash != null) {
-                                AlertDialog cancelDeleteProgressDialog = new AlertDialog(LaunchActivity.this, AlertDialog.ALERT_TYPE_SPINNER);
-                                cancelDeleteProgressDialog.setCanCancel(false);
-                                cancelDeleteProgressDialog.show();
-
-                                TL_account.sendConfirmPhoneCode req = new TL_account.sendConfirmPhoneCode();
-                                req.hash = phoneHash;
-                                req.settings = new TLRPC.TL_codeSettings();
-                                req.settings.allow_flashcall = false;
-                                req.settings.allow_app_hash = req.settings.allow_firebase = PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
-                                SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
-                                if (req.settings.allow_app_hash) {
-                                    preferences.edit().putString("sms_hash", BuildVars.getSmsHash()).apply();
-                                } else {
-                                    preferences.edit().remove("sms_hash").apply();
-                                }
-
-                                Bundle params = new Bundle();
-                                params.putString("phone", phone);
-
-                                String finalPhone = phone;
-                                ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-                                    cancelDeleteProgressDialog.dismiss();
-                                    if (error == null) {
-                                        presentFragment(new LoginActivity().cancelAccountDeletion(finalPhone, params, (TLRPC.TL_auth_sentCode) response));
-                                    } else {
-                                        AlertsCreator.processError(currentAccount, error, getActionBarLayout().getLastFragment(), req);
-                                    }
-                                }), ConnectionsManager.RequestFlagFailOnServerErrors);
-                            } else if (username != null || group != null || sticker != null || emoji != null || contactToken != null || folderSlug != null || message != null || game != null || voicechat != null || videochat || auth != null || unsupportedUrl != null || lang != null || code != null || wallPaper != null || inputInvoiceSlug != null || uniqueGiftSlug != null || channelId != null || theme != null || login != null || chatLinkSlug != null || auctionSlug != null || stargiftPreviewSlug != null) {
-                                if (message != null && message.startsWith("@")) {
-                                    message = " " + message;
-                                }
-                                if (username != null && !TextUtils.isEmpty(noPaidMessagesToken)) {
-                                    openNoPaidMessagesLink(intentAccount[0], username, noPaidMessagesToken, progress);
-                                } else if (contactToken != null && !TextUtils.isEmpty(noPaidMessagesToken)) {
-                                    openNoPaidMessagesContactLink(intentAccount[0], contactToken, noPaidMessagesToken, progress);
-                                } else {
-                                    runLinkRequest(intentAccount[0], username, group, sticker, emoji, botUser, botChat, botChannel, botChatAdminParams, message, contactToken, folderSlug, text, hasUrl, messageId, channelId, threadId, commentId, game, auth, lang, unsupportedUrl, code, login, wallPaper, inputInvoiceSlug, uniqueGiftSlug, theme, voicechat, videochat, livestream, 0, videoTimestamp, setAsAttachBot, attachMenuBotToOpen, attachMenuBotChoose, botAppMaybe, startApp, progress, forceNotInternalForApps, storyId, liveStory, storyAlbumId, giftCollectionId, auctionSlug, stargiftPreviewSlug, isBoost, chatLinkSlug, botCompact, botFullscreen, openedTelegram, openProfile, forceRequest, referrer, taskId, openDirect, optionId);
-                                }
-                            } else {
-                                try (Cursor cursor = getContentResolver().query(intent.getData(), null, null, null, null)) {
-                                    if (cursor != null) {
-                                        if (cursor.moveToFirst()) {
-                                            long userId = cursor.getLong(cursor.getColumnIndex(ContactsContract.Data.DATA4));
-                                            int accountId = Utilities.parseInt(cursor.getString(cursor.getColumnIndex(ContactsContract.RawContacts.ACCOUNT_NAME)));
-                                            for (int a = -1; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                                                int i = a == -1 ? intentAccount[0] : a;
-                                                if ((a == -1 && MessagesStorage.getInstance(i).containsLocalDialog(userId)) || UserConfig.getInstance(i).getClientUserId() == accountId) {
-                                                    intentAccount[0] = i;
-                                                    switchToAccount(intentAccount[0], true);
-                                                    break;
-                                                }
-                                            }
-                                            NotificationCenter.getInstance(intentAccount[0]).postNotificationName(NotificationCenter.closeChats);
-                                            push_user_id = userId;
-                                            String mimeType = cursor.getString(cursor.getColumnIndex(ContactsContract.Data.MIMETYPE));
-                                            if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.org.telegram.messenger.android.call")) {
-                                                audioCallUser = true;
-                                            } else if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.org.telegram.messenger.android.call.video")) {
+                                    } else if (TextUtils.equals(mimeType, "vnd.android.cursor.item/vnd.org.telegram.messenger.android.call.video")) {
                                                 videoCallUser = true;
                                             }
                                         }
