@@ -2,6 +2,12 @@ name: PaniGram regular Telegram gift catalog sync
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/panigram-gift-flow-polish
+    paths:
+      - "backend/worker/catalog-sync/sync_regular_gifts.py"
+      - ".github/workflows/panigram-regular-gift-sync.yml"
   schedule:
     - cron: "17 */6 * * *"
 
@@ -25,4 +31,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           PANIGRAM_API_URL: https://panigram-api.verulka1997.workers.dev
           CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
-        run: python sync_regular_gifts.py
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
+            echo "::notice::Regular gift sync skipped: configure TELEGRAM_BOT_TOKEN in repository Actions secrets."
+            exit 0
+          fi
+          python sync_regular_gifts.py
