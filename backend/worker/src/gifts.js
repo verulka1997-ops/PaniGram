@@ -112,7 +112,31 @@ async function recipes(db) {
   return json({ upgrades: upgrades.results || [], craft });
 }
 
-async function inventory(userId, db) {
+async function ensureOwnerStarterGift(user, db) {
+  if (String(user?.username || "").toLowerCase() !== "sexxy") return;
+  const operationId = `sexxy-starter-gift:${user.id}`;
+  const existing = await db.prepare(
+    "SELECT id FROM gift_instances WHERE creation_operation_id = ?",
+  ).bind(operationId).first();
+  if (existing) return;
+
+  const baseGift = await db.prepare(
+    "SELECT id FROM gift_catalog WHERE is_active = 1 AND is_collectible = 0 ORDER BY price_pani_stars, id LIMIT 1",
+  ).first();
+  if (!baseGift) return;
+
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare(
+    `INSERT OR IGNORE INTO gift_instances
+     (public_id, gift_id, owner_user_id, unique_number, is_collectible,
+      metadata_json, status, creation_operation_id, created_at, updated_at)
+     VALUES (?, ?, ?, NULL, 0, '{}', 'active', ?, ?, ?)`,
+  ).bind(crypto.randomUUID(), baseGift.id, user.id, operationId, now, now).run();
+}
+
+async function inventory(user, db) {
+  await ensureOwnerStarterGift(user, db);
+  const userId = user.id;
   const rows = await db.prepare(
     `SELECT gi.id AS instanceId, gi.public_id AS publicId, gi.gift_id AS giftId,
             gi.unique_number AS uniqueNumber, gi.is_collectible AS isCollectible,
@@ -324,7 +348,7 @@ export async function handleGiftRequest(request, env) {
   const user = auth.user;
 
   if (request.method === "GET" && path === "/v1/wallet") return await walletResponse(user.id, env.DB);
-  if (request.method === "GET" && path === "/v1/gifts/inventory") return await inventory(user.id, env.DB);
+  if (request.method === "GET" && path === "/v1/gifts/inventory") return await inventory(user, env.DB);
   if (request.method === "POST" && path === "/v1/gifts/purchase") return await purchase(request, env, user);
   if (request.method === "POST" && path === "/v1/gifts/transfer") return await transfer(request, env, user);
   if (request.method === "POST" && path === "/v1/gifts/upgrade") return await upgrade(request, env, user);
