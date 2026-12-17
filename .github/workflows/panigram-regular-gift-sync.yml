@@ -1,40 +1,18 @@
 name: PaniGram regular Telegram gift catalog sync
-# Uses CATALOG_SYNC_TOKEN when set; otherwise the bot token authenticates the internal sync request.
+
+# Regular gifts are synchronized by the Cloudflare Worker Cron trigger.
+# Manual workflow is retained only for diagnostics; GitHub runners cannot reach
+# the protected internal sync route because Cloudflare returns 1010.
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/panigram-gift-flow-polish
-    paths:
-      - "backend/worker/catalog-sync/sync_regular_gifts.py"
-      - ".github/workflows/panigram-regular-gift-sync.yml"
-  schedule:
-    - cron: "17 */6 * * *"
 
 permissions:
   contents: read
 
 jobs:
-  sync:
+  info:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Sync regular gift catalogue through official Bot API
-        working-directory: backend/worker/catalog-sync
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          PANIGRAM_API_URL: https://panigram-api.verulka1997.workers.dev
-          CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
-        run: |
-          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
-            echo "::notice::Regular gift sync skipped: configure TELEGRAM_BOT_TOKEN in repository Actions secrets."
-            exit 0
-          fi
-          python sync_regular_gifts.py
+      - name: Explain scheduled sync location
+        run: echo "Regular gift catalogue sync runs inside the Cloudflare Worker every six hours."
