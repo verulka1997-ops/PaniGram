@@ -164,6 +164,10 @@ public final class PaniGramRepository {
         api.getGiftCatalog(mapped(callback, response -> response));
     }
 
+    public void loadCollectibleGiftCatalog(Result<JSONObject> callback) {
+        api.getCollectibleGiftCatalog(mapped(callback, response -> response));
+    }
+
     public void loadGiftInventory(android.content.Context context, Result<JSONObject> callback) {
         String token = requireToken(context, callback);
         if (token == null) return;
