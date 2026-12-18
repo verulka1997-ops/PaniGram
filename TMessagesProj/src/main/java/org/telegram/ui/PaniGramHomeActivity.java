@@ -128,8 +128,7 @@ public final class PaniGramHomeActivity extends Activity {
                 else if (id == 2) showGroupDialog();
                 else if (id == 3) startActivity(new Intent(PaniGramHomeActivity.this,
                         PaniGramProfileActivity.class));
-                else if (id == 4) startActivity(new Intent(PaniGramHomeActivity.this,
-                        PaniGramWalletActivity.class));
+                else if (id == 4) openPaniGramWallet();
                 else if (id == 5) loadChats();
                 else if (id == 6) logout();
             }
@@ -239,7 +238,7 @@ public final class PaniGramHomeActivity extends Activity {
         });
         addDrawerRow("PaniStars и подарки", () -> {
             toggleDrawer(false);
-            startActivity(new Intent(this, PaniGramWalletActivity.class));
+            openPaniGramWallet();
         });
         addDrawerRow("Обновить список", () -> { toggleDrawer(false); loadChats(); });
         View spacer = new View(this);
@@ -314,6 +313,12 @@ public final class PaniGramHomeActivity extends Activity {
         } else {
             super.onBackPressed();
         }
+    }
+
+    private void openPaniGramWallet() {
+        Intent intent = new Intent(this, PaniGramNavigationActivity.class);
+        intent.putExtra("panigram_open_wallet", true);
+        startActivity(intent);
     }
 
     private void loadChats() {
