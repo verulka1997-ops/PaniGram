@@ -1,0 +1,105 @@
+name: Validate PaniGram Worker
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/panigram-independent-messenger
+      - feature/panigram-upstream-2026-base
+    paths:
+      - "backend/worker/**"
+      - ".github/workflows/worker-check.yml"
+  push:
+    branches:
+      - feature/panigram-gifts-economy
+      - feature/panigram-finish-requests
+      - feature/panigram-finish-claude
+      - feature/panigram-regular-gifts-and-core-fixes
+      - feature/panigram-gift-flow-polish
+      - feature/panigram-telegram-gifts-independent
+      - feature/panigram-full-gift-catalog
+      - feature/panigram-upstream-2026-base
+    paths:
+      - "backend/worker/**"
+      - ".github/workflows/worker-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check backend/worker/src/index.js
+          node --check backend/worker/src/gifts.js
+
+      - name: Test D1 migrations and one-time owner grant
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+
+          db = sqlite3.connect(":memory:")
+          db.executescript(Path("backend/worker/schema.sql").read_text())
+          now = 1765900000
+          db.execute(
+              "INSERT INTO users (public_id, username, password_hash, password_salt, display_name, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+              ("TESTSEX", "sexxy", "hash", "salt", "sexxy", now),
+          )
+          db.execute(
+              "INSERT INTO users (public_id, username, password_hash, password_salt, display_name, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+              ("TESTUSR", "tester", "hash", "salt", "tester", now),
+          )
+          db.commit()
+          for migration in (
+              "backend/worker/migrations/0002_gifts_economy.sql",
+              "backend/worker/migrations/0003_messaging.sql",
+              "backend/worker/migrations/0004_entitlements_and_owner_stars.sql",
+              "backend/worker/migrations/0005_telegram_gift_catalog.sql",
+              "backend/worker/migrations/0006_gift_assets_d1.sql",
+              "backend/worker/migrations/0007_sexxy_owner_100m_panistars.sql",
+          ):
+              db.executescript(Path(migration).read_text())
+          db.executescript(Path("backend/worker/migrations/0004_entitlements_and_owner_stars.sql").read_text())
+          owner = db.execute("SELECT w.balance, e.premium_enabled FROM users u JOIN wallets w ON w.user_id=u.id JOIN user_entitlements e ON e.user_id=u.id WHERE u.username='sexxy'").fetchone()
+          regular = db.execute("SELECT w.balance, e.premium_enabled FROM users u JOIN wallets w ON w.user_id=u.id JOIN user_entitlements e ON e.user_id=u.id WHERE u.username='tester'").fetchone()
+          asset_columns = {row[1] for row in db.execute("PRAGMA table_info(gift_assets)")}
+          assert {"asset_key", "content_type", "data", "source_slug", "created_at"} <= asset_columns
+          assert owner == (100000000, 1), owner
+          assert regular == (1000, 1), regular
+          print("D1 migrations passed; sexxy=100,000,000 PaniStars; all users have Premium.")
+          PY
+      - name: Validate Telegram gift catalog importer
+        run: |
+          python -m pip install -r backend/worker/catalog-sync/requirements.txt
+          python -m py_compile backend/worker/catalog-sync/sync_catalog.py backend/worker/catalog-sync/sync_collectibles.py
+          python - <<'PY'
+          from pyrogram import raw
+          assert hasattr(raw.functions.payments, "GetStarGifts")
+          assert hasattr(raw.functions.payments, "GetStarGiftUpgradeAttributes")
+          print("Telegram gift catalog MTProto methods are available.")
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path("backend/worker/catalog-sync").resolve()))
+          from sync_collectibles import make_item
+          item = make_item({"name": "sample-slug", "base_name": "Sample", "number": 123,
+                            "model": {"name": "Model"}, "symbol": {"name": "Symbol"},
+                            "backdrop": {"name": "Backdrop"}}, "sample-slug")
+          assert item["isCollectible"] is True and item["pricePaniStars"] == 0
+          assert item["attributes"]["uniqueNumber"] == "123"
+          print("Unique collectible importer preserves serials and never invents a price.")
+          PY
+
+      - name: Validate Wrangler bundle without deploying
+        run: npx --yes wrangler@4 deploy --dry-run --config backend/worker/wrangler.toml
