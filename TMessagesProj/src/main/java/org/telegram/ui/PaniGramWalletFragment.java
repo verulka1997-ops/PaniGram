@@ -377,13 +377,14 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         details.setTextColor(0xff9a9aa0);
         details.setTextSize(13);
         card.addView(details);
-        if (collectible && instanceId > 0) {
+        if (instanceId > 0) {
             Button transfer = new Button(getParentActivity());
             transfer.setText("Передать");
             transfer.setAllCaps(false);
             transfer.setOnClickListener(v -> showTransferDialog(instanceId));
             card.addView(transfer);
-        } else if (!collectible) {
+        }
+        if (!collectible) {
             TextView note = new TextView(getParentActivity());
             note.setText("Улучшение появится после выбора конкретных атрибутов и фиксированной стоимости.");
             note.setTextColor(0xffa5a5aa);
