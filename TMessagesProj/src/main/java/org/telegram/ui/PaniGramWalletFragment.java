@@ -39,7 +39,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         actionBar = new ActionBar(context);
         actionBar.setBackgroundColor(color(Theme.key_actionBarDefault, bg));
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setTitle("PaniStars и подарки");
+        actionBar.setTitle("Stars и подарки");
         actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
@@ -178,7 +178,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
     private void renderGift(JSONObject item, boolean collectible) {
         String name = item.optString("name", collectible ? "Коллекционный подарок" : "Подарок");
         long id = item.optLong("id", 0L);
-        long price = item.optLong("pricePaniStars", 0L);
+        long price = item.optLong("priceStars", 0L);
         section(name);
         String imageUrl = giftImageUrl(item);
         if (!imageUrl.isEmpty()) {
@@ -208,7 +208,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         boolean available = id > 0 && price > 0 &&
                 !item.optBoolean("telegramSoldOut", false) &&
                 !item.optBoolean("telegramIsAuction", false);
-        if (price > 0) text("Цена: " + price + " PaniStars");
+        if (price > 0) text("Цена: " + price + " Stars");
         else if (collectible) text("Не выставлен на продажу в PaniGram");
         else text("Цена пока не загружена");
         if (item.optBoolean("telegramSoldOut", false)) text("Сейчас распродан");
@@ -219,7 +219,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             buy.setAllCaps(false);
             buy.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
                     .setTitle("Купить «" + name + "» себе?")
-                    .setMessage("Стоимость: " + price + " PaniStars.")
+                    .setMessage("Стоимость: " + price + " Stars.")
                     .setNegativeButton("Отмена", null)
                     .setPositiveButton("Купить", (d, w) -> purchase(id, collectible, null, null))
                     .show());
@@ -269,14 +269,14 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             if (!note.isEmpty()) text("Сообщение: " + note);
         }
         if (!collectible && gift.optBoolean("canConvert", false)) {
-            long convertAmount = gift.optLong("convertStarsPaniStars", 0L);
+            long convertAmount = gift.optLong("convertStarsStars", 0L);
             Button convert = new Button(getParentActivity());
-            convert.setText("Обменять на " + convertAmount + " PaniStars");
+            convert.setText("Обменять на " + convertAmount + " Stars");
             convert.setAllCaps(false);
             convert.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
                     .setTitle("Обменять подарок?")
                     .setMessage("Подарок будет навсегда удалён из коллекции, а на баланс поступит "
-                            + convertAmount + " PaniStars. Отменить это действие нельзя.")
+                            + convertAmount + " Stars. Отменить это действие нельзя.")
                     .setNegativeButton("Оставить подарок", null)
                     .setPositiveButton("Обменять", (dialog, which) -> convertGift(instanceId))
                     .show());
@@ -308,9 +308,9 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         }
         text("PaniGram ID подарка: " + gift.optString("publicId", ""));
         if (!collectible && gift.optBoolean("canUpgrade", false)) {
-            long upgradePrice = gift.optLong("upgradePricePaniStars", 0L);
+            long upgradePrice = gift.optLong("upgradePriceStars", 0L);
             Button upgrade = new Button(getParentActivity());
-            upgrade.setText("Улучшить · " + upgradePrice + " PaniStars");
+            upgrade.setText("Улучшить · " + upgradePrice + " Stars");
             upgrade.setAllCaps(false);
             upgrade.setOnClickListener(v -> showUpgradePicker(instanceId, gift));
             content.addView(upgrade, new LinearLayout.LayoutParams(
@@ -362,8 +362,8 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             @Override public void onSuccess(JSONObject response) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 loading = false;
-                long amount = response.optLong("convertedPaniStars", 0L);
-                Toast.makeText(getParentActivity(), "Начислено " + amount + " PaniStars",
+                long amount = response.optLong("convertedStars", 0L);
+                Toast.makeText(getParentActivity(), "Начислено " + amount + " Stars",
                         Toast.LENGTH_LONG).show();
                 loadAll();
             }
@@ -431,7 +431,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
                             + "\nУзор: " + giftAttributeLabel(patterns.optJSONObject(patternIndex))
                             + "\nФон: " + giftAttributeLabel(backdrops.optJSONObject(which))
                             + "\n\nСтоимость: " + gift.optLong("telegramUpgradeStarCount", 0L)
-                            + " PaniStars. Характеристики будут выбраны заранее.";
+                            + " Stars. Характеристики будут выбраны заранее.";
                     new AlertDialog.Builder(getParentActivity()).setTitle("Подтвердить улучшение")
                             .setMessage(summary).setNegativeButton("Отмена", null)
                             .setPositiveButton("Улучшить", (d, w) ->
@@ -536,14 +536,14 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         CheckBox prepay = null;
         if (canPrepayUpgrade) {
             prepay = new CheckBox(getParentActivity());
-            prepay.setText("Сразу оплатить улучшение получателю (+" + upgradePrice + " PaniStars)");
+            prepay.setText("Сразу оплатить улучшение получателю (+" + upgradePrice + " Stars)");
             fields.addView(prepay, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         CheckBox prepayOption = prepay;
         new AlertDialog.Builder(getParentActivity())
                 .setTitle("Подарить «" + name + "»")
-                .setMessage("Базовая стоимость: " + price + " PaniStars. Подарок сразу появится в коллекции получателя.")
+                .setMessage("Базовая стоимость: " + price + " Stars. Подарок сразу появится в коллекции получателя.")
                 .setView(fields)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Подарить", (dialog, which) -> {
