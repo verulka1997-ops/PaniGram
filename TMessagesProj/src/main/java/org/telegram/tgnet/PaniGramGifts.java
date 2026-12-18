@@ -213,14 +213,10 @@ final class PaniGramGifts {
         gift.sticker = stickerFor(name, id);
         gift.stars = item.optLong("pricePaniStars", 0);
         gift.convert_stars = Math.max(1, gift.stars * 80 / 100);
-        // Upgrade is enabled only when the PaniGram server explicitly marks
-        // this exact gift as eligible. No blanket upgrade flag for every gift.
-        gift.can_upgrade = item.optBoolean("canUpgrade", false)
-                || item.optBoolean("upgradeEligible", false);
-        if (gift.can_upgrade) {
-            gift.flags |= 8;
-            gift.upgrade_stars = upgradeCostOf(item);
-        }
+        // Keep the native upgrade action disabled until the PaniGram UI passes
+        // explicit user-selected model/pattern/backdrop indices. This prevents
+        // any paid random upgrade path from being exposed through the Telegram sheet.
+        gift.can_upgrade = false;
         return gift;
     }
 
