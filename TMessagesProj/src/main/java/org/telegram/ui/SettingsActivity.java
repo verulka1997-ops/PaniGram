@@ -819,11 +819,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             long balance = c.getBalance().amount;
             items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512, R.drawable.settings_stars, getString(R.string.TelegramStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
         }
-        final StarsController tonEarnings = StarsController.getTonInstance(currentAccount);
-        final TL_stars.StarsAmount tonBalance = tonEarnings.getBalance();
-        if (tonEarnings.balanceAvailable() && tonBalance.positive()) {
-            items.add(SettingCell.Factory.of(13, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, getString(R.string.GramEarnings), null, StarsIntroActivity.formatStarsAmount(tonBalance, 0.85f, ' ')));
-        }
+        // PaniGram's internal currency is independent from Telegram TON/Gram.
+        // Keep this entry visible even when the external wallet has no balance.
+        items.add(SettingCell.Factory.of(13, 0xFFEFA612, 0xFFE77512,
+                R.drawable.settings_stars, "PaniStars"));
 
         if (!getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(15, 0xFFF45255, 0xFFDF3955, R.drawable.settings_business, getString(R.string.TelegramBusiness)));
@@ -942,7 +941,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new StarsIntroActivity());
                 break;
             case 13:
-                presentSettingFragment(new TONIntroActivity());
+                openPaniGramWallet();
                 break;
             case 25:
                 presentSettingFragment(new WalletActivity());
@@ -951,7 +950,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new PremiumPreviewFragment(PremiumPreviewFragment.FEATURES_BUSINESS, "settings"));
                 break;
             case 16:
-                GiftRecipientSheet.open(BirthdayController.getInstance(UserConfig.selectedAccount).getState());
+                openPaniGramWallet();
                 break;
 
             case 17:
@@ -1243,6 +1242,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 return a.intValue == b.intValue;
             }
         }
+    }
+
+    private void openPaniGramWallet() {
+        if (getParentActivity() == null) return;
+        android.content.Intent intent = new android.content.Intent(
+                getParentActivity(), PaniGramNavigationActivity.class);
+        intent.putExtra("panigram_open_wallet", true);
+        startActivity(intent);
     }
 
     @Override
