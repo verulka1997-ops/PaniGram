@@ -131,6 +131,17 @@ public final class PaniGramApiClient {
         request("POST", "/v1/gifts/purchase", token, body, callback);
     }
 
+    public void purchaseCollectibleGift(String token, long giftId, Callback callback) {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("giftId", giftId);
+        } catch (Exception e) {
+            deliverError(callback, 0, e.getMessage());
+            return;
+        }
+        request("POST", "/v1/gifts/collectibles/purchase", token, body, callback);
+    }
+
     public void transferGift(String token, long instanceId, String recipientPublicId,
                              Callback callback) {
         JSONObject body = new JSONObject();
