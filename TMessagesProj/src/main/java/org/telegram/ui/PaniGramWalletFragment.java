@@ -312,10 +312,11 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         pp.topMargin = dp(8);
         card.addView(priceView, pp);
         Button buy = new Button(getParentActivity());
-        buy.setText(collectible ? "Подробнее" : "Купить");
+        boolean collectibleListedForSale = !collectible || price > 0;
+        buy.setText(collectible ? (collectibleListedForSale ? "Подробнее" : "Нет в продаже") : "Купить");
         buy.setAllCaps(false);
         buy.setTextSize(12);
-        buy.setEnabled(id > 0 && (!collectible || price >= 0));
+        buy.setEnabled(id > 0 && collectibleListedForSale);
         buy.setOnClickListener(v -> {
             if (collectible) {
                 new AlertDialog.Builder(getParentActivity())
