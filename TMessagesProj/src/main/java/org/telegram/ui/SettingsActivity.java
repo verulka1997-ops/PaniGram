@@ -1249,7 +1249,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         android.content.Intent intent = new android.content.Intent(
                 getParentActivity(), PaniGramNavigationActivity.class);
         intent.putExtra("panigram_open_wallet", true);
-        startActivity(intent);
+        getParentActivity().startActivity(intent);
     }
 
     @Override
