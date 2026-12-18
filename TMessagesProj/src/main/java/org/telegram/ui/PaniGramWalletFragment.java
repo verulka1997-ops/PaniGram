@@ -178,7 +178,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
     private void renderGift(JSONObject item, boolean collectible) {
         String name = item.optString("name", collectible ? "Коллекционный подарок" : "Подарок");
         long id = item.optLong("id", 0L);
-        long price = item.optLong("priceStars", 0L);
+        long price = item.optLong("priceStars", item.optLong("pricePaniStars", 0L));
         section(name);
         String imageUrl = giftImageUrl(item);
         if (!imageUrl.isEmpty()) {
@@ -269,7 +269,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             if (!note.isEmpty()) text("Сообщение: " + note);
         }
         if (!collectible && gift.optBoolean("canConvert", false)) {
-            long convertAmount = gift.optLong("convertStarsStars", 0L);
+            long convertAmount = gift.optLong("convertStarsStars", gift.optLong("convertStarsPaniStars", 0L));
             Button convert = new Button(getParentActivity());
             convert.setText("Обменять на " + convertAmount + " Stars");
             convert.setAllCaps(false);
@@ -308,7 +308,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         }
         text("PaniGram ID подарка: " + gift.optString("publicId", ""));
         if (!collectible && gift.optBoolean("canUpgrade", false)) {
-            long upgradePrice = gift.optLong("upgradePriceStars", 0L);
+            long upgradePrice = gift.optLong("upgradePriceStars", gift.optLong("upgradePricePaniStars", 0L));
             Button upgrade = new Button(getParentActivity());
             upgrade.setText("Улучшить · " + upgradePrice + " Stars");
             upgrade.setAllCaps(false);
