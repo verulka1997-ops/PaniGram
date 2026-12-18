@@ -41,10 +41,13 @@ jobs:
           PANIGRAM_API_URL: https://panigram-api.verulka1997.workers.dev
           CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
         run: |
-          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$CATALOG_SYNC_TOKEN" ]; then
-            echo "::notice::Gift catalogue sync skipped: configure TELEGRAM_BOT_TOKEN and CATALOG_SYNC_TOKEN in repository Actions secrets."
+          SYNC_TOKEN="$CATALOG_SYNC_TOKEN"
+          if [ -z "$SYNC_TOKEN" ]; then SYNC_TOKEN="$TELEGRAM_BOT_TOKEN"; fi
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$SYNC_TOKEN" ]; then
+            echo "::notice::Gift catalogue sync skipped: configure TELEGRAM_BOT_TOKEN in repository Actions secrets."
             exit 0
           fi
+          export CATALOG_SYNC_TOKEN="$SYNC_TOKEN"
           if [ -z "$TG_API_ID" ] || [ -z "$TG_API_HASH" ]; then
             echo "::notice::Using Bot API getAvailableGifts. TG_API_ID/TG_API_HASH are optional and enable the broader MTProto gift catalogue."
           fi
@@ -61,8 +64,11 @@ jobs:
             echo "::notice::Collectible import skipped: add known Telegram unique gift slugs to the TG_COLLECTIBLE_SLUGS Actions variable."
             exit 0
           fi
-          if [ -z "$CATALOG_SYNC_TOKEN" ]; then
-            echo "::notice::Collectible import skipped: configure CATALOG_SYNC_TOKEN in repository Actions secrets."
+          SYNC_TOKEN="$CATALOG_SYNC_TOKEN"
+          if [ -z "$SYNC_TOKEN" ]; then SYNC_TOKEN="$TELEGRAM_BOT_TOKEN"; fi
+          if [ -z "$SYNC_TOKEN" ]; then
+            echo "::notice::Collectible import skipped: configure TELEGRAM_BOT_TOKEN in repository Actions secrets."
             exit 0
           fi
+          export CATALOG_SYNC_TOKEN="$SYNC_TOKEN"
           python sync_collectibles.py
