@@ -122,7 +122,7 @@ public final class PaniGramSettingsFragment extends PaniGramBaseFragment {
 
         addSection(content, "СЕРВИСЫ PANIGRAM");
         TextCell wallet = new TextCell(context);
-        wallet.setTextAndValue("PaniStars и подарки", "Баланс, каталог и инвентарь", false);
+        wallet.setTextAndValue("Stars и подарки", "Баланс, каталог и инвентарь", false);
         wallet.setOnClickListener(v -> {
             presentFragment(new PaniGramWalletFragment());
             if (getParentActivity() instanceof PaniGramNavigationActivity) {
