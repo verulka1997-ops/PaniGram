@@ -43,6 +43,9 @@ jobs:
           PANIGRAM_API_URL: https://panigram-api.verulka1997.workers.dev
           CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
         run: |
+          # Deployment uses CATALOG_SYNC_TOKEN when configured, otherwise the bot token.
+          # Keep the importer in sync with that same fallback.
+          export CATALOG_SYNC_TOKEN="${CATALOG_SYNC_TOKEN:-$TELEGRAM_BOT_TOKEN}"
           if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$CATALOG_SYNC_TOKEN" ]; then
             echo "::notice::Gift catalogue sync skipped: configure TELEGRAM_BOT_TOKEN and CATALOG_SYNC_TOKEN in repository Actions secrets."
             exit 0
@@ -59,6 +62,7 @@ jobs:
           PANIGRAM_API_URL: https://panigram-api.verulka1997.workers.dev
           TG_COLLECTIBLE_SLUGS: ${{ vars.TG_COLLECTIBLE_SLUGS }}
         run: |
+          export CATALOG_SYNC_TOKEN="${CATALOG_SYNC_TOKEN:-$TELEGRAM_BOT_TOKEN}"
           if [ -z "$TG_COLLECTIBLE_SLUGS" ]; then
             echo "::notice::Collectible import skipped: add known Telegram unique gift slugs to the TG_COLLECTIBLE_SLUGS Actions variable."
             exit 0
