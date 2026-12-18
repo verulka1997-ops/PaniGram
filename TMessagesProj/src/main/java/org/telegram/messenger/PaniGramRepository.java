@@ -232,6 +232,12 @@ public final class PaniGramRepository {
         api.getGiftInventory(token, mapped(callback, response -> response));
     }
 
+    /** Legacy wallet screen entry point: purchases a regular PaniGram gift. */
+    public void purchaseGift(android.content.Context context, long giftId,
+                             Result<JSONObject> callback) {
+        purchaseGift(context, giftId, false, callback);
+    }
+
     public void purchaseGift(android.content.Context context, long giftId, boolean collectible,
                              Result<JSONObject> callback) {
         purchaseGift(context, giftId, collectible, null, null, callback);
@@ -287,6 +293,16 @@ public final class PaniGramRepository {
     public void upgradeGift(android.content.Context context, long instanceId,
                              Result<JSONObject> callback) {
         upgradeGift(context, instanceId, false, callback);
+    }
+
+    /**
+     * Compatibility for the older wallet activity. Upgrades now require explicit
+     * model/pattern/backdrop choices; never silently roll or auto-select attributes.
+     */
+    public void upgradeGift(android.content.Context context, long instanceId,
+                             boolean keepOriginalDetails,
+                             Result<JSONObject> callback) {
+        callback.onError(400, "Для улучшения выбери модель, узор и фон в обновлённом экране подарка");
     }
 
     public void upgradeGift(android.content.Context context, long instanceId,
