@@ -1,4 +1,5 @@
 name: PaniGram Telegram gift catalogue and collectible templates
+# Re-run after the PaniGram API and D1 gift-asset schema have been deployed.
 
 on:
   workflow_dispatch:
