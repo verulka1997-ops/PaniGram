@@ -814,22 +814,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (!getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
-        if (getMessagesController().starsPurchaseAvailable()) {
-            StarsController c = StarsController.getInstance(currentAccount);
-            long balance = c.getBalance().amount;
-            items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512, R.drawable.settings_stars, getString(R.string.TelegramStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
-        }
-        // PaniGram's internal currency is independent from Telegram TON/Gram.
-        // Keep this entry visible even when the external wallet has no balance.
-        items.add(SettingCell.Factory.of(13, 0xFFEFA612, 0xFFE77512,
-                R.drawable.settings_stars, "PaniStars"));
+        // PaniGram Stars are the app's own server-backed currency.
+        // Never open Telegram's StarsController or Telegram purchase flow here.
+        items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512,
+                R.drawable.settings_stars, "Stars"));
 
         if (!getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(15, 0xFFF45255, 0xFFDF3955, R.drawable.settings_business, getString(R.string.TelegramBusiness)));
         }
-        if (!getMessagesController().premiumPurchaseBlocked()) {
-            items.add(SettingCell.Factory.of(16, 0xFFF38B31, 0xFFE26314, R.drawable.settings_gift, getString(R.string.SendAGift)));
-        }
+        // Gift catalog belongs to PaniGram and is not gated by Telegram Premium.
+        items.add(SettingCell.Factory.of(16, 0xFFF38B31, 0xFFE26314,
+                R.drawable.settings_gift, "Подарки"));
         if (items.get(items.size() - 1).viewType != UniversalAdapter.VIEW_TYPE_SHADOW)
             items.add(UItem.asShadow(null));
 
@@ -938,7 +933,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new PremiumPreviewFragment("settings"));
                 break;
             case 12:
-                presentSettingFragment(new StarsIntroActivity());
+                openPaniGramWallet();
                 break;
             case 13:
                 openPaniGramWallet();
