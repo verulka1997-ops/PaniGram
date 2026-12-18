@@ -213,9 +213,14 @@ final class PaniGramGifts {
         gift.sticker = stickerFor(name, id);
         gift.stars = item.optLong("pricePaniStars", 0);
         gift.convert_stars = Math.max(1, gift.stars * 80 / 100);
-        gift.can_upgrade = true;
-        gift.flags |= 8;
-        gift.upgrade_stars = upgradeCostOf(item);
+        // Upgrade is enabled only when the PaniGram server explicitly marks
+        // this exact gift as eligible. No blanket upgrade flag for every gift.
+        gift.can_upgrade = item.optBoolean("canUpgrade", false)
+                || item.optBoolean("upgradeEligible", false);
+        if (gift.can_upgrade) {
+            gift.flags |= 8;
+            gift.upgrade_stars = upgradeCostOf(item);
+        }
         return gift;
     }
 
