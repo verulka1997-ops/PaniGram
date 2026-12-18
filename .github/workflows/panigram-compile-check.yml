@@ -1,0 +1,79 @@
+name: PaniGram test APK build
+
+on:
+  pull_request:
+    branches:
+      - feature/panigram-upstream-2026-base
+      - feature/panigram-finish-claude
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/panigram-upstream-2026-base
+      - feature/panigram-finish-claude
+    paths:
+      - 'TMessagesProj/src/main/java/**'
+      - 'TMessagesProj/src/test/**'
+      - 'TMessagesProj/src/main/res/values*/strings.xml'
+      - 'TMessagesProj/src/main/AndroidManifest.xml'
+      - '.github/workflows/panigram-compile-check.yml'
+
+# Keep only the newest source revision in the compile queue. Earlier commits
+# are superseded by the latest push and otherwise waste Android runner time.
+concurrency:
+  group: panigram-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: Compile Android library and run model tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out complete project and native submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK components
+        run: |
+          echo "Android SDK: $ANDROID_HOME"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Build installable PaniGram test APK
+        run: |
+          ./gradlew --no-daemon --max-workers=2 :TMessagesProj_App:assembleAfatDebug
+
+      - name: Publish test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PaniGram-test-APK
+          path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Run PaniGram model tests
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon --max-workers=2 :TMessagesProj:testDebugUnitTest && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle test attempt $attempt failed; retrying."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1

@@ -1,0 +1,44 @@
+name: PaniGram fast javac check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/panigram-upstream-2026-base
+      - feature/panigram-finish-claude
+    paths:
+      - 'TMessagesProj/src/main/java/**'
+      - 'TMessagesProj/src/main/AndroidManifest.xml'
+      - '.github/workflows/panigram-javac-only.yml'
+
+concurrency:
+  group: panigram-javac-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  javac:
+    name: Java compile only (fast feedback)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+      - name: Checkout Java-only submodules
+        run: git submodule update --init --depth 1 TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK components
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Compile Java sources only
+        run: ./gradlew --no-daemon --max-workers=2 :TMessagesProj:compileDebugJavaWithJavac -x externalNativeBuildDebug

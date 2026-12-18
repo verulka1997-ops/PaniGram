@@ -1,0 +1,76 @@
+name: PaniGram debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/panigram-full-gift-catalog
+      - feature/panigram-finish-claude
+      - feature/panigram-regular-gifts-and-core-fixes
+      - feature/panigram-gift-flow-polish
+      - feature/panigram-telegram-gifts-independent
+    paths:
+      - "backend/worker/**"
+      - "TMessagesProj/**"
+      - "TMessagesProj_App/**"
+      - "gradle/**"
+      - "gradle.properties"
+      - ".github/workflows/panigram-apk-build.yml"
+
+concurrency:
+  group: panigram-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build PaniGram debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out source and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK components
+        run: |
+          echo "Android SDK: $ANDROID_HOME"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          rm -rf "$ANDROID_HOME/ndk/28.2.13676358"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "ndk;28.2.13676358" "cmake;3.22.1"
+          test -f "$ANDROID_HOME/ndk/28.2.13676358/source.properties"
+          test -f "$ANDROID_HOME/ndk/27.2.12479018/source.properties"
+
+      - name: Build universal debug APK
+        run: ./gradlew --no-daemon --max-workers=2 :TMessagesProj_App:assembleAfatDebug
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK="$(find TMessagesProj_App/build/outputs/apk -type f -name '*.apk' | head -n 1)"
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "Built APK: $APK"
+          ls -lh "$APK"
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PaniGram-debug-universal
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14

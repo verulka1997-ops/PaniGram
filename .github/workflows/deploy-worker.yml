@@ -1,0 +1,105 @@
+name: Deploy PaniGram API
+# Deploys the Worker, applies D1 schema, and publishes safe schema diagnostics.
+# Re-deploy after Telegram bot token setup so sticker previews are enabled.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/panigram-independent-messenger
+      - feature/panigram-gifts-economy
+      - feature/panigram-finish-requests
+      - feature/panigram-finish-claude
+      - feature/panigram-full-gift-catalog
+      - feature/panigram-regular-gifts-and-core-fixes
+      - feature/panigram-gift-flow-polish
+      - feature/panigram-telegram-gifts-independent
+      - feature/panigram-upstream-2026-base
+    paths:
+      - "backend/worker/**"
+      - ".github/workflows/deploy-worker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Ensure D1 authentication schema exists
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/schema.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply PaniStars and gifts schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0002_gifts_economy.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply PaniGram messaging schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0003_messaging.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply PaniGram Premium and owner Stars schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0004_entitlements_and_owner_stars.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply Telegram gift catalog metadata schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0005_telegram_gift_catalog.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Apply PaniGram D1 gift image storage schema
+        run: npx --yes wrangler@4 d1 execute panigram-db --remote --file=backend/worker/migrations/0006_gift_assets_d1.sql --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+
+      - name: Configure catalog sync token
+        env:
+          CATALOG_SYNC_TOKEN: ${{ secrets.CATALOG_SYNC_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+        run: |
+          SYNC_TOKEN="$CATALOG_SYNC_TOKEN"
+          if [ -z "$SYNC_TOKEN" ]; then SYNC_TOKEN="$TELEGRAM_BOT_TOKEN"; fi
+          if [ -n "$SYNC_TOKEN" ]; then
+            printf '%s' "$SYNC_TOKEN" | npx --yes wrangler@4 secret put CATALOG_SYNC_TOKEN --config backend/worker/wrangler.toml
+          else
+            echo "No catalog sync token configured; regular gift import endpoint will remain disabled."
+          fi
+
+      - name: Configure Telegram Bot API token for gift previews
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ]; then
+            printf '%s' "$TELEGRAM_BOT_TOKEN" | npx --yes wrangler@4 secret put TELEGRAM_BOT_TOKEN --config backend/worker/wrangler.toml
+          else
+            echo "TELEGRAM_BOT_TOKEN is not set; gift sticker previews remain disabled."
+          fi
+
+      - name: Deploy Worker
+        run: npx --yes wrangler@4 deploy --config backend/worker/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"

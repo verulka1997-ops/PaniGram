@@ -82,13 +82,17 @@ import org.telegram.utils.glass.GlassEngine;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public abstract class BaseFragment {
+
+    private static final AtomicInteger PANIGRAM_CLASS_GUID = new AtomicInteger(1);
+    protected final boolean usesTelegramAccountBackend;
 
     public boolean isFinished;
     protected boolean finishing;
     public Dialog visibleDialog;
-    protected int currentAccount = UserConfig.selectedAccount;
+    protected int currentAccount;
 
     public View fragmentView;
     protected INavigationLayout parentLayout;
@@ -226,8 +230,21 @@ public abstract class BaseFragment {
     }
 
     public BaseFragment(Bundle args) {
+        this(args, true);
+    }
+
+    /**
+     * Creates a fragment with an explicit backend boundary. PaniGram fragments pass
+     * false so construction and destruction do not read Telegram account state or
+     * touch Telegram request/storage cancellation APIs.
+     */
+    protected BaseFragment(Bundle args, boolean useTelegramAccountBackend) {
         arguments = args;
-        classGuid = ConnectionsManager.generateClassGuid();
+        usesTelegramAccountBackend = useTelegramAccountBackend;
+        currentAccount = useTelegramAccountBackend ? UserConfig.selectedAccount : 0;
+        classGuid = useTelegramAccountBackend
+                ? ConnectionsManager.generateClassGuid()
+                : PANIGRAM_CLASS_GUID.getAndIncrement();
         if (BuildConfig.DEBUG_PRIVATE_VERSION) {
             LeakDetector.getInstance().add(this);
         }
@@ -642,8 +659,10 @@ public abstract class BaseFragment {
 
     @CallSuper
     public void onFragmentDestroy() {
-        getConnectionsManager().cancelRequestsForGuid(classGuid);
-        getMessagesStorage().cancelTasksForGuid(classGuid);
+        if (usesTelegramAccountBackend) {
+            getConnectionsManager().cancelRequestsForGuid(classGuid);
+            getMessagesStorage().cancelTasksForGuid(classGuid);
+        }
         isFinished = true;
         if (actionBar != null) {
             actionBar.setEnabled(false);

@@ -424,6 +424,9 @@ public class ConnectionsManager extends BaseController {
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("send request " + object + " with token = " + requestToken);
         }
+        if (PaniGramEmulator.getInstance().handle(currentAccount, object, onComplete, onCompleteTimestamp)) {
+            return;
+        }
         try {
             NativeByteBuffer buffer = new NativeByteBuffer(object.getObjectSize());
             object.serializeToStream(buffer);
@@ -658,6 +661,12 @@ public class ConnectionsManager extends BaseController {
     }
 
     public void checkConnection() {
+        if (PaniGramEmulator.getInstance().isActive()) {
+            // PaniGram private server: never open a connection to Telegram.
+            native_setNetworkAvailable(currentAccount, false, ApplicationLoader.getCurrentNetworkType(), false);
+            onConnectionStateChanged(ConnectionStateConnected, currentAccount);
+            return;
+        }
         byte selectedStrategy = getIpStrategy();
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("selected ip strategy " + selectedStrategy);
@@ -667,6 +676,9 @@ public class ConnectionsManager extends BaseController {
     }
 
     public void setPushConnectionEnabled(boolean value) {
+        if (PaniGramEmulator.getInstance().isActive()) {
+            return;
+        }
         native_setPushConnectionEnabled(currentAccount, value);
     }
 
@@ -766,6 +778,9 @@ public class ConnectionsManager extends BaseController {
     }
 
     public void resumeNetworkMaybe() {
+        if (PaniGramEmulator.getInstance().isActive()) {
+            return;
+        }
         native_resumeNetwork(currentAccount, true);
     }
 
@@ -831,7 +846,9 @@ public class ConnectionsManager extends BaseController {
                 getContactsController().checkContacts();
             }
             lastPauseTime = 0;
-            native_resumeNetwork(currentAccount, false);
+            if (!PaniGramEmulator.getInstance().isActive()) {
+                native_resumeNetwork(currentAccount, false);
+            }
         }
     }
 

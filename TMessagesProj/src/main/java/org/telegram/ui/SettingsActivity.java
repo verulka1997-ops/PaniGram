@@ -814,23 +814,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (!getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
-        if (getMessagesController().starsPurchaseAvailable()) {
-            StarsController c = StarsController.getInstance(currentAccount);
-            long balance = c.getBalance().amount;
-            items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512, R.drawable.settings_stars, getString(R.string.TelegramStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
-        }
-        final StarsController tonEarnings = StarsController.getTonInstance(currentAccount);
-        final TL_stars.StarsAmount tonBalance = tonEarnings.getBalance();
-        if (tonEarnings.balanceAvailable() && tonBalance.positive()) {
-            items.add(SettingCell.Factory.of(13, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, getString(R.string.GramEarnings), null, StarsIntroActivity.formatStarsAmount(tonBalance, 0.85f, ' ')));
-        }
+        // PaniGram Stars are the app's own server-backed currency.
+        // Never open Telegram's StarsController or Telegram purchase flow here.
+        items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512,
+                R.drawable.settings_stars, "Stars"));
 
         if (!getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(15, 0xFFF45255, 0xFFDF3955, R.drawable.settings_business, getString(R.string.TelegramBusiness)));
         }
-        if (!getMessagesController().premiumPurchaseBlocked()) {
-            items.add(SettingCell.Factory.of(16, 0xFFF38B31, 0xFFE26314, R.drawable.settings_gift, getString(R.string.SendAGift)));
-        }
+        // Gift catalog belongs to PaniGram and is not gated by Telegram Premium.
+        items.add(SettingCell.Factory.of(16, 0xFFF38B31, 0xFFE26314,
+                R.drawable.settings_gift, "Подарки"));
         if (items.get(items.size() - 1).viewType != UniversalAdapter.VIEW_TYPE_SHADOW)
             items.add(UItem.asShadow(null));
 
@@ -939,10 +933,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new PremiumPreviewFragment("settings"));
                 break;
             case 12:
-                presentSettingFragment(new StarsIntroActivity());
+                openPaniGramWallet();
                 break;
             case 13:
-                presentSettingFragment(new TONIntroActivity());
+                openPaniGramWallet();
                 break;
             case 25:
                 presentSettingFragment(new WalletActivity());
@@ -951,7 +945,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new PremiumPreviewFragment(PremiumPreviewFragment.FEATURES_BUSINESS, "settings"));
                 break;
             case 16:
-                GiftRecipientSheet.open(BirthdayController.getInstance(UserConfig.selectedAccount).getState());
+                openPaniGramWallet();
                 break;
 
             case 17:
@@ -1243,6 +1237,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 return a.intValue == b.intValue;
             }
         }
+    }
+
+    private void openPaniGramWallet() {
+        if (getParentActivity() == null) return;
+        android.content.Intent intent = new android.content.Intent(
+                getParentActivity(), PaniGramNavigationActivity.class);
+        intent.putExtra("panigram_open_wallet", true);
+        getParentActivity().startActivity(intent);
     }
 
     @Override

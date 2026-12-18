@@ -1,0 +1,18 @@
+name: PaniGram regular Telegram gift catalog sync
+
+# Regular gifts are synchronized by the Cloudflare Worker Cron trigger.
+# Manual workflow is retained only for diagnostics; GitHub runners cannot reach
+# the protected internal sync route because Cloudflare returns 1010.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain scheduled sync location
+        run: echo "Regular gift catalogue sync runs inside the Cloudflare Worker every six hours."

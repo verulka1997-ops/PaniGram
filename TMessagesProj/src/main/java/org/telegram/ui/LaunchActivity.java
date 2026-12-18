@@ -421,6 +421,16 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (BuildVars.DEBUG_VERSION || BuildVars.DEBUG_PRIVATE_VERSION) {
             registerDebugThemeReceiver();
         }
+        if (!org.telegram.messenger.PaniGramBootstrap.ensureActivated(this, currentAccount)) {
+            // PaniGram replaces Telegram's phone login: send the user to PaniGram sign-in/registration.
+            super.onCreate(savedInstanceState);
+            Intent authIntent = new Intent(this, PaniGramAuthActivity.class);
+            authIntent.putExtra("launch_main", true);
+            authIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(authIntent);
+            finish();
+            return;
+        }
         if (!UserConfig.getInstance(currentAccount).isClientActivated()) {
             Intent intent = getIntent();
             boolean isProxy = false;
@@ -1119,6 +1129,13 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     private BaseFragment getClientNotActivatedFragment() {
+        if (!org.telegram.messenger.PaniGramBootstrap.ensureActivated(this, currentAccount)) {
+            Intent authIntent = new Intent(this, PaniGramAuthActivity.class);
+            authIntent.putExtra("launch_main", true);
+            authIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(authIntent);
+            finish();
+        }
         if (LoginActivity.loadCurrentState(false, currentAccount).getInt("currentViewNum", 0) != 0) {
             return new LoginActivity();
         }

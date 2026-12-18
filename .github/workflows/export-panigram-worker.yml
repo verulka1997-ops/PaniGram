@@ -1,0 +1,123 @@
+name: Export PaniGram Worker source
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/panigram-upstream-2026-base
+    paths:
+      - ".github/workflows/export-panigram-worker.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: panigram-worker-source-export
+  cancel-in-progress: false
+
+jobs:
+  export-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download deployed Worker script
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "21589af882f8d6d7eec754a1bbd71da8"
+          WORKER_NAME: "panigram-api"
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN repository secret"; exit 1; }
+          mkdir -p worker-export
+          curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -D worker-export/response-headers.txt \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER_NAME" \
+            -o worker-export/response-body.bin
+          curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER_NAME/settings" \
+            -o worker-export/settings.json
+          # Read-only inventory: determine whether an R2 bucket already exists.
+          # Keep this non-fatal because the token may intentionally lack R2 read scope.
+          if ! curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets" \
+            -o worker-export/r2-buckets.json; then
+            printf '{"available":false,"reason":"R2 list permission unavailable"}\n' > worker-export/r2-buckets.json
+          fi
+      - name: Extract source files from Cloudflare multipart response
+        run: |
+          python3 - <<'PY'
+          from email import policy
+          from email.parser import BytesParser
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile, is_zipfile
+          from io import BytesIO
+          import re
+
+          root = Path("worker-export")
+          headers = (root / "response-headers.txt").read_text(errors="replace")
+          content_type = None
+          for line in reversed(headers.splitlines()):
+              if line.lower().startswith("content-type:"):
+                  content_type = line.split(":", 1)[1].strip()
+                  break
+          if not content_type:
+              raise SystemExit("Cloudflare response did not include Content-Type")
+          raw = (root / "response-body.bin").read_bytes()
+          message = BytesParser(policy=policy.default).parsebytes(
+              f"MIME-Version: 1.0{chr(13)}{chr(10)}Content-Type: {content_type}{chr(13)}{chr(10)}{chr(13)}{chr(10)}".encode() + raw
+          )
+          parts = list(message.iter_parts()) if message.is_multipart() else [message]
+          written = []
+
+          def write_zip(payload, depth=0):
+              if depth > 5:
+                  raise SystemExit("Worker archive nesting is unexpectedly deep")
+              with ZipFile(BytesIO(payload)) as archive:
+                  for item in archive.infolist():
+                      if item.is_dir():
+                          continue
+                      relative = PurePosixPath(item.filename)
+                      if relative.is_absolute() or ".." in relative.parts:
+                          raise SystemExit(f"Unsafe path in Worker archive: {item.filename}")
+                      data = archive.read(item)
+                      if is_zipfile(BytesIO(data)):
+                          write_zip(data, depth + 1)
+                          continue
+                      target = root.joinpath(*relative.parts)
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(data)
+                      written.append(str(target.relative_to(root)))
+
+          for index, part in enumerate(parts):
+              payload = part.get_payload(decode=True)
+              if payload is None:
+                  continue
+              name = part.get_filename() or part.get_param("name", header="content-disposition")
+              if is_zipfile(BytesIO(payload)):
+                  write_zip(payload)
+                  continue
+              name = Path(name or f"worker-source-{index}.js").name
+              name = re.sub(r"[^A-Za-z0-9._-]", "_", name)
+              if not name or name in {".", ".."}:
+                  name = f"worker-source-{index}.js"
+              (root / name).write_bytes(payload)
+              written.append(name)
+
+          if not written:
+              raise SystemExit("No source files found in Cloudflare multipart response")
+          print("Extracted files:", ", ".join(sorted(set(written))))
+          PY
+      - name: Package source
+        run: |
+          rm -f worker-export/response-body.bin worker-export/response-headers.txt
+          zip -qr panigram-worker-source.zip worker-export
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: panigram-worker-source
+          path: panigram-worker-source.zip
+          if-no-files-found: error
+          retention-days: 7

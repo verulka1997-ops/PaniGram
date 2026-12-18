@@ -1,0 +1,1 @@
+-- This migration was moved to 0005_telegram_gift_catalog.sql because 0003 is reserved for messaging.
