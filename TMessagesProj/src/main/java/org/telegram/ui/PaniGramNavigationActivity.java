@@ -115,6 +115,12 @@ public final class PaniGramNavigationActivity extends Activity {
         navigationHost.addView((ViewGroup) navigationLayout, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         selectTab(selectedTab, false);
+        // Settings shortcuts can open the independent PaniGram wallet/catalog directly.
+        if (getIntent() != null && getIntent().getBooleanExtra("panigram_open_wallet", false)) {
+            getIntent().removeExtra("panigram_open_wallet");
+            navigationLayout.presentFragment(new PaniGramWalletFragment());
+            setBottomNavigationVisible(false);
+        }
     }
 
     private void buildBottomNavigation() {
