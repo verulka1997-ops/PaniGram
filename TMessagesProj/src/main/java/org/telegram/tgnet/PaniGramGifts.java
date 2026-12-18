@@ -176,7 +176,13 @@ final class PaniGramGifts {
         int from = (int) Math.min(req.offset, data.length);
         int to = Math.min(data.length, from + Math.max(req.limit, 0));
         int len = to - from;
-        NativeByteBuffer buffer = new NativeByteBuffer(len);
+        NativeByteBuffer buffer;
+        try {
+            buffer = new NativeByteBuffer(len);
+        } catch (Exception e) {
+            em.failPublic(d, dt, 500, "FILE_BUFFER_FAILED");
+            return true;
+        }
         if (len > 0) buffer.writeBytes(data, from, len);
         buffer.position(0);
         TLRPC.TL_upload_file file = new TLRPC.TL_upload_file();
