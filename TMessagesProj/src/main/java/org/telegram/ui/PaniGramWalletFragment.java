@@ -2,6 +2,8 @@ package org.telegram.ui;
 
 import android.app.AlertDialog;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -10,6 +12,8 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -23,6 +27,9 @@ import org.telegram.messenger.PaniGramSession;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
+
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 /**
  * PaniGram-owned Stars wallet and gifts UI.
@@ -286,12 +293,20 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         card.setGravity(Gravity.CENTER);
         card.setPadding(dp(9), dp(12), dp(9), dp(12));
         card.setBackground(round(0xff19191d, 18));
-        TextView art = new TextView(getParentActivity());
-        art.setText(giftEmoji(name));
-        art.setTextSize(43);
-        art.setGravity(Gravity.CENTER);
-        card.addView(art, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(82)));
+        FrameLayout artFrame = new FrameLayout(getParentActivity());
+        TextView artFallback = new TextView(getParentActivity());
+        artFallback.setText(giftEmoji(name));
+        artFallback.setTextSize(43);
+        artFallback.setGravity(Gravity.CENTER);
+        artFrame.addView(artFallback, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ImageView artImage = new ImageView(getParentActivity());
+        artImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        artFrame.addView(artImage, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        card.addView(artFrame, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(92)));
+        loadGiftImage(item.optString("imageUrl", ""), artImage, artFallback);
         TextView title = new TextView(getParentActivity());
         title.setText(name);
         title.setTextSize(14);
@@ -532,6 +547,48 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         view.setBackground(round(0xff19191d, 16));
         content.addView(view, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void loadGiftImage(String imageUrl, ImageView image, TextView fallback) {
+        if (imageUrl == null || imageUrl.isEmpty()) return;
+        try {
+            android.net.Uri uri = android.net.Uri.parse(imageUrl);
+            if (!"https".equals(uri.getScheme())
+                    || !"panigram-api.verulka1997.workers.dev".equals(uri.getHost())
+                    || uri.getPath() == null || !uri.getPath().startsWith("/v1/gifts/assets/")) {
+                return;
+            }
+        } catch (Throwable ignored) {
+            return;
+        }
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            Bitmap bitmap = null;
+            try {
+                connection = (HttpURLConnection) new URL(imageUrl).openConnection();
+                connection.setConnectTimeout(7000);
+                connection.setReadTimeout(7000);
+                connection.setRequestMethod("GET");
+                connection.setInstanceFollowRedirects(false);
+                connection.connect();
+                if (connection.getResponseCode() == 200) {
+                    try (java.io.InputStream input = connection.getInputStream()) {
+                        bitmap = BitmapFactory.decodeStream(input);
+                    }
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            final Bitmap loaded = bitmap;
+            if (loaded != null && getParentActivity() != null) {
+                getParentActivity().runOnUiThread(() -> {
+                    if (isFinished || image.getParent() == null) return;
+                    image.setImageBitmap(loaded);
+                    fallback.setVisibility(View.GONE);
+                });
+            }
+        }, "PaniGramGiftImage").start();
     }
 
     private String giftEmoji(String name) {
