@@ -115,12 +115,30 @@ public final class PaniGramNavigationActivity extends Activity {
         navigationHost.addView((ViewGroup) navigationLayout, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         selectTab(selectedTab, false);
-        // Settings shortcuts can open the independent PaniGram wallet/catalog directly.
-        if (getIntent() != null && getIntent().getBooleanExtra("panigram_open_wallet", false)) {
-            getIntent().removeExtra("panigram_open_wallet");
+        // Deep links from every PaniGram "Stars" / "Gifts" shortcut must open
+        // the independent wallet screen, never fall back to the default Chats tab.
+        openWalletFromIntent(getIntent());
+    }
+
+    private void openWalletFromIntent(Intent intent) {
+        if (intent == null) return;
+        boolean openWallet = intent.getBooleanExtra("panigram_open_wallet", false)
+                || intent.getBooleanExtra("panigram_open_gifts", false)
+                || intent.getBooleanExtra("panigram_open_stars", false);
+        intent.removeExtra("panigram_open_wallet");
+        intent.removeExtra("panigram_open_gifts");
+        intent.removeExtra("panigram_open_stars");
+        if (openWallet && authenticated && navigationLayout != null) {
             navigationLayout.presentFragment(new PaniGramWalletFragment());
             setBottomNavigationVisible(false);
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openWalletFromIntent(intent);
     }
 
     private void buildBottomNavigation() {
