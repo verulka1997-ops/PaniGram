@@ -23,6 +23,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.PaniGramRepository;
+import org.telegram.messenger.PaniGramApiClient;
 import org.telegram.messenger.PaniGramSession;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -551,8 +552,10 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
 
     private void loadGiftImage(String imageUrl, ImageView image, TextView fallback) {
         if (imageUrl == null || imageUrl.isEmpty()) return;
+        final String resolvedImageUrl = imageUrl.startsWith("/")
+                ? PaniGramApiClient.BASE_URL + imageUrl : imageUrl;
         try {
-            android.net.Uri uri = android.net.Uri.parse(imageUrl);
+            android.net.Uri uri = android.net.Uri.parse(resolvedImageUrl);
             if (!"https".equals(uri.getScheme())
                     || !"panigram-api.verulka1997.workers.dev".equals(uri.getHost())
                     || uri.getPath() == null || !uri.getPath().startsWith("/v1/gifts/assets/")) {
@@ -565,7 +568,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
             HttpURLConnection connection = null;
             Bitmap bitmap = null;
             try {
-                connection = (HttpURLConnection) new URL(imageUrl).openConnection();
+                connection = (HttpURLConnection) new URL(resolvedImageUrl).openConnection();
                 connection.setConnectTimeout(7000);
                 connection.setReadTimeout(7000);
                 connection.setRequestMethod("GET");
