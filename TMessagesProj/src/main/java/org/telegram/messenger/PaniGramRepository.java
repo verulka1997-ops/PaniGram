@@ -185,6 +185,17 @@ public final class PaniGramRepository {
         api.purchaseGift(token, giftId, mapped(callback, response -> response));
     }
 
+    public void purchaseCollectibleGift(android.content.Context context, long giftId,
+                                        Result<JSONObject> callback) {
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        if (giftId <= 0L) {
+            callback.onError(0, "Некорректный идентификатор подарка");
+            return;
+        }
+        api.purchaseCollectibleGift(token, giftId, mapped(callback, response -> response));
+    }
+
     public void transferGift(android.content.Context context, long instanceId,
                              String recipientPublicId, Result<JSONObject> callback) {
         String token = requireToken(context, callback);
