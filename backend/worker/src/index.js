@@ -292,7 +292,7 @@ async function handleAppConfig(request, env) {
     configVersion: 1,
     minClientVersion: 1,
     locale: "ru",
-    currency: { code: "PaniStars", displayName: "PaniStars", symbol: "★", minorUnits: 0 },
+    currency: { code: "PaniStars", displayName: "Stars", symbol: "★", minorUnits: 0 },
     homeDestination: "chats",
     features: {
       wallet: true, giftCatalog: true, giftUpgrades: true,
@@ -302,7 +302,7 @@ async function handleAppConfig(request, env) {
     labels: {
       appName: "PaniGram", chats: "Чаты", contacts: "Контакты",
       settings: "Настройки", profile: "Профиль", wallet: "Кошелёк",
-      gifts: "Подарки", currency: "PaniStars"
+      gifts: "Подарки", currency: "Stars"
     }
   });
 }
