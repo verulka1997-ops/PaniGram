@@ -430,34 +430,9 @@ final class PaniGramGifts {
     }
 
     void handleUpgradePreview(TL_stars.getStarGiftUpgradePreview req, RequestDelegate d, RequestDelegateTimestamp dt) {
-        JSONObject item = catalogItemById(req.gift_id);
-        String name = item == null ? "Gift" : item.optString("name", "Gift");
-        TL_stars.starGiftUpgradePreview preview = new TL_stars.starGiftUpgradePreview();
-        TL_stars.starGiftAttributeModel model = new TL_stars.starGiftAttributeModel();
-        model.name = name;
-        model.document = stickerFor(name, req.gift_id);
-        model.rarity = rarityOf(item == null ? "" : item.optString("rarity", ""));
-        preview.sample_attributes.add(model);
-        TL_stars.starGiftAttributePattern pattern = new TL_stars.starGiftAttributePattern();
-        pattern.name = name;
-        pattern.document = model.document;
-        pattern.rarity = rarityOf("");
-        preview.sample_attributes.add(pattern);
-        int[] c = backdropFor(name);
-        TL_stars.starGiftAttributeBackdrop backdrop = new TL_stars.starGiftAttributeBackdrop();
-        backdrop.name = name;
-        backdrop.backdrop_id = 1;
-        backdrop.center_color = c[0];
-        backdrop.edge_color = c[1];
-        backdrop.pattern_color = c[2];
-        backdrop.text_color = c[3];
-        backdrop.rarity = rarityOf("");
-        preview.sample_attributes.add(backdrop);
-        TL_stars.StarGiftUpgradePrice price = new TL_stars.StarGiftUpgradePrice();
-        price.date = (int) (System.currentTimeMillis() / 1000) + 365 * 24 * 3600;
-        price.upgrade_stars = item == null ? 0 : upgradeCostOf(item);
-        preview.prices.add(price);
-        em.replyPublic(d, dt, preview);
+        // Do not fabricate Telegram-style model/pattern/backdrop attributes. The
+        // PaniGram UI must obtain real PaniGram recipes and require explicit choices.
+        em.failPublic(d, dt, 400, "PANIGRAM_UPGRADE_SELECTION_REQUIRED");
     }
 
     /** payments.getPaymentForm for gift invoices; returns false if the invoice is not a gift one. */
@@ -514,7 +489,9 @@ final class PaniGramGifts {
             return true;
         }
         if (req.invoice instanceof TLRPC.TL_inputInvoiceStarGiftUpgrade) {
-            upgrade((TLRPC.TL_inputInvoiceStarGiftUpgrade) req.invoice, d, dt);
+            // Legacy Telegram invoice has no explicit PaniGram attribute selections.
+            // Reject it rather than silently creating a synthetic collectible.
+            em.failPublic(d, dt, 400, "PANIGRAM_UPGRADE_SELECTION_REQUIRED");
             return true;
         }
         return false;
