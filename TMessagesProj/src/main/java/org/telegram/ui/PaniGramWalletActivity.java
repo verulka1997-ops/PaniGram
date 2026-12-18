@@ -20,7 +20,7 @@ import org.telegram.messenger.PaniGramRepository;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
 
-/** PaniStars balance, deterministic gift catalog and owned inventory. */
+/** Stars balance, deterministic gift catalog and owned inventory. */
 public final class PaniGramWalletActivity extends Activity {
     private LinearLayout content;
     private TextView balanceView;
@@ -44,7 +44,7 @@ public final class PaniGramWalletActivity extends Activity {
         actionBar.setAddToContainer(false);
         actionBar.setBackgroundColor(color(Theme.key_actionBarDefault, background));
         actionBar.setBackButtonImage(org.telegram.messenger.R.drawable.ic_ab_back);
-        actionBar.setTitle("PaniStars и подарки");
+        actionBar.setTitle("Stars и подарки");
         actionBar.setTitleColor(color(Theme.key_actionBarDefaultTitle, Color.WHITE));
         actionBar.getBackButton().setOnClickListener(v -> finish());
         root.addView(actionBar, new LinearLayout.LayoutParams(
@@ -57,7 +57,7 @@ public final class PaniGramWalletActivity extends Activity {
         root.addView(statusView);
 
         balanceView = new TextView(this);
-        balanceView.setText("— PaniStars");
+        balanceView.setText("— Stars");
         balanceView.setTextSize(25);
         balanceView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         balanceView.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
@@ -65,7 +65,7 @@ public final class PaniGramWalletActivity extends Activity {
         root.addView(balanceView);
 
         TextView currencyNote = new TextView(this);
-        currencyNote.setText("PaniStars — внутренняя виртуальная валюта PaniGram, не деньги и не средство вывода средств.");
+        currencyNote.setText("Stars — внутренняя виртуальная валюта PaniGram, не деньги и не средство вывода средств.");
         currencyNote.setTextSize(12);
         currencyNote.setTextColor(color(Theme.key_windowBackgroundWhiteGrayText2, Color.GRAY));
         currencyNote.setPadding(dp(18), 0, dp(18), dp(8));
@@ -163,9 +163,9 @@ public final class PaniGramWalletActivity extends Activity {
             appendGiftAttribute(chosen, "backdrop", "Фон");
         }
         if (!collectible && gift.optBoolean("canUpgrade", false)) {
-            long cost = gift.optLong("upgradePricePaniStars", 0L);
+            long cost = gift.optLong("upgradePriceStars", 0L);
             Button upgrade = new Button(this);
-            upgrade.setText("Улучшить · " + cost + " PaniStars");
+            upgrade.setText("Улучшить · " + cost + " Stars");
             upgrade.setAllCaps(false);
             upgrade.setOnClickListener(v -> new AlertDialog.Builder(this)
                     .setTitle("Улучшить подарок?")
@@ -280,19 +280,19 @@ public final class PaniGramWalletActivity extends Activity {
         String name = item.optString("name", "Подарок");
         String description = item.optString("description", "");
         long id = item.optLong("id", 0L);
-        long price = item.optLong("pricePaniStars", 0L);
+        long price = item.optLong("priceStars", 0L);
         String rarity = item.optString("rarity", "");
         addSection(name);
         if (!rarity.isEmpty()) addText("Редкость: " + rarity);
         if (!description.isEmpty()) addText(description);
-        addText("Цена: " + price + " PaniStars");
+        addText("Цена: " + price + " Stars");
         Button buy = new Button(this);
         buy.setText("Купить");
         buy.setAllCaps(false);
         buy.setEnabled(id > 0 && price >= 0);
         buy.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle("Купить «" + name + "»?")
-                .setMessage("Стоимость: " + price + " PaniStars. Покупка создаёт подарок в твоём инвентаре.")
+                .setMessage("Стоимость: " + price + " Stars. Покупка создаёт подарок в твоём инвентаре.")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Купить", (dialog, which) -> purchase(id))
                 .show());
@@ -365,7 +365,7 @@ public final class PaniGramWalletActivity extends Activity {
     }
 
     private void renderWallet(JSONObject response) {
-        balanceView.setText(response.optLong("balance", 0L) + " PaniStars");
+        balanceView.setText(response.optLong("balance", 0L) + " Stars");
         addSection("История операций");
         JSONArray transactions = response.optJSONArray("transactions");
         if (transactions == null || transactions.length() == 0) {
