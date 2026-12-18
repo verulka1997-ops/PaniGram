@@ -64,6 +64,8 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         balance.setTextSize(25);
         balance.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         balance.setTextColor(color(Theme.key_windowBackgroundWhiteBlackText, Color.WHITE));
+        balance.setCompoundDrawablesWithIntrinsicBounds(R.drawable.wallet_gram_large, 0, 0, 0);
+        balance.setCompoundDrawablePadding(dp(10));
         balance.setPadding(dp(18), dp(6), dp(18), dp(12));
         root.addView(balance);
 
