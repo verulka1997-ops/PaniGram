@@ -167,7 +167,7 @@ public final class PaniGramRepository {
 
     public String remoteCurrencyLabel(android.content.Context context) {
         JSONObject currency = cachedAppConfig(context).optJSONObject("currency");
-        return currency == null ? "PaniStars" : currency.optString("displayName", "PaniStars");
+        return "Stars";
     }
 
     /** Returns the last successfully downloaded config, or an empty object on first launch. */
