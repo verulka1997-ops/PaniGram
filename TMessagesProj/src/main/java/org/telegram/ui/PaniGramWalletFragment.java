@@ -196,17 +196,14 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         if (collectible) {
             action.setText("Передать");
             action.setOnClickListener(v -> showTransferDialog(instanceId));
+            content.addView(action, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
         } else {
-            action.setText("Улучшить");
-            action.setOnClickListener(v -> new AlertDialog.Builder(getParentActivity())
-                    .setTitle("Улучшить подарок?")
-                    .setMessage("Сервер проверит доступный рецепт и стоимость улучшения.")
-                    .setNegativeButton("Отмена", null)
-                    .setPositiveButton("Улучшить", (d, w) -> upgrade(instanceId))
-                    .show());
+            // Do not expose the legacy one-tap upgrade endpoint here: it does not
+            // carry explicit model/pattern/backdrop selections. A paid upgrade must
+            // never silently choose attributes on the user's behalf.
+            text("Обычный подарок. Улучшение станет доступно после выбора конкретных атрибутов.");
         }
-        content.addView(action, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
     }
 
     private void showTransferDialog(long instanceId) {
