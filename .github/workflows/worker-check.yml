@@ -6,6 +6,7 @@ on:
     branches:
       - feature/panigram-independent-messenger
       - feature/panigram-upstream-2026-base
+      - integration/owpengram-o10.1-gift-parity
     paths:
       - "backend/worker/**"
       - ".github/workflows/worker-check.yml"
