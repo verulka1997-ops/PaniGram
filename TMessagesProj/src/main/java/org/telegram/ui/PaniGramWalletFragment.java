@@ -310,7 +310,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         if (!collectible && gift.optBoolean("canUpgrade", false)) {
             long upgradePrice = gift.optLong("upgradePriceStars", gift.optLong("upgradePricePaniStars", 0L));
             Button upgrade = new Button(getParentActivity());
-            upgrade.setText("Улучшить · " + upgradePrice + " Stars");
+            upgrade.setText("Улучшить · " + upgradePrice + " PaniStars");
             upgrade.setAllCaps(false);
             upgrade.setOnClickListener(v -> showUpgradePicker(instanceId, gift));
             content.addView(upgrade, new LinearLayout.LayoutParams(
@@ -379,75 +379,24 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         });
     }
 
-    private String giftAttributeLabel(JSONObject item) {
-        if (item == null) return "Вариант";
-        String name = item.optString("name", item.optString("title",
-                item.optString("alt", item.optString("id", ""))));
-        return name.isEmpty() ? "Вариант" : name;
-    }
-
     private void showUpgradePicker(long instanceId, JSONObject gift) {
-        JSONObject attributes = gift.optJSONObject("attributes");
-        JSONArray models = attributes == null ? null : attributes.optJSONArray("models");
-        JSONArray patterns = attributes == null ? null : attributes.optJSONArray("patterns");
-        JSONArray backdrops = attributes == null ? null : attributes.optJSONArray("backdrops");
-        if (models == null || patterns == null || backdrops == null ||
-                models.length() == 0 || patterns.length() == 0 || backdrops.length() == 0) {
-            Toast.makeText(getParentActivity(), "Данные улучшения ещё не загружены",
-                    Toast.LENGTH_LONG).show();
-            return;
-        }
-        showModelChoice(instanceId, gift, models, patterns, backdrops);
+        long price = gift.optLong("upgradePricePaniStars",
+                gift.optLong("telegramUpgradeStarCount", 0L));
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("Улучшить подарок?")
+                .setMessage("Модель, узор и фон будут случайно определены сервером PaniGram "
+                        + "с учётом доступных весов редкости. Стоимость: " + price + " PaniStars.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Улучшить", (dialog, which) -> upgradeGift(instanceId, true))
+                .show();
     }
 
-    private void showModelChoice(long instanceId, JSONObject gift, JSONArray models,
-                                 JSONArray patterns, JSONArray backdrops) {
-        String[] labels = new String[models.length()];
-        for (int i = 0; i < models.length(); i++) labels[i] = giftAttributeLabel(models.optJSONObject(i));
-        new AlertDialog.Builder(getParentActivity()).setTitle("Выбери модель")
-                .setItems(labels, (dialog, which) ->
-                        showPatternChoice(instanceId, gift, models, patterns, backdrops, which))
-                .setNegativeButton("Отмена", null).show();
-    }
-
-    private void showPatternChoice(long instanceId, JSONObject gift, JSONArray models,
-                                   JSONArray patterns, JSONArray backdrops, int modelIndex) {
-        String[] labels = new String[patterns.length()];
-        for (int i = 0; i < patterns.length(); i++) labels[i] = giftAttributeLabel(patterns.optJSONObject(i));
-        new AlertDialog.Builder(getParentActivity()).setTitle("Выбери узор")
-                .setItems(labels, (dialog, which) ->
-                        showBackdropChoice(instanceId, gift, models, patterns, backdrops, modelIndex, which))
-                .setNegativeButton("Отмена", null).show();
-    }
-
-    private void showBackdropChoice(long instanceId, JSONObject gift, JSONArray models,
-                                    JSONArray patterns, JSONArray backdrops,
-                                    int modelIndex, int patternIndex) {
-        String[] labels = new String[backdrops.length()];
-        for (int i = 0; i < backdrops.length(); i++) labels[i] = giftAttributeLabel(backdrops.optJSONObject(i));
-        new AlertDialog.Builder(getParentActivity()).setTitle("Выбери фон")
-                .setItems(labels, (dialog, which) -> {
-                    String summary = "Модель: " + giftAttributeLabel(models.optJSONObject(modelIndex))
-                            + "\nУзор: " + giftAttributeLabel(patterns.optJSONObject(patternIndex))
-                            + "\nФон: " + giftAttributeLabel(backdrops.optJSONObject(which))
-                            + "\n\nСтоимость: " + gift.optLong("telegramUpgradeStarCount", 0L)
-                            + " Stars. Характеристики будут выбраны заранее.";
-                    new AlertDialog.Builder(getParentActivity()).setTitle("Подтвердить улучшение")
-                            .setMessage(summary).setNegativeButton("Отмена", null)
-                            .setPositiveButton("Улучшить", (d, w) ->
-                                    upgradeGift(instanceId, true, modelIndex, patternIndex, which))
-                            .show();
-                }).setNegativeButton("Отмена", null).show();
-    }
-
-    private void upgradeGift(long instanceId, boolean keepOriginalDetails,
-                             int modelIndex, int patternIndex, int backdropIndex) {
+    private void upgradeGift(long instanceId, boolean keepOriginalDetails) {
         if (loading || getParentActivity() == null) return;
         loading = true;
         status.setText("Улучшаем подарок…");
         PaniGramRepository.getInstance().upgradeGift(getParentActivity(), instanceId,
-                keepOriginalDetails, modelIndex, patternIndex, backdropIndex,
-                new PaniGramRepository.Result<JSONObject>() {
+                keepOriginalDetails, new PaniGramRepository.Result<JSONObject>() {
             @Override public void onSuccess(JSONObject response) {
                 if (isFinished || getParentActivity() == null || fragmentView == null) return;
                 loading = false;
