@@ -385,7 +385,7 @@ public final class PaniGramWalletFragment extends PaniGramBaseFragment {
         new AlertDialog.Builder(getParentActivity())
                 .setTitle("Улучшить подарок?")
                 .setMessage("Модель, узор и фон будут случайно определены сервером PaniGram "
-                        + "с учётом доступных весов редкости. Стоимость: " + price + " PaniStars.")
+                        + "по данным каталога подарков. Стоимость: " + price + " PaniStars.")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Улучшить", (dialog, which) -> upgradeGift(instanceId, true))
                 .show();
