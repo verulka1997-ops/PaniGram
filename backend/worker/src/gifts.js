@@ -313,11 +313,12 @@ function randomIndex(max) {
 }
 
 function randomAttribute(items) {
-  const weights = items.map((item) => Number(
-    item?.rarity_permille ?? item?.rarityPermille ?? 0
-  ));
-  const hasRarityWeights = weights.every((weight) =>
-    Number.isSafeInteger(weight) && weight >= 0
+  const rawWeights = items.map((item) =>
+    item?.rarity_permille ?? item?.rarityPermille
+  );
+  const weights = rawWeights.map(Number);
+  const hasRarityWeights = rawWeights.every((weight) => weight !== undefined &&
+    weight !== null && Number.isSafeInteger(Number(weight)) && Number(weight) >= 0
   ) && weights.some((weight) => weight > 0);
   if (!hasRarityWeights) return items[randomIndex(items.length)];
 
