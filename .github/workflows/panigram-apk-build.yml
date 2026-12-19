@@ -56,8 +56,24 @@ jobs:
           test -f "$ANDROID_HOME/ndk/28.2.13676358/source.properties"
           test -f "$ANDROID_HOME/ndk/27.2.12479018/source.properties"
 
-      - name: Build universal debug APK
-        run: ./gradlew --no-daemon --max-workers=2 :TMessagesProj_App:assembleAfatDebug
+      - name: Build universal debug APK (retry transient Maven rate limits)
+        shell: bash
+        run: |
+          set +e
+          for attempt in 1 2 3 4; do
+            echo "Gradle build attempt $attempt/4"
+            ./gradlew --no-daemon --max-workers=2 --stacktrace :TMessagesProj_App:assembleAfatDebug
+            status=$?
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 4 ]; then
+              exit "$status"
+            fi
+            delay=$((attempt * 45))
+            echo "Build failed; waiting ${delay}s before retry (covers transient Maven Central HTTP 429)."
+            sleep "$delay"
+          done
 
       - name: Locate APK
         id: apk
