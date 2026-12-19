@@ -9,6 +9,7 @@ on:
       - feature/panigram-regular-gifts-and-core-fixes
       - feature/panigram-gift-flow-polish
       - feature/panigram-telegram-gifts-independent
+      - integration/owpengram-o10.1-gift-parity
     paths:
       - "backend/worker/**"
       - "TMessagesProj/**"
