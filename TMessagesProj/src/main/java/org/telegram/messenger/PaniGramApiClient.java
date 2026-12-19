@@ -184,20 +184,24 @@ public final class PaniGramApiClient {
     }
 
     public void upgradeGift(String token, long instanceId, boolean keepOriginalDetails,
-                             int modelIndex, int patternIndex, int backdropIndex,
                              Callback callback) {
         JSONObject body = new JSONObject();
         try {
             body.put("instanceId", instanceId);
             body.put("keepOriginalDetails", keepOriginalDetails);
-            body.put("modelIndex", modelIndex);
-            body.put("patternIndex", patternIndex);
-            body.put("backdropIndex", backdropIndex);
+            body.put("selectionMode", "server_random");
         } catch (Exception e) {
             deliverError(callback, 0, e.getMessage());
             return;
         }
         request("POST", "/v1/gifts/upgrade", token, body, callback);
+    }
+
+    /** Legacy overload retained for source compatibility; the server now owns random selection. */
+    public void upgradeGift(String token, long instanceId, boolean keepOriginalDetails,
+                             int modelIndex, int patternIndex, int backdropIndex,
+                             Callback callback) {
+        upgradeGift(token, instanceId, keepOriginalDetails, callback);
     }
 
     public void transferGift(String token, long instanceId, String recipientPublicId,
