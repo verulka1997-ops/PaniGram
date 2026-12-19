@@ -336,7 +336,7 @@ function randomAttribute(items) {
 
 function isNonUpgradeableBaseGift(name, slug) {
   const value = (String(name || "") + " " + String(slug || ""))
-    .toLowerCase().replace(/[._-]+/g, " ").replace(/\\s+/g, " ").trim();
+    .toLowerCase().replace(/[._-]+/g, " ").replace(/\s+/g, " ").trim();
   const blocked = [
     "rose", "heart", "teddy bear", "diamond", "ring",
     "роза", "сердце", "плюшевый мишка", "бриллиант", "кольцо",
