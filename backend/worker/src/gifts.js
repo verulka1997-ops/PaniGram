@@ -303,37 +303,6 @@ async function purchase(request, env, user, collectible = false) {
   }
 }
 
-function randomIndex(max) {
-  if (!Number.isSafeInteger(max) || max <= 0) throw new Error("invalid_random_range");
-  const range = 0x100000000;
-  const limit = Math.floor(range / max) * max;
-  const value = new Uint32Array(1);
-  do { crypto.getRandomValues(value); } while (value[0] >= limit);
-  return value[0] % max;
-}
-
-function randomAttribute(items) {
-  const rawWeights = items.map((item) =>
-    item?.rarity_permille ?? item?.rarityPermille
-  );
-  const weights = rawWeights.map(Number);
-  const hasRarityWeights = rawWeights.every((weight) => weight !== undefined &&
-    weight !== null && Number.isSafeInteger(Number(weight)) && Number(weight) >= 0
-  ) && weights.some((weight) => weight > 0);
-  if (!hasRarityWeights) return items[randomIndex(items.length)];
-
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
-  if (!Number.isSafeInteger(total) || total <= 0) {
-    return items[randomIndex(items.length)];
-  }
-  let roll = randomIndex(total);
-  for (let index = 0; index < items.length; index++) {
-    roll -= weights[index];
-    if (roll < 0) return items[index];
-  }
-  return items[items.length - 1];
-}
-
 function isNonUpgradeableBaseGift(name, slug) {
   const value = (String(name || "") + " " + String(slug || ""))
     .toLowerCase().replace(/[._-]+/g, " ").replace(/\s+/g, " ").trim();
@@ -375,13 +344,22 @@ async function upgradeGift(request, env, user) {
   if (!models.length || !patterns.length || !backdrops.length) {
     return json({ error: "upgrade_templates_unavailable", message: "Шаблоны улучшения ещё не загружены. Подарок не изменён." }, 409);
   }
-  // The server, not the client, determines collectible attributes. Telegram's
-  // rarity_permille values are preserved by the catalogue importer and used as
-  // weights. Older catalogue rows without rarity data use a uniform fallback.
+  // The server validates the chosen catalogue entries and remains authoritative
+  // for ownership, eligibility, cost and the resulting collectible instance.
+  const modelIndex = body?.modelIndex;
+  const patternIndex = body?.patternIndex;
+  const backdropIndex = body?.backdropIndex;
+  if (![modelIndex, patternIndex, backdropIndex].every(
+    (index) => Number.isSafeInteger(index) && index >= 0
+  ) || modelIndex >= models.length || patternIndex >= patterns.length ||
+      backdropIndex >= backdrops.length) {
+    return json({ error: "upgrade_selection_required",
+      message: "Выбери модель, узор и фон перед улучшением." }, 400);
+  }
   const chosen = {
-    model: randomAttribute(models),
-    pattern: randomAttribute(patterns),
-    backdrop: randomAttribute(backdrops),
+    model: models[modelIndex],
+    pattern: patterns[patternIndex],
+    backdrop: backdrops[backdropIndex],
   };
   const keepOriginalDetails = body?.keepOriginalDetails === true;
   const uniqueNumber = "PG-" + randomId(7).toUpperCase();
