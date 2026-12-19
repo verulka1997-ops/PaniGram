@@ -12,6 +12,7 @@ on:
       - ".github/workflows/worker-check.yml"
   push:
     branches:
+      - integration/owpengram-o10.1-gift-parity
       - feature/panigram-gifts-economy
       - feature/panigram-finish-requests
       - feature/panigram-finish-claude
