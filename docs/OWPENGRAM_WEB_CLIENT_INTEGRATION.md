@@ -32,8 +32,9 @@ PaniGram keeps its own accounts, sessions, balances, gift instances, and server 
 - Use upstream source to understand screen flow and terminology; do not copy source files wholesale.
 - Keep PaniStars and all balances on PaniGram's own backend.
 - Keep collectible attributes and gift ownership in PaniGram's database.
-- The server is authoritative for upgrade results; clients must not be able to submit arbitrary rarity outcomes.
+- Upgrades use an explicit model, pattern and backdrop selection. The server validates each selection against the imported catalogue and owns the final collectible record.
 - The Android UI should show the result returned by PaniGram rather than inventing Telegram state.
+- Paid upgrades do not use chance-based rolls; users see and confirm the exact attributes before spending PaniStars.
 
 ## Licensing
 
