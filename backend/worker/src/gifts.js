@@ -350,7 +350,7 @@ async function upgradeGift(request, env, user) {
   if (!instanceId) return json({ error: "invalid_instance_id" }, 400);
   const gift = await env.DB.prepare(
     `SELECT gi.id, gi.gift_id, gi.metadata_json, gi.is_collectible,
-            gc.name, gc.telegram_upgrade_star_count, gc.attributes_json
+            gc.name, gc.slug, gc.telegram_upgrade_star_count, gc.attributes_json
      FROM gift_instances gi JOIN gift_catalog gc ON gc.id = gi.gift_id
      WHERE gi.id = ? AND gi.owner_user_id = ? AND gi.status = 'active'`,
   ).bind(instanceId, user.id).first();
