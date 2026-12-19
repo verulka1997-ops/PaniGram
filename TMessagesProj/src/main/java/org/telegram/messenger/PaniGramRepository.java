@@ -295,18 +295,11 @@ public final class PaniGramRepository {
         upgradeGift(context, instanceId, false, callback);
     }
 
-    /** Upgrade a gift; the independent PaniGram server rolls its attributes. */
+    /** Older callers must use the explicit attribute-selection overload below. */
     public void upgradeGift(android.content.Context context, long instanceId,
                              boolean keepOriginalDetails,
                              Result<JSONObject> callback) {
-        String token = requireToken(context, callback);
-        if (token == null) return;
-        if (instanceId <= 0L) {
-            callback.onError(0, "Некорректный идентификатор подарка");
-            return;
-        }
-        api.upgradeGift(token, instanceId, keepOriginalDetails,
-                mapped(callback, response -> response));
+        callback.onError(400, "Для улучшения выбери модель, узор и фон в экране подарка");
     }
 
     public void upgradeGift(android.content.Context context, long instanceId,
