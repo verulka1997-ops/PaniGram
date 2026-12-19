@@ -295,14 +295,18 @@ public final class PaniGramRepository {
         upgradeGift(context, instanceId, false, callback);
     }
 
-    /**
-     * Compatibility for the older wallet activity. Upgrades now require explicit
-     * model/pattern/backdrop choices; never silently roll or auto-select attributes.
-     */
+    /** Upgrade a gift; the independent PaniGram server rolls its attributes. */
     public void upgradeGift(android.content.Context context, long instanceId,
                              boolean keepOriginalDetails,
                              Result<JSONObject> callback) {
-        callback.onError(400, "Для улучшения выбери модель, узор и фон в обновлённом экране подарка");
+        String token = requireToken(context, callback);
+        if (token == null) return;
+        if (instanceId <= 0L) {
+            callback.onError(0, "Некорректный идентификатор подарка");
+            return;
+        }
+        api.upgradeGift(token, instanceId, keepOriginalDetails,
+                mapped(callback, response -> response));
     }
 
     public void upgradeGift(android.content.Context context, long instanceId,
